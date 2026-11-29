@@ -1,13 +1,13 @@
 ---
 name: prepare-deployment
-description: "Use when the user wants to deploy, schedule or run pipelines, jobs or notebooks in production, or to check that the workspace is ready for a first deployment: jobs in __deployment__.py, a local debug run of each job, production-safe scripts, split dev and prod credentials, the prod profile and a production destination such as MotherDuck. Checks that the workspace is ready for a deployment and fixes what is missing, before a platform toolkit deploys."
+description: "Use when the user wants to deploy or schedule pipelines, jobs or notebooks, run a job remotely or in production, or check that the workspace is ready for a first deployment, for the readiness check before a platform toolkit deploys: jobs in __deployment__.py, a local debug run of each job, production-safe scripts, the prod profile and its credentials, a production destination such as MotherDuck."
 ---
 
 # Prepare a deployment
 
 Every deployment starts here, whatever the platform: check that the workspace is ready, fix what is missing, then
-the platform toolkit deploys. A local run (`define-and-debug-jobs`) debugs a job. Only a deployment runs it in
-production.
+the platform toolkit deploys. A local run (`define-and-debug-jobs-locally`) debugs a job. A remote run needs
+a deployment first.
 
 **Reference**: https://dlthub.com/docs/hub/pipeline-operations/profiles.md |
 https://dlthub.com/docs/hub/pipeline-operations/deployments.md
@@ -25,9 +25,9 @@ one that fails with the skill named, then come back.
 
 | Check | When it fails |
 |---|---|
-| every pipeline, transformation or notebook that should deploy is a job listed in `__deployment__.py` | (`define-and-debug-jobs`), steps 1 and 4 |
-| jobs that should run on their own have triggers; jobs whose data a refresh run must reload have auto-refresh | (`define-and-debug-jobs`), steps 2 and 3 |
-| each job ran once with `dlthub local run` and succeeded | (`define-and-debug-jobs`), step 5 |
+| every pipeline, transformation or notebook that should deploy is a job listed in `__deployment__.py` | (`define-and-debug-jobs-locally`), steps 1 and 4 |
+| jobs that should run on their own have triggers; jobs whose data a refresh run must reload have auto-refresh | (`define-and-debug-jobs-locally`), steps 2 and 3 |
+| each job ran once with `dlthub local run` and succeeded | (`define-and-debug-jobs-locally`), step 5 |
 | the scripts are safe for production (below) | fix them here |
 | the `prod` profile has a production destination and its credentials | steps 2 and 3, unless the rule of the platform toolkit names its own step |
 
@@ -56,11 +56,12 @@ be visible by notebooks: a deployed job runs on a runner whose local storage is 
 
 ## 3. Configure the `prod` profile
 
-Use the (`setup-profiles`) skill, use case "DuckDB locally, a warehouse in production". Keep the **existing dev destination** in the `dev` profile. Configure the production destination and its credentials in the `prod` profile. User will be able to continue development as usual while deploying - with the same code! Notebooks run with the `access` profile, and so do agent jobs when `prod` has no profile with `none` data access. Until `access` has settings files, they run with `prod`. Give `access` read-only credentials at the destination, as use case "limit the data access of jobs" says.
+Use the (`configure-job-profiles`) skill, step 2: the existing dev destination stays in `dev`, the production
+destination and its credentials go to `prod`, and the code stays the same. Its step 3 covers the jobs that only
+read.
 
 - Change the `destination` of every script that you deploy, notebooks included, to the named destination.
-- Offer to run pipeline locally (preferably in debug mode) to confirm settings. NOTE: pipeline will run on **dev** destination!
-- Run a job with the `prod` profile only after the user agrees: it writes with the production credentials.
+- Offer to run the pipeline locally to confirm the settings. It runs on the **dev** destination.
 - Make sure that no placeholder values remain in the secrets of `prod`.
 
 **STOP** before making changes. Show your **plan** and get approval from the user.

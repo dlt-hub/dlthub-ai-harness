@@ -31,7 +31,9 @@ destination_type = "duckdb"
 limit = 3
 ```
 
-## `tests/conftest.py`
+## The cleanup fixture in `tests/conftest.py`
+
+Next to the `pytest_sessionstart` hook of the docs:
 
 ```python
 import os
@@ -39,11 +41,6 @@ import shutil
 
 import dlt
 import pytest
-
-
-def pytest_sessionstart(session: pytest.Session) -> None:
-    # before pytest imports the test modules and the jobs that they import
-    dlt.current.workspace().switch_profile("tests")
 
 
 @pytest.fixture(autouse=True)
@@ -74,7 +71,7 @@ from numbers_pipeline import load_numbers
 def local_run(*args: str) -> subprocess.CompletedProcess:
     dlthub = shutil.which("dlthub")
     return subprocess.run(
-        [dlthub, "--non-interactive", "--profile", "tests", "local", "run", *args],
+        [dlthub, "--non-interactive", "local", "run", *args, "--profile", "tests"],
         capture_output=True,
         text=True,
     )
@@ -130,24 +127,3 @@ def test_load_orders() -> None:
     load_orders()
     assert len(pipeline.dataset()["orders"].fetchall()) == 5
 ```
-
-## An agent job
-
-Install `pytest-asyncio`. Await the job, then read its job result. dlt sends nothing to the platform.
-
-```python
-import pytest
-
-from my_agents import crash_inspector
-
-
-@pytest.mark.asyncio
-async def test_crash_inspector() -> None:
-    run_context = {"run_id": "r-test", "trigger": "job.fail:jobs.ingest", "refresh": False}
-    report = await crash_inspector(failed_run_id="r-failed-42", run_context=run_context)
-    assert report["status"] == "succeeded"
-    job_result = crash_inspector.last_job_result
-    assert job_result["trace"]["total_tokens"] < 200_000
-```
-
-Call a sync decorated function without `await`. More: https://dlthub.com/docs/hub/agents.md#test-agent-jobs

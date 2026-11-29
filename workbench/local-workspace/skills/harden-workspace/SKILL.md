@@ -1,6 +1,6 @@
 ---
 name: harden-workspace
-description: "Use when the user wants to harden a workspace before or after a deployment: who can see production data through notebooks, dashboards and MCP servers, a strict environment, the read profile of interactive jobs, and which dependencies each job gets. Checks .dlt/.workspace, the deployment manifest and the requirements manifest, and proposes changes."
+description: "Use when the user wants to harden a workspace before or after a deployment, for who can see production data through notebooks, dashboards and MCP servers, a strict environment, the read profile of interactive jobs, and the dependencies that each job gets."
 ---
 
 # Harden a workspace
@@ -20,19 +20,17 @@ uv run dlthub local info --show-requirements   # the requirements manifest a dep
 
 ## 1. Strict environments
 
-Read `strict_access` of each environment in `.dlt/.workspace`.
-
-- **Not strict** (the built-in `prod` of a new workspace): a job that declares read access runs with the write profile
-  `prod` while `access` has no settings files. `deploy` only warns. Every viewer of a notebook, a dashboard
-  or an MCP server then reads with credentials that can write.
-- **Strict**: a job gets only a profile with exactly the data access it declares, and with settings files. Otherwise
-  the deployment fails and names the fix.
+Read `strict_access` of each environment in `.dlt/.workspace`. While `prod` is not strict and `access` has no
+settings files, every viewer of a notebook, a dashboard or an MCP server reads with the credentials of `prod`,
+which can write, and `deploy` only warns:
+[how a job gets its profile](https://dlthub.com/docs/hub/pipeline-operations/profiles.md#how-a-job-gets-its-profile).
 
 When it is off, suggest turning it on and say why. The order matters:
 1. Add the read profile first (step 2), or the next deployment fails on every interactive job.
 2. Set `strict_access: true` on the environment in `.dlt/.workspace`. No command sets it on an environment that
    exists, and dlt validates the file on the next command.
-3. A strict environment deploys no workspace dashboard. To keep it, set `deploy_dashboard = true` in its section:
+3. A strict environment deploys no workspace dashboard, and neither does an environment that is not the default.
+   To keep it, set `deploy_dashboard = true` in the section of the environment:
 
    ```toml
    # .dlt/config.toml
@@ -43,18 +41,15 @@ When it is off, suggest turning it on and say why. The order matters:
 ## 2. Interactive jobs and the read profile
 
 1. In `--show-manifest`, find the interactive jobs: `entry_point.job_type` is `interactive` (notebooks, the workspace
-   dashboard, MCP servers), with `access.data: [read]`. `require.profile` shows only when a job declares a profile.
-   The manifest does not match jobs to profiles: `deploy` does that.
+   dashboard, MCP servers), with `access.data: [read]`. With a local active profile, `require.profile` shows only
+   when a job declares a profile. Add `--profile prod`, after a yes, for the manifest of the environment `prod`:
+   each job has the profile that a deployment gives it, and dlt warns about each job that reads with `prod`.
 2. `uv run dlthub profile list` names the read profile of each environment (`access` in `prod`, `<env>-read`
    elsewhere). `ls .dlt/` shows whether it has settings files: `access.config.toml` or `access.secrets.toml`. Never
    open a secrets file.
-3. When there are interactive jobs and the read profile has no settings files, say how to add them:
-   - `uv run dlthub profile add access`: for a declared profile, dlt creates only the settings files that are missing;
-   - `uv run dlthub profile add staging-read --access read --environment staging` in another environment;
-   - put read-only credentials in `.dlt/access.secrets.toml` with (`setup-secrets`). (`setup-profiles`), use case 3,
-     has the details;
-   - make the role in the destination read-only. dlt trusts the declaration and never checks what a credential can do.
-4. `dlthub profile add` shows what it changes and asks before it writes. Run it after the user agrees.
+3. When there are interactive jobs and the read profile has no settings files: give it its settings files and
+   read-only credentials (`setup-profiles`, steps 3 and 4). The user makes the role read-only at the destination:
+   (`configure-job-profiles`), step 3.
 
 ## 3. Dependencies that only this machine needs
 

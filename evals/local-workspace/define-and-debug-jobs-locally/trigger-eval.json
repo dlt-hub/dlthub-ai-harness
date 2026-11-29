@@ -28,16 +28,38 @@
     "should_trigger": true
   },
   {
+    "query": "add a job that compacts my delta tables after the load job finishes",
+    "should_trigger": true
+  },
+  {
     "query": "my github pipeline works locally, now I want it to run every night in production",
-    "should_trigger": false
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
   },
   {
     "query": "schedule my stripe pipeline to run every hour in the cloud",
-    "should_trigger": false
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
   },
   {
     "query": "deploy my pipeline so it runs without my laptop",
-    "should_trigger": false
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
   },
   {
     "query": "create a pipeline that loads posts and comments from jsonplaceholder.typicode.com into duckdb",
@@ -75,6 +97,22 @@
   },
   {
     "query": "write pytest tests for my pipeline on the tests profile",
-    "should_trigger": false
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "test-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "run my load_github job remotely instead of on my machine",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
   }
 ]
