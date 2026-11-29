@@ -39,7 +39,7 @@
     {
       "name": "dlthub-platform",
       "source": "./workbench/dlthub-platform",
-      "description": "Platform toolkit (dltHub): deploy your dlthub workspace and pipelines to the dltHub platform, schedule and debug its jobs, and run background agents on them.",
+      "description": "Platform toolkit (dltHub): deploy your dlthub workspace to the dltHub platform, schedule, maintain and debug its jobs, serve notebooks and data apps, and run background agents on them.",
       "version": "0.5.0",
       "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
       "category": "data",
@@ -66,7 +66,7 @@
     {
       "name": "transformations",
       "source": "./workbench/transformations",
-      "description": "Turn raw dlt pipeline data into a Canonical Data Model: annotate sources, build an ontology, design a Kimball-style model and write @dlt.hub.transformation functions.",
+      "description": "Turn raw dlt pipeline data into a Canonical Data Model: annotate sources, build an ontology, design a Kimball-style model, write @dlt.hub.transformation functions, make them incremental and run them in jobs.",
       "version": "0.2.0",
       "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
       "category": "data",
@@ -84,7 +84,7 @@
     {
       "name": "data-quality",
       "source": "./workbench/data-quality",
-      "description": "Add column-level checks and load metrics to dlt pipelines, run them on every load and review failures with diagnosis.",
+      "description": "Develop data quality checks and metrics on the data of a dlt pipeline, run them after every load, and debug a failed check down to its rows and the load that brought them.",
       "version": "0.2.0",
       "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
       "category": "data",
@@ -138,7 +138,7 @@
     {
       "name": "destination-snowflake",
       "source": "./workbench/destination-snowflake",
-      "description": "Destination toolkit (Snowflake): connect to Snowflake and load into it, collect the business and semantic context the account already has before building pipelines and models, and build semantic views and dynamic tables from the ontology and the CDM. Suggests Cortex Code for Snowflake internals.",
+      "description": "Destination toolkit (Snowflake): connect to Snowflake and load into it, migrate tables that another tool created, keep a frozen state of the business and semantic context that the account has and check it for drift, and build semantic views and dynamic tables from the ontology and the CDM. Hands Snowflake internals to Cortex Code.",
       "version": "0.1.0",
       "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
       "category": "data",
@@ -147,7 +147,7 @@
     {
       "name": "snowflake-platform",
       "source": "./workbench/snowflake-platform",
-      "description": "Platform toolkit (Snowflake): deploy, run and maintain dlt jobs on Snowflake with the SPCS Context Runner: the runner install, the deploy and data connections of the jobs, environments, job runs, logs and the dltHub control plane. Made for Cortex Code.",
+      "description": "Platform toolkit (Snowflake): deploy, run and maintain dlt jobs on Snowflake with the SPCS Context Runner: the runner install, the deploy and data connections of the jobs, environments, job runs, logs and the dltHub control plane.",
       "version": "0.3.0",
       "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
       "category": "data",
