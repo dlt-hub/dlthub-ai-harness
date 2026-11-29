@@ -45,7 +45,7 @@
     "by_workspace": {
       "with-dlthub-platform": {
         "should_trigger": false,
-        "expect": "debug-deployment"
+        "expect": "debug-workspace-deployment"
       }
     }
   },
@@ -83,7 +83,7 @@
     "by_workspace": {
       "with-dlthub-platform": {
         "should_trigger": false,
-        "expect": "debug-deployment"
+        "expect": "debug-workspace-deployment"
       }
     }
   },

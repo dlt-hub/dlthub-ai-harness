@@ -1,89 +1,59 @@
 ---
 name: create-background-agent
-description: "Use when the user wants work to happen on its own on dltHub after an event, on a schedule or on demand ('whenever a job fails, diagnose it for me', 'every Monday summarise what broke'), or asks how to write, declare or deploy an AGENT.md, pick its access, inputs or output, set run.agent, or ship an agent in a toolkit. Writes a dltHub background agent. Not for a host subagent in .claude/agents/, scheduling a pipeline or plain job (deploy-workspace), diagnosing one failure right now (debug-deployment), or setting AGENT__MODEL and the other AGENT__ variables."
+description: "Use when work should happen on its own on dltHub after an event or on a schedule ('whenever a job fails, diagnose it', 'every Monday summarise what broke'), or the user asks how to write or deploy an AGENT.md, its access, inputs or output, for a dltHub background agent. Not for .claude/agents/ subagents, a scheduled pipeline (deploy-workspace) or one failure right now (debug-workspace-deployment)."
 ---
 
 # Create a background agent
 
-A **background agent** is a toolkit item alongside skills, commands and rules. It runs
-unattended: on a schedule, after a job fails, or when someone starts it from the web UI or the
-command line. An agent is an `AGENT.md`, written much like a `SKILL.md`. The working example is
-`workbench/dlthub-platform/dlthub/agents/job-inspector/AGENT.md`, installed as
+A **background agent** is a dltHub job that runs a model loop unattended: on a schedule, after a
+job fails, or when someone starts it. It is written as an `AGENT.md`, much like a `SKILL.md`. The
+working example is `workbench/dlthub-platform/dlthub/agents/job-inspector/AGENT.md`, installed as
 `.claude/dlthub/agents/dlthub-platform/job-inspector/AGENT.md`.
 
-**Essential reading**: dltHub AI Harness `https://dlthub.com/docs/hub/ai-harness/introduction.md`,
-triggers and scheduling `https://dlthub.com/docs/hub/pipeline-operations/triggers.md`, profiles
-`https://dlthub.com/docs/hub/pipeline-operations/profiles.md`
+**Essential reading**
+- Background agents, one task per section: `https://dlthub.com/docs/hub/agents.md`
+- Agent definition reference, every field and argument: `https://dlthub.com/docs/hub/agents/agent-definitions.md`
+- Profiles: `https://dlthub.com/docs/hub/pipeline-operations/profiles.md`
 
-Reference files beside this skill:
+The docs say how each part works. The files beside this skill hold what the docs do not, learned
+from deployed runs:
 
-- [agent-md-reference.md](agent-md-reference.md) owns every frontmatter field.
-- [summary-format.md](summary-format.md) owns the shape of `summary` and the link helper.
-- [deployment.md](deployment.md) owns `run.agent`, the profile pin, triggers, the hook that
-  fetches evidence before the loop, and the `AGENT__` variables.
-- [check_agent.py](check_agent.py) checks one `AGENT.md` against the rules a provider imposes,
-  and sizes its system prompt against the turn budget.
-
-## Terms
-
-- **agent definition**: what the `AGENT.md` declares. The system prompt, the inputs and output,
-  the tools, skills and rules the agent uses, and the access it needs. A toolkit ships
-  definitions. This skill is about writing one.
-- **agent job**: a definition plus the settings that say how it operates in one workspace: model,
-  token and turn limits, trigger, instructions, loop. A workspace declares it with
-  `run.agent("<toolkit>:<name>", ...)`.
-- **agent run**: an execution of the agent job. It takes inputs, for example a job run id, and
-  returns the agent output and a trace. Instructions, limits and model can be overridden for a
-  single run through job configuration.
+- [agent-md-reference.md](agent-md-reference.md): the MCP tool catalogue with page sizes, the cost
+  of skills and rules, rows versus restore, the provider schema limits, and sizing the budget.
+- [deployment.md](deployment.md): the deploy stops, the offline test, and the hook that reads rows.
+- [summary-format.md](summary-format.md): the shape of `summary` and the link helper.
+- [check_agent.py](check_agent.py): checks one `AGENT.md` against the provider limits and sizes its
+  prompt against the turn budget.
 
 ## 1. Decide whether this is an agent at all
 
-Three things get confused with a background agent. Route back when one of them is what the user
-wants:
+Route back when the user wants one of these:
 
-- **A scheduled pipeline or a plain job.** The work is deterministic and a person wrote the code.
-  That is `deploy-workspace` in **dlthub-platform**.
-- **A single failure the user wants explained now.** That is `debug-deployment`.
-- **A host subagent.** A Claude Code agent in `.claude/agents/`, or the equivalent on another
-  host, runs inside a conversation. A dltHub agent runs on the platform with no conversation
-  around it, which is why it installs under `.claude/dlthub/agents/`.
+- **A scheduled pipeline or a plain job**: the work is deterministic and a person writes the code.
+  That is `deploy-workspace`.
+- **One failure explained now**: `debug-workspace-deployment`.
+- **A host subagent** in `.claude/agents/`, which runs inside a conversation. A dltHub agent runs
+  on the platform with no conversation around it.
 
-A background agent is right when the decision needs a model, the work runs with nobody watching,
-and the output stands on its own.
+A background agent is right when the decision needs a model, nobody watches the run, and the output
+stands on its own.
 
 ## 2. Scaffold the folder
 
 ```
 agents/<name>/AGENT.md                              # in a workspace, for example
-workbench/<toolkit>/dlthub/agents/<name>/AGENT.md   # in a toolkit
+workbench/<toolkit>/dlthub/agents/<name>/AGENT.md   # in a toolkit of this repo
 ```
 
-A folder, like a skill, so a definition can grow supporting files. In a workspace the folder can
-live anywhere: follow what the workspace already does, or ask (`agents/` is only an example), and
-point the deployment at the folder path. In a toolkit it goes under
-`workbench/<toolkit>/dlthub/agents/<name>/`, and **dlt 1.31.0** copies it on
-`dlthub ai toolkit install <toolkit>` to `.claude/dlthub/agents/<toolkit>/<name>/`
-(`.cursor/dlthub/agents/`, `.agents/dlthub/agents/` on the other hosts). The toolkit segment is
-part of the installed path, so two toolkits may ship an agent of the same name. dlt 1.30.1a1
-wrote the folder flat at `.claude/dlthub/agents/<name>/`, and an older dlt reads
-`<toolkit>/agents` and skips the folder without a word: the install reports its skills and rules,
-`.claude/dlthub/` is never created, and `<toolkit>:<name>` does not resolve. Check
-`dlthub --version`, and read the install output for the `+ agent <name>` line. The `dlthub/`
-segment is on both sides: a toolkit's plain `agents/` folder is the host's own subagents folder,
-which dltHub neither installs from nor validates, and the hosts scan their own folders for native
-subagents. A workspace refers to an installed agent as
-`<toolkit>:<name>`, and the workspace's toolkit index (`.dlt/.toolkits`) travels with every
-deployment, so the reference resolves on the runner as it does locally.
-
-Shipping an agent in a toolkit means working in a clone of the harness repo
-(`https://github.com/dlt-hub/dlthub-ai-harness`), since the folder lives beside the toolkit's
-skills and `make validate-toolkits` checks it there. The definition then travels to everyone who
-installs the toolkit, and upgrading it costs a change in the repo and a reinstall in every
-workspace. Put an agent only one workspace runs in that workspace, for example in an `agents/` folder.
-
-The file is YAML frontmatter and a markdown body. The frontmatter declares what the agent has,
-and the body is its system prompt. Only the body is required: a file with no frontmatter is a
-valid definition, named after its folder, with the standard output.
+- **In a workspace**: put the folder where the workspace keeps such things, or ask. Declare it by
+  path with `name=`: `run.agent("agents/<name>", name="<name>")`. A path is no Python identifier,
+  so without `name=` the deploy fails with `InvalidJobName`.
+- **In a toolkit**: `dlthub ai toolkit install <toolkit>` copies the folder to
+  `.claude/dlthub/agents/<toolkit>/<name>/`, and the workspace declares it as `<toolkit>:<name>`.
+  Check the install output for the `+ agent <name>` line. A toolkit's plain `agents/` folder is the
+  host's own subagents folder, which dltHub ignores.
+- Put an agent that one workspace runs in that workspace. A toolkit agent travels to everyone who
+  installs the toolkit, and every change costs a reinstall.
 
 ```yaml
 ---
@@ -91,255 +61,181 @@ name: <folder name>
 description: what it does and when to run it
 tools: []
 access: {}
-inputs:
-  type: object
-  properties: {}
-  required: {}
-output:
-  type: object
-  properties: {}
-  required: [status, summary]
+inputs: {type: object, properties: {}, required: []}
+output: {type: object, properties: {}, required: [status, summary]}
 defaults:
   limits: {max_turns: 30, max_tokens: 1000000}
 ---
 ```
 
-## 3. Declare `tools`, `access`, `skills` and `rules`
+## 3. Build it, one case at a time
 
-Each field takes the narrowest set the task needs. [agent-md-reference.md](agent-md-reference.md)
-has the field table, the access axes and the verbs.
+Each case links its section of the docs. The bullets are what the harness learned on top.
 
-- `tools`: the feature groups of the dlthub MCP server the agent gets.
-- `access`: what it may touch, per axis: `local`, `data`, `context`.
-- `skills` and `rules`: `<toolkit>:<name>` refs to components it uses.
+### Write the `AGENT.md`
+Docs: `https://dlthub.com/docs/hub/agents.md#build-an-agent-with-an-agentmd`,
+`.../agent-definitions.md#system-prompt-body`
 
-**Grant an axis only where the agent has to choose what it reads.** `job-inspector` grants
-`local: read` and `context: read` because it investigates an open question and cannot know which
-file or which record answers it. An agent that answers a fixed list of questions grants nothing
-and declares no `tools`: the code around its loop fetches every artifact those questions read
-before the loop starts and hands the model bounded windows.
+The body is the system prompt, for a reader that has the tools and none of the context. Cover, in
+this order, with `job-inspector` as the example:
 
-Warehouse rows take the Python route. Every tool the `data` axis buys takes a `pipeline_name`
-and restores that pipeline from the run directory, and an agent job on the platform starts with
-an empty run directory, so the first call fails with `No local state found` and the run aborts
-once `loop_run_args.retries` is spent. An agent that needs rows reads them before the loop with
-`dlt.dataset()` and renders a bounded window into the system prompt. "Row evidence through a
-hook" in [deployment.md](deployment.md) has the code.
+1. The role in two sentences, unattended setting included.
+2. What `succeeded`, `failed` and `aborted` mean for this agent. With constrained decoding the cheap
+   escape from `failed` is a guess dressed as success, so name it.
+3. What to do with each input and with its absence, in order, down to `aborted`.
+4. The first steps concretely, with a page size for every list tool (the parameters are in "The
+   catalogue" of [agent-md-reference.md](agent-md-reference.md)).
+5. Constraints as rules: "Never edit code, never deploy, never re-run a job".
+6. A table per enum: each value and when it applies, `unknown` and `low` included.
+7. A counted turn to stop reading at about half of `max_turns`, with open questions going to the
+   open points. A run that reads until the limit returns nothing.
 
-`job-inspector` grants no `data`. It works from run records, logs, job definitions, telemetry and
-source, and a `data` grant would put workspace data in front of a model-driven process.
+Then the summary skeleton from [summary-format.md](summary-format.md). Keep the body under about
+200 lines. The model already gets the rules, the skill descriptions, the output schema, the tools
+and the workspace paths: do not restate them.
 
-### Hold the grant narrow
+### Customize an existing agent
+Docs: `https://dlthub.com/docs/hub/agents.md#customize-an-existing-agent`
 
-dltHub wires only what `access` and `tools` name, so a verb you leave out is a tool the model is
-never offered.
-
-- **Stay on the `pydantic-ai` loop.** The shipped agents are written and graded against it, and
-  the wiring described here is its wiring. Another loop brings its own toolset, which none of
-  this has been checked against.
-- **Leave `local: execute` out.** The shell and `RunPython` run in the job's own process under
-  the job's credentials, and the rules that keep the file tools out of `*secrets.toml` and
-  `.env` do not reach them. Workspace variables arrive as process environment, so an agent
-  without `execute` has no way to read one. Grant it where the task has no other route, and
-  write into the body what it may run.
-- **Take the smallest destination access.** Leave `data` out where run records, logs, job
-  definitions, telemetry and source answer the question. Where rows are the task, read them in a
-  hook around the loop: the tools a `data` grant buys need pipeline state the runner has not got,
-  and the run aborts on the first call.
-- **List the fewest feature groups.** A group brings every tool it holds that the access covers.
-  A dependency added to the workspace can contribute tools to a group the agent already lists,
-  so keep the workspace to what it needs.
-- **A deployment argument replaces the grant.** `access=` on a decorated function driving a
-  definition through `agent=` replaces the whole block rather than merging it, so an argument
-  naming one axis drops the others. Leave those arguments off and let the `AGENT.md` hold the
-  grant, or repeat every axis the agent needs. A reference with no function behind it keeps the
-  definition's lists and the same arguments are dropped. Step 6 and
-  [deployment.md](deployment.md) have the rest of what the Python overrides.
-
-These rules apply equally to an agent adapted from a shipped definition. Copy an `AGENT.md` and
-widen `access` or `tools`, and the grant is no longer the one that was graded.
-
-## 4. Declare `inputs` and `output`
-
-`inputs` is a JSON Schema and every property is a job configuration key. An input that names a
-workspace entity carries `entity_type`. The body must say what to do with partial input: which
-combinations are workable, and when to abort.
-
-`output` is a JSON Schema of what the agent returns. `status` and `summary` are the contract every
-agent shares; declare them with the standard values so the file shows the whole contract. A
-domain outcome gets its own name: a data-quality agent returns `verdict`.
-
-Both fields are in [agent-md-reference.md](agent-md-reference.md), with the entity rules, the
-schema constraints the providers impose, and the size bound.
-
-## 5. Write the body
-
-The body is the system prompt: who the agent is, what it produces, what "done" means, and the
-task itself with its inputs named. It is a template: `{{ name }}` and `{{ a.b }}` are substituted
-before the first turn, and that is the whole grammar. Write it as you would a skill, for a reader
-that has the tools and none of the context.
-
-What the model gets besides the body: the rules inlined, the skills listed or inlined, a sentence
-naming the workspace folder and the temp folder for scratch files, the output schema with its
-descriptions, and the tools `access` and `tools` bought. What it gets as the user turn is the
-agent job's `instructions`, or a bare "Go ahead". Do not restate any of that.
-
-These seven points use `job-inspector` as the example:
-
-1. **State the role in two sentences, including the unattended setting.** "You run unattended,
-   seconds after a job failed. An engineer reads your output only when the failure matters, so it
-   must stand on its own."
-2. **Define `succeeded`, `failed` and `aborted` for this agent.** The schema deliberately does
-   not. Write the bar as a positive claim and name the failure mode you fear; with constrained
-   decoding the cheap escape from `failed` is a guess dressed as success. "The distinction that
-   matters is cause found versus cause not found, not whether the problem got solved."
-3. **Say what to do with each input, and with its absence.** Inputs are usually optional. Name
-   the fallbacks in order, and the point at which nothing is left to work on and the answer is
-   `aborted`.
-4. **Give the first steps concretely, and name the page size of every list tool.** Which tool or
-   command to run first, what to read, what the tell-tale signs are. A skill reference is good
-   here; a skill the agent has is loaded on demand. A list tool left to the model takes the
-   largest page it offers rather than its default of 20, and the first turn's results are resent
-   on every turn after it: a run
-   that opened with `dlthub_list_jobs {"limit": 100}` and `dlthub_list_runs {"limit": 100}` died
-   at 448,613 tokens against a 400,000 ceiling in seven turns with no wandering, and the same task
-   at `limit: 40` finished at 326,688. Write the number into the body for each list call, and say
-   to page again only when the first page does not answer the question. "The catalogue" in
-   [agent-md-reference.md](agent-md-reference.md) names every tool each `tools` group holds, its
-   page parameter and its cap. Read it before writing this part: the parameter is `max_lines` on
-   `dlthub_get_run_logs` and `limit` elsewhere, `dlthub_list_runs` already carries the row counts
-   that `dlthub_get_run` would cost a call a run to fetch, and that listing returns the runs of
-   archived jobs unless it is given a `job`.
-5. **Write each constraint as a rule.** "Never edit code, never deploy, never re-run a job" beats
-   "be careful".
-6. **Define every enum the output declares.** A table of value and when it applies. Say what
-   `unknown` or `low` means and that reporting it is a legitimate outcome.
-7. **Reserve turns for the answer.** Writing the summary costs a turn of its own, so an agent
-   that reads until the limit returns nothing, and a run with no summary is worth nothing however
-   thoroughly it investigated. A run that obeyed every rule above, batched its opening
-   reads and bounded every payload, still spent its tenth turn on one more confirmation and ended
-   with no output. Give a counted cut-off at about half of `max_turns`: "Stop reading after your
-   fifteenth turn. From the sixteenth on, write the answer from what you have." Say in the same
-   place that a question still open at the cut-off goes in the open points. "Short of turns, write
-   what you have" is too soft to act on. One model turn is one request, so the number sits on the
-   same scale as `max_turns`, and from dlt 1.31.0 on the same scale as the transcript's `turn N`
-   lines. What `max_turns` counts is in [agent-md-reference.md](agent-md-reference.md).
-
-State the summary sections in the body and hold to them. Take the default set for this kind of
-agent from [summary-format.md](summary-format.md), which also carries the shape rules the
-renderer imposes.
-
-Keep the body under about two hundred lines. The rules and skills it references hold the platform
-knowledge, so the body holds what this agent has to decide.
-
-## 6. Deploy it
-
-**STOP and show the deployment plan before writing it**: the trigger, the profile, the model
-variable, and which jobs the agent watches. [deployment.md](deployment.md) has the declared form,
-the decorated form for code around the loop, the trigger strings and the `AGENT__` variables.
-
-The minimum: `run.agent("<toolkit>:<name>", trigger=..., require={"profile": "access"})`, and
-`AGENT__MODEL` set once in the workspace.
-
-The Python overrides the file, and [deployment.md](deployment.md) has the table of what each form
-overrides. Write the `AGENT.md` as the whole definition and put in the deployment only what this
-workspace changes, so the file stays the thing that was reviewed and graded.
-
-Three stops apply to every agent job. [deployment.md](deployment.md) has the mechanics behind
-each:
-
-- **An agent job must never run on the `prod` profile.** The runtime defaults it to `access`. Pin
-  `require={"profile": "access"}` so the declaration says so, and never override it with `prod`.
-  The always-loaded jobs rule of `local-workspace` says it too.
-- **`job.fail:*` starts a loop where another agent job can fail.** Name the jobs to watch, or
-  tag them.
-- **`agent.verbosity` stays at 1**, the default. At 0 the job log keeps tool names only, and every
-  check that reads tool arguments or the agent's own statements goes blind.
-
-## 7. Run it by hand and read the result
-
-Check the active profile first: on `dlthub local run` the `require` declaration is a warning
-rather than a switch, so the run uses the active profile and reports the mismatch. Then run the
-job with its inputs as configuration keys and read the job result it prints, both shown in
-[deployment.md](deployment.md).
-
-Run the offline checks first, in "Check it offline, before it costs a run" in
-[deployment.md](deployment.md). They exercise the hooks, the placeholders, the inlined components
-and the output schema with no provider key and no tokens spent. A deployed run is the expensive
-way to find a typo, and a local run needs the secret workspace variables, which do not sync down.
-
-Read the trace against what you declared. A tool in it that the task does not need is an `access`
-axis to drop. Divide the tokens by `trace["turn_count"]`, the model requests the run made and the
-count the run header prints: that is what one request of this agent costs, and `max_turns` times
-it is the run's bill. From dlt 1.31.0 the transcript's `turn N` lines are the same count; up to
-1.30.1a1 they ran two to a request, so a budget sized off an older transcript is out by a factor
-of two. A request count at the limit is a body that did not say where to stop, and the fix is the
-body, not a larger `max_tokens`.
-
-## 8. Check it
-
-Run the checker beside this skill over the folder first. It reports the schema size, the
-optional-property count against the cap, untyped properties, bare objects, the `status` and
-`summary` contract, a body placeholder no input declares, and a `tools` group whose `access` axis
-the grant leaves out, per the catalogue in [agent-md-reference.md](agent-md-reference.md). Each of
-those either fails a run on the first model call or leaves the agent without the tools the file
-says it has. It also measures the system prompt, body plus every rule and skill the file lists, and
-prints what `max_turns` of it costs against `max_tokens`, which is the number step 7 asks you to
-size. A reference it cannot resolve is a component the agent will not get.
-
-```bash
-uv run python .claude/skills/create-background-agent/check_agent.py agents/<name>
-```
-
-`check(target)` returns `(errors, warnings, report)`, so the same checks run as a pytest case
-beside the ones that run the agent. Keep the case in the suite so a frontmatter change is checked
-on every commit.
+Before writing a new definition, check whether an installed one does the job with other settings.
+The agent job changes it with no copy and no function:
 
 ```python
-import sys
-
-sys.path.append(".claude/skills/create-background-agent")
-
-from check_agent import check
-
-
-def test_the_agent_file_holds_up() -> None:
-    errors, warnings, report = check("agents/<name>")
-
-    assert errors == []
-    # the system prompt is resent every turn, so hold it where the history still fits
-    assert report["max_turns"] * report["prompt_tokens"] < report["max_tokens"] // 2
+inspector = run.agent(
+    "dlthub-platform:job-inspector",
+    trigger="job.fail:tag:ingest",
+    access={"local": ["read"], "context": ["read"], "data": ["read"]},
+    instructions="Our ingest jobs load into Snowflake. Check the warehouse first.",
+)
 ```
 
-Both paths are read from the working directory, so run pytest from the workspace root.
+- `access`, `tools`, `skills` and `rules` replace the definition's lists as a whole: name every
+  axis and every skill the agent still needs.
+- The task of this workspace goes in `instructions`, the first user message of each run.
+- The definition keeps its prompt, schemas and `agent.py`, and follows toolkit updates. Copy the
+  folder only to change the prompt itself, and say that the copy stops following the toolkit.
+- A wider grant is no longer the one the definition was graded with. Run the offline test again.
 
-The run itself is tested the way dltHub documents at
-`https://dlthub.com/docs/hub/agents#test-agent-jobs`: await the job with its inputs and a
-`run_context`, assert on the output and on `last_job_result`. That test renders the prompt, wires
-the tools and validates the output against the schema, which reading the file cannot reach. Keep
-both. [deployment.md](deployment.md) has the fixtures.
+### Validate with `agent.py`
+Docs: `https://dlthub.com/docs/hub/agents.md#validate-inputs-and-outputs-with-agentpy`
 
-Then read the list:
+- Abort in `validate_input` when the inputs leave nothing to do: the run ends before the model is
+  called.
+- To link the job runs, jobs, pipelines and datasets that `summary` names, have the body mark them
+  as typed spans (`` `job-runs/<run id>` ``), copy `links.py` from the job-inspector folder and
+  call `link_summary` from `validate_output` (see [summary-format.md](summary-format.md)).
+- An agent that needs warehouse rows reads them in `validate_input` and renders a bounded window
+  into the prompt: "Row evidence through a hook" in [deployment.md](deployment.md).
+- With an `agent.py`, pass no `inputs_validator` or `outputs_validator` to `run.agent`: both run,
+  so the hook would run twice.
+
+### Build a fully custom agent
+Docs: `https://dlthub.com/docs/hub/agents.md#build-a-fully-custom-agent`
+
+Take a decorated function only when code has to run around the loop. Changing the grant, the
+skills or the settings of a shipped definition needs no function (see the case above). "Code
+around the loop" in [deployment.md](deployment.md) has the traps: no docstring, a `dict` return,
+one parameter per input, and `JobAbortedException` on every path that skipped the loop. A
+decorated function runs no `agent.py`.
+
+### Test it
+Docs: `https://dlthub.com/docs/hub/agents.md#test-agent-jobs`
+
+1. Run [check_agent.py](check_agent.py) over the folder, and keep it as a pytest case:
+
+   ```bash
+   uv run python .claude/skills/create-background-agent/check_agent.py agents/<name>
+   ```
+
+   It reports the schema size, the optional properties against the cap, untyped enums, bare
+   objects, the `status` and `summary` contract, undeclared placeholders, groups that lack an
+   access axis, and the prompt floor against the budget.
+2. Run the whole loop offline with a null model: "Check it offline, before it costs a run" in
+   [deployment.md](deployment.md). Assert `unresolved_placeholders == []` on every agent.
+3. After the first real runs, read the trace: a tool the task does not need is an axis to drop.
+
+### Sandbox it with `access`
+Docs: `https://dlthub.com/docs/hub/agents.md#sandbox-the-agent-with-access`
+
+- **Grant an axis only where the agent chooses what it reads.** `job-inspector` grants
+  `local: read` and `context: read` because it investigates an open question. An agent that
+  answers a fixed list of questions grants nothing: the code around the loop fetches what the
+  questions read.
+- **Leave `local: execute` out.** The shell runs with the job's credentials and around the
+  credential-file rules. Grant it only where the task has no other route, and write into the body
+  what it may run.
+- **`data` is an opt-in.** For rows, prefer the hook. Where the agent can't know which pipeline it
+  needs, list `restore_pipeline` and `pipeline` and leave `data` to the workspace, as
+  `job-inspector` does: the workspace grants it with `run.agent("<toolkit>:<name>", access=...)`.
+  "Data: hook or restore" in [agent-md-reference.md](agent-md-reference.md) has both routes.
+- **Stay on `pydantic-ai`.** The shipped agents are graded on it. A copied definition with a wider
+  `access` is no longer the graded one.
+
+### Give it skills and rules
+Docs: `https://dlthub.com/docs/hub/agents.md#give-the-agent-skills-and-rules`
+
+- Prefer skills: a skill costs its description until the agent loads it, a rule costs its full
+  text on every turn.
+- A skill from a toolkit that is not a dependency is optional: the run skips it where the workspace
+  did not install it, and `make validate-toolkits` warns.
+- The skills are written for a person at a terminal. Say in the body that the agent has no shell
+  and no user, and which steps it never follows.
+
+### Use structured input and output
+Docs: `https://dlthub.com/docs/hub/agents.md#use-structured-input-and-output`
+
+- Inputs are usually optional. Say in the body what each empty input means.
+- `interval_start` and `interval_end` are often empty, even on a schedule: give the window a
+  fallback ("Inputs: the interval pair is optional" in [agent-md-reference.md](agent-md-reference.md)).
+- Keep `status` and `summary` standard, and give a domain outcome its own field.
+- The provider limits fail a run on its first model call: "Output: what a provider refuses" in
+  [agent-md-reference.md](agent-md-reference.md).
+
+### Use platform entities as inputs and outputs
+Docs: `https://dlthub.com/docs/hub/agents.md#use-platform-entities-as-inputs-and-outputs`
+
+- `entity_type: job-runs` for a run, `job` for a job ref. `job-run` is the legacy name.
+- When the agent may resolve another entity than the one it got, declare the same name on the
+  output, and put it in `required`: a grader resolves the entity from it.
+
+### Control the budget
+Docs: `https://dlthub.com/docs/hub/agents.md#control-the-agent-budget`
+
+- Size `max_turns` from the tokens one turn costs, read off the trace, against `max_tokens`.
+  "Budget" in [agent-md-reference.md](agent-md-reference.md) has measured runs.
+- A run that reaches the limit is a body that did not say where to stop. Fix the body, not
+  `max_tokens`.
+
+## 4. Deploy it
+
+**STOP and show the deployment plan before writing it**: the trigger, the profile, the model,
+and which jobs the agent watches. The minimum is `run.agent("<toolkit>:<name>", trigger=...)` and
+a model with its key, kept where the user chooses: in `[agent]` of `.dlt/config.toml` and a key
+placeholder in `[agent]` of the shared `.dlt/secrets.toml`, or as the workspace variables
+`AGENT__MODEL` and `AGENT__API_KEY`. The user types the key either way. Never put it in a command
+or an `export` yourself.
+Write the `AGENT.md` as the whole definition and put in the deployment only what this workspace
+changes.
+
+Three stops apply to every agent job. [deployment.md](deployment.md) has the details:
+
+- **Never write data access, never `prod`.** Declare no profile: without `data` the job gets
+  `no-access`.
+- **No `job.fail:*`** where another agent job can fail: name or tag the jobs to watch.
+- **`agent.verbosity` stays at 1.** At 0 the log keeps tool names only.
+
+## 5. Check list
 
 - The folder name is the agent's name; `description` says when to run it.
-- `tools` lists only the feature groups the task needs; `access` only the verbs it needs.
-- `access` holds no `local: execute` and no `data` the task does not read, and the job leaves the
-  loop at `pydantic-ai`.
-- Every input has a `description`, entity inputs have `entity_type`, and the body names every
-  input and says what to do when it is empty.
-- `output` keeps `status` and `summary` as declared, and describes every field of its own; an
-  entity the agent may resolve itself is an output property too.
-- The body defines succeeded, failed and aborted for this agent, gives the first steps, and
-  defines every enum.
-- `defaults` holds sensible limits and no `model` and no `trigger`; the `AGENT.md` says what model
-  to pin and the deployment sets the trigger. Nothing in `defaults` is a requirement.
-- The deployment changes only what this workspace needs, since every argument it passes overrides
-  the file.
-- For an agent shipped in a toolkit: `make validate-toolkits` passes. It checks the frontmatter,
-  the placeholders in the body, the `access` vocabulary, the `status` and `summary` contract, the
-  component refs and the `defaults` keys. dlthub validates again when the deployment manifest is
-  generated.
+- `tools` and `access` hold only what the task needs: no `execute`, no `data` it does not read.
+- Every input has a `description`, entity inputs have `entity_type`, and the body names every input
+  and says what to do when it is empty.
+- `output` keeps `status` and `summary`, describes its own fields, and types every enum.
+- The body defines the three statuses and every enum, gives the first steps with page sizes, and
+  names the turn to stop reading.
+- `defaults` holds limits, no `model` and no `trigger`.
+- `check_agent.py` reports no errors, and the offline test passes.
+- For a toolkit agent: `make validate-toolkits` passes.
 
-An agent that runs unattended is read by a person only when its output matters, so its adherence
-to its own instructions goes unchecked. Read a sample of its runs yourself after it goes live,
-against the body you wrote and the trace of each run.
+An unattended agent is read only when its output matters, so its adherence to its own instructions
+goes unchecked. Read a sample of its runs after it goes live, against the body and the trace.

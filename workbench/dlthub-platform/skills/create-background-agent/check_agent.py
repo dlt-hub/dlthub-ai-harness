@@ -125,14 +125,24 @@ SELF_SERVING_GROUPS = frozenset(group for group, axes in GROUP_AXES.items() if n
 """Groups whose tools ask for no access. Every other group serves nothing without an axis."""
 
 
-def check_access(frontmatter, errors):
-    """A feature group serves only the tools an `access` axis covers, `toolkit` aside."""
+def check_access(frontmatter, errors, warnings=None):
+    """A feature group serves only the tools an `access` axis covers, `toolkit` aside.
+
+    A group that lacks only `data` is a warning: data access is the deployment's to grant, and
+    the group serves its tools once it does.
+    """
+    warnings = [] if warnings is None else warnings
     groups = [g for g in (frontmatter.get("tools") or []) if g not in SELF_SERVING_GROUPS]
     access = frontmatter.get("access") or {}
     known = [g for g in groups if g in GROUP_AXES]
     for group in known:
         missing = [axis for axis in GROUP_AXES[group] if not access.get(axis)]
-        if missing:
+        if missing == ["data"]:
+            warnings.append(
+                f"tools lists {group} but access grants no data; its tools are served only"
+                " where a deployment grants data: read"
+            )
+        elif missing:
             errors.append(
                 f"tools lists {group} but access grants no"
                 f" {' and no '.join(missing)}; none of its tools are served"
@@ -194,7 +204,11 @@ def component_path(root, kind, toolkit, name):
 
 
 def check_prompt_budget(path, frontmatter, body, errors, warnings):
-    """Size the system prompt and the turn budget it has to fit in. Returns a report."""
+    """Size the system prompt and the turn budget it has to fit in. Returns a report.
+
+    A rule is inlined whole. A skill loads on demand, so the prompt carries its name and
+    description; a skill the model loads joins the history from that turn on.
+    """
     root = project_root(path.parent.resolve())
     parts = {"body": len(body)}
     for kind in ("skills", "rules"):
@@ -207,7 +221,11 @@ def check_prompt_budget(path, frontmatter, body, errors, warnings):
                     " warning and the agent gets less than the file says"
                 )
                 continue
-            parts[ref] = len(found.read_text(encoding="utf-8"))
+            text = found.read_text(encoding="utf-8")
+            if kind == "skills":
+                meta, _ = split_frontmatter(text)
+                text = f"{meta.get('name') or name}: {meta.get('description') or ''}"
+            parts[ref] = len(text)
 
     floor = sum(parts.values())
     floor_tokens = floor // CHARS_PER_TOKEN
@@ -257,7 +275,7 @@ def check(target):
     input_optional = check_schema("inputs", inputs, errors, warnings) if inputs else 0
     output_optional = check_schema("output", output, errors, warnings) if output else 0
     check_body(body, inputs, errors, warnings)
-    check_access(frontmatter, errors)
+    check_access(frontmatter, errors, warnings)
 
     output_chars = len(json.dumps(output))
     if output_chars > MAX_OUTPUT_CHARS:
@@ -298,6 +316,7 @@ def print_report(errors, warnings, report):
         f" ~{report['prompt_tokens']:,} tokens"
         f" (body {parts['body']:,}{'; ' + inlined if inlined else ''})"
     )
+    print("  rules count whole; skills count their name and description until the model loads one")
     turns, tokens = report["max_turns"], report["max_tokens"]
     if turns and tokens:
         print(

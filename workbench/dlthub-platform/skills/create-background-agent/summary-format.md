@@ -1,8 +1,8 @@
 # The shape of `summary`
 
 This file owns how every background agent writes its `summary`, the default section sets, and how
-the ids in it become links. The field itself is declared in
-[agent-md-reference.md](agent-md-reference.md).
+the ids in it become links. The field itself is in the dlt docs:
+`https://dlthub.com/docs/hub/agents/agent-definitions.md#summary-structure`.
 
 The platform renders `summary` as markdown on the run page, and it is the only field a reader sees
 without opening the result. Every agent writes it the same way. Each agent's body states these
@@ -55,9 +55,9 @@ change here is a change in every body that states them.
   | `not X but Y`, `X, not Y` | what is the case, stated once |
 
 - **Every claim cites the artifact behind it, in the bullet that makes the claim.** The artifact
-  goes in parentheses at the end, written as the command or path the reader runs to open it:
-  for example (`dlthub job runs logs <run id>` line 52), or a workspace file such as
-  (`pipelines/github.py` line 16). Quote the words that
+  goes in parentheses at the end, written as the entity or path the reader opens: for example
+  (`job-runs/<run id>` line 52), or a workspace file such as (`pipelines/github.py` line 16).
+  Quote the words that
   settle the point rather than paraphrasing them, so the reader validates the finding from the
   summary alone. A claim resting on nothing the reader can open says so, in the section that
   carries the doubt: `Confidence` for `job-inspector`.
@@ -115,15 +115,38 @@ A summary that is one paragraph is a failed run however good its findings are.
 Change the headings to the ones this agent reports, and keep the last two lines: they are what the
 model weighs against dltHub's own description of the field.
 
-## Linking the runs and jobs a summary names
+## Linking the entities a summary names
 
-An agent writes a run id as a uuid, because that is what a person pastes into `dlthub job runs
-logs`. It cannot write a link: its `run_context` carries the trigger, the run id and the interval,
-and no workspace id or UI base. The ids become links after the loop, in the agent folder's
-`agent.py`. From dlt 1.30.1a1 dltHub imports that module on a declared
-`run.agent("<ref>", ...)` and calls `validate_input(inputs)` before the loop and
-`validate_output(output)` after it. A decorated function owns its own run and the module never
-reaches it, so it calls `validate_output` itself before returning.
+An agent cannot write a link: its `run_context` carries no workspace id and no web UI base. It
+marks each workspace entity it names as a code span holding dlt's entity shorthand,
+`{type}/{unique id}`, the `id` of an `object` entry in a job result. The marks become links after
+the loop:
+
+| span | page | checked on the platform |
+|---|---|---|
+| `job-runs/<run id>` | the job run and its log, an agent job's run included | yes; the link reads `` `<job>` run #<number> `` |
+| `job/<job ref>` | the job | yes |
+| `pipeline/<pipeline name>` | the pipeline | yes |
+| `pipeline-runs/<pipeline run id>` | the pipeline run and its trace | yes; the link reads `` `<pipeline>` pipeline run `` |
+| `dataset/<dataset name>` | the dataset | no |
+| `workspace/<workspace id>` | the workspace | only the agent's own is linked |
+
+- **Only a typed span becomes a link.** A bare uuid, an untyped `` `jobs.ingest.load` `` or a CLI
+  command stays text, so no id is linked as the wrong kind of entity.
+- **An entity the platform does not know stays as written.** A pipeline run id typed as a job
+  run, or an id the model made up, never becomes a dead link. An entity that cannot be checked
+  (no SDK, no token, a network failure) is linked unchecked.
+- **A log line is the run and the number of the line**: (`job-runs/<run id>` line 52). The run
+  page shows the log, and the web UI has no link to a single line.
+- `pipeline-runs` is not a dlt entity type: never use it as the `entity_type` of an input or an
+  output.
+- The body teaches the marks: "Name workspace entities" in the inspector's `AGENT.md` has the
+  table the model reads, with the field each id comes from.
+
+dltHub imports the agent folder's `agent.py` on a declared `run.agent("<ref>", ...)`, and calls
+`validate_input(inputs)` before the loop and `validate_output(output)` after it. A decorated
+function owns its own run and the module never reaches it, so it calls `link_summary` itself before
+returning.
 
 ```python
 from .links import link_summary
@@ -133,20 +156,8 @@ def validate_output(output: Dict[str, Any]) -> Dict[str, Any]:
     return link_summary(output)
 ```
 
-`links.py` beside it does the work: `linkify` writes each id as a link, and
-`labels_from_platform` reads the run number behind it and makes it the link text, so a reader
-meets `#114` rather than a uuid. The inspector's folder holds both files. An agent folder imports
+`links.py` beside it does the work: `find_entities` reads the marks, `labels_from_platform`
+checks them, and `linkify` writes the links. The inspector's folder holds both files. An agent
+folder imports
 only its own files, so an agent elsewhere copies `links.py` beside its own definition and calls it
 from its own `agent.py`.
-
-A span holding an id becomes the text of the link, since a link wrapped around a code span renders
-and a link written inside one prints its markup. So the inspector's
-`` `dlthub job runs logs <id>` `` is what the reader clicks.
-
-**Only ids that resolve belong in a summary.** Every uuid in it becomes a link to a job run page,
-so a pipeline run id, a load id or a package id points at a page that does not exist. Name the
-pipeline by its name and the load by its step, and write the job run id.
-
-`linkify` writes the plain run route for every id alike. A run of an agent job has its page under
-`/agents/<job ref>/runs/<id>`, and only the code holding that job ref can move the link there, so
-an agent whose summary names another agent's runs writes that step itself.
