@@ -1,6 +1,6 @@
 ---
 name: setup-secrets
-description: "Use when the user wants to set up, add, check or fix credentials: API keys, tokens, database passwords, service account keys or connection strings in secrets.toml, a ConfigFieldMissingException that asks for a value, a 401 with a credential that looks set, which secrets file dlt reads, or Python that reads secrets with dlt.secrets. Configures and inspects secrets without showing their values. Not for building or debugging a pipeline: those skills call this one when they need credentials."
+description: "Use when the user wants to set up, add, check or fix credentials: API keys, tokens, passwords, service account keys or connection strings in secrets.toml, a ConfigFieldMissingException, a 401 with a credential that looks set, which secrets file dlt reads, or Python that uses dlt.secrets, for secrets set up and inspected without showing their values. Not for building or debugging a pipeline."
 argument-hint: "[source-name]"
 ---
 
