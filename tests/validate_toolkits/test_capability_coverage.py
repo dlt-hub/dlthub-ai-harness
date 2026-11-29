@@ -1,7 +1,8 @@
 """Every shipped skill and agent definition must be reachable from its toolkit's workflow.md.
 
 The chain is router → toolkit → workflow.md → skill or agent definition. A platform toolkit is
-reached from the router's platform row, then the same way.
+reached from the router's platform row, then the same way. A destination toolkit has no workflow
+rule: other toolkits call its skills at their own steps.
 """
 
 from pathlib import Path
@@ -68,5 +69,19 @@ def test_non_workflow_toolkits_are_exempt(tmp_path: Path) -> None:
     root = fake_root(tmp_path, [])
     toolkit(root, "init", skills=("dlthub-router", "setup-secrets"), workflow=False)
     toolkit(root, "bootstrap", workflow=False)
+
+    assert coverage_errors(root) == []
+
+
+def test_destination_toolkit_needs_no_workflow_rule(tmp_path: Path) -> None:
+    """Other toolkits call the skills of a destination toolkit at their own steps."""
+    root = fake_root(tmp_path, [])
+    toolkit(
+        root,
+        "destination-snowflake",
+        skills=("setup-snowflake-destination",),
+        description="Destination toolkit (Snowflake): load into Snowflake.",
+        workflow=False,
+    )
 
     assert coverage_errors(root) == []

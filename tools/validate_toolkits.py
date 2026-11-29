@@ -212,8 +212,18 @@ def _stems(directory: Path) -> set[str]:
     return {p.stem for p in directory.glob("*.md")}
 
 
-def _check_ref(ref: object, kind: str, pname: str, inventory: dict[str, dict]) -> str | None:
-    """Resolve a `<toolkit>:<name>` component ref. Returns an error message or None."""
+def _check_ref(
+    ref: object,
+    kind: str,
+    pname: str,
+    inventory: dict[str, dict],
+    optional: list[str] | None = None,
+) -> str | None:
+    """Resolve a `<toolkit>:<name>` component ref. Returns an error message or None.
+
+    With `optional`, a ref to a toolkit that is not a declared dependency is noted there rather
+    than failing, and must still resolve in the repo.
+    """
     if not isinstance(ref, str):
         return f"{kind} ref must be a string, got {type(ref).__name__}"
     match = _AGENT_REF.match(ref.strip())
@@ -226,10 +236,13 @@ def _check_ref(ref: object, kind: str, pname: str, inventory: dict[str, dict]) -
         return f"{kind} ref '{ref}' points to unknown toolkit '{toolkit}'"
     # a toolkit that is not a declared dependency may not be installed
     if toolkit != pname and toolkit not in inventory[pname]["dependencies"]:
-        return (
+        msg = (
             f"{kind} ref '{ref}' points to '{toolkit}' "
             f"which is not a declared dependency of '{pname}'"
         )
+        if optional is None:
+            return msg
+        optional.append(f"{msg}; it loads only where '{toolkit}' is installed")
     if name not in inventory[toolkit][kind]:
         return f"{kind} ref '{ref}' does not resolve to a {kind[:-1]} in toolkit '{toolkit}'"
     return None
@@ -299,9 +312,14 @@ def validate_agents(
 
         _validate_agent_body(pname, rel, fm, body, errors, warnings)
         for kind, refs in (("skills", fm.get("skills")), ("rules", fm.get("rules"))):
+            # a skill loads on demand and a run skips one whose toolkit is not installed; a
+            # rule is inlined into every turn, so it comes with the toolkit or not at all
+            optional: list[str] | None = [] if kind == "skills" else None
             for ref in refs or []:
-                if msg := _check_ref(ref, kind, pname, inventory):
+                if msg := _check_ref(ref, kind, pname, inventory, optional):
                     errors.append(f"[{pname}] {rel} {msg}")
+            for note in optional or []:
+                warnings.append(f"[{pname}] {rel} {note}")
         _validate_entity_types(pname, rel, fm, errors, warnings)
         _validate_output(pname, rel, fm, errors, warnings)
         _validate_schema_types(pname, rel, fm, errors, warnings)
@@ -580,12 +598,21 @@ SELF_SERVING_GROUPS = frozenset(group for group, axes in GROUP_AXES.items() if n
 def _validate_tools_access(
     pname: str, rel: str, fm: dict, errors: list[str], warnings: list[str]
 ) -> None:
-    """Check that a declared feature group has an `access` axis that can serve it."""
+    """Check that a declared feature group has an `access` axis that can serve it.
+
+    A group that lacks only `data` is a warning: data access is the deployment's to grant, and
+    the group serves its tools once it does.
+    """
     groups = [g for g in (fm.get("tools") or []) if g not in SELF_SERVING_GROUPS]
     access = fm.get("access") or {}
     for group in [g for g in groups if g in GROUP_AXES]:
         missing = [axis for axis in GROUP_AXES[group] if not access.get(axis)]
-        if missing:
+        if missing == ["data"]:
+            warnings.append(
+                f"[{pname}] {rel} tools lists {group} but access grants no data; its tools"
+                " are served only where a deployment grants data: read"
+            )
+        elif missing:
             errors.append(
                 f"[{pname}] {rel} tools lists {group} but access grants no"
                 f" {' and no '.join(missing)}; none of its tools are served"
@@ -1112,7 +1139,9 @@ def validate_capability_coverage(
 ) -> None:
     """Check that each workflow.md references every skill and agent of its toolkit."""
     for name, components in sorted(inventory.items()):
-        if name in _NON_WORKFLOW_TOOLKITS:
+        # a destination toolkit has no workflow rule: other toolkits call its skills at their own
+        # steps, as "the destination toolkit"
+        if name in _NON_WORKFLOW_TOOLKITS or components["destination"]:
             continue
         workflow = root / AI_DIR / name / "rules" / "workflow.md"
         if not workflow.exists():
