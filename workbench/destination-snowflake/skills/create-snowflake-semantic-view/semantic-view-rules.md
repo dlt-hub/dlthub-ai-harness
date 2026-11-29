@@ -1,42 +1,61 @@
-# Snowflake rules that shape a semantic view
+# From the model to a semantic view
 
-Read this at steps 2–9 of `create-snowflake-semantic-view`. The rules marked "verified" were tested on Snowflake in
-November 2026, on a CDM of 12 logical tables. The docs do not say all of them yet.
+Read this at step 2 of `create-snowflake-semantic-view`.
 
-## Rules
+## How each part of the model becomes a part of the view
 
-- **No self-references.** A logical table cannot reference itself (employee → manager). Declare a second logical
-  table over the same physical table (`sales_reps` and `managers` over `DIM_EMPLOYEE`) and relate them. Verified: two
-  logical tables over one physical table deploy and query.
-- **Relationships are many-to-one or one-to-one.** The referenced columns must be the `PRIMARY KEY` or a `UNIQUE` key
-  of the referenced logical table.
-- **One path between two tables.** Several relationships between the same two tables are restricted. For role-playing
-  dates (ordered, shipped, paid), define date dimensions on the fact from its own date columns
-  (`DATE_TRUNC('quarter', orders.shipped_at)`), instead of joining the date dimension several times. A dimension
-  reachable by two paths gets a copy with a role name (`order_stages` and `change_stages`).
-- **Granularity.** A fact or dimension can use columns of the tables it points to (many-to-one). A value from the
-  "many" side needs an aggregate.
-- **Roll-ups use defined names.** A cross-table roll-up (`orders.line_count AS COUNT(order_lines.line_id)`) must
-  reference facts or dimensions that the view defines, not raw columns. Verified: the first deploy of a full view
-  failed on this.
-- **New names for changed values.** When an expression changes a column, give the fact or dimension its own name.
-  A boolean stage column gets its own dimension (`stages.is_won AS stages.stage_is_won`). Facts on a related table
-  can then use it (`deals.won_amount AS CASE WHEN stages.stage_is_won THEN deals.amount ELSE 0 END`). Verified.
+**Logical tables**, one for each CDM table:
+- **alias**: the business name of the ontology entity, plural, in snake case: `Order` becomes `orders`;
+- **PRIMARY KEY**: the surrogate key of the CDM table;
+- **WITH SYNONYMS**: the `references` of the concept in `taxonomy.json`, the Business Ontology synonyms, and the
+  everyday words of the ontology description;
+- **COMMENT**: the description of the ontology entity, or the Business Ontology definition when there is one.
+
+**Relationships**, one for each CDM `ref`, named `<from>_to_<to>`.
+
+**Facts and dimensions**, from the CDM columns of each logical table:
+- skip surrogate keys, `source_id`, `source_pipeline` and the `_dlt_*` columns;
+- **facts**: the numeric measures (the CDM notes say additive or non-additive), and row values that the questions
+  need, for example `orders.net_amount AS orders.amount - orders.discount`;
+- **dimensions**: the descriptive attributes and the dates, with the date parts that the questions use;
+- business names without `_sk` and source suffixes, synonyms where the questions use other words, a short comment.
+
+**Metrics**:
+- a base metric goes on the table that owns the rows: `orders.revenue AS SUM(orders.net_amount)`;
+- a ratio across tables is a derived metric without a table prefix:
+  `average_order_value AS orders.revenue / NULLIF(orders.order_count, 0)`;
+- a snapshot measure, a balance or a stock level, uses `NON ADDITIVE BY` its date dimension.
+
+**Instructions for Cortex** (`AI_SQL_GENERATION`): the currency, the fiscal calendar, sentinel rows such as
+`UNKNOWN`, the default reading of an ambiguous metric, how "this quarter" is computed.
+
+## Snowflake rules
+
+From the [validation rules](https://docs.snowflake.com/en/user-guide/views-semantic/validation-rules) of Snowflake
+and from views that failed to deploy. The docs do not say all of them.
+
+- **No self-references.** A logical table cannot reference itself (employee to manager). Declare a second logical
+  table over the same physical table (`sales_reps` and `managers` over `DIM_EMPLOYEE`) and relate the two.
+- **Relationships are many-to-one or one-to-one.** The referenced columns must be the `PRIMARY KEY` or a `UNIQUE`
+  key of the referenced logical table.
+- **One path between two tables.** For dates in several roles (ordered, shipped, paid), define date dimensions on
+  the fact from its own date columns (`DATE_TRUNC('quarter', orders.shipped_at)`), instead of several joins to the
+  date dimension. A dimension that two paths reach gets a copy with a role name.
+- **Granularity.** A fact or a dimension can use columns of the tables that it points to. A value from the "many"
+  side needs an aggregate.
+- **Roll-ups use defined names.** A roll-up across tables (`orders.line_count AS COUNT(order_lines.line_id)`) must
+  use facts or dimensions that the view defines, not raw columns.
+- **New names for changed values.** When an expression changes a column, give the fact or the dimension its own
+  name. A boolean stage column gets its own dimension (`stages.is_won AS stages.stage_is_won`), and facts on a
+  related table can then use it.
 - **Dates relative to today** (`DATEDIFF('day', orders.ordered_at, CURRENT_DATE())`) work as dimensions and in
-  `WHERE`. Verified.
-- **Metrics aggregate.** Ratios across tables are derived metrics, without a table prefix, built from other metrics.
-  Snapshot measures use `NON ADDITIVE BY`.
-- **Privileges.** `CREATE SEMANTIC VIEW` on the schema and `SELECT` on the tables. Querying needs `SELECT` on the
-  view.
+  `WHERE`.
+- **Clause order**: `TABLES`, `RELATIONSHIPS`, `FACTS`, `DIMENSIONS`, `METRICS`, then `COMMENT`,
+  `AI_SQL_GENERATION`, `AI_VERIFIED_QUERIES`. A clause out of order fails to compile.
 
-## Clause order
+## A complete view
 
-`TABLES`, `RELATIONSHIPS`, `FACTS`, `DIMENSIONS`, `METRICS`, then `COMMENT`, `AI_SQL_GENERATION`,
-`AI_VERIFIED_QUERIES`. A clause out of order fails to compile.
-
-## A small complete view
-
-It shows the shape and the clause order. This exact view was not deployed.
+It deploys as written, on tables with these columns:
 
 ```sql
 -- sales_model: orders, customers, sales reps and their managers

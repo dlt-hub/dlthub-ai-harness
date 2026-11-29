@@ -1,199 +1,155 @@
 ---
 name: collect-snowflake-context
-description: "Use when a pipeline or a data model is about to be built on Snowflake, or the user asks what the account already knows about a topic: existing tables and copies of the data, how people query them, Business Ontology terms, Cortex Sense contexts. Collects that context into a business context document before any code. Read only."
-argument-hint: "[intent] [slug]"
+description: "Use when a pipeline or a data model is about to be built or updated on Snowflake, or the user asks what Snowflake already knows about a topic or whether that changed: Business Ontology terms, Cortex Sense contexts, existing tables and copies of the data, how people join and filter them, for destination-context.md, a frozen state of what Snowflake knows, and its drift check. Read only."
+argument-hint: "[intent] [name]"
 ---
 
-# Collect the Snowflake context
+# Collect the Snowflake context and check it for drift
 
-Snowflake may already know a lot about the user's topic: governed terms in Business Ontology, curated Cortex Sense
-contexts, tables that hold the same data, and the queries people run on them. This skill collects that **before** any
-code, so the new pipeline or model reuses names, definitions and data that exist, and brings what is missing.
+`.dlthub/ontology/<name>/destination-context.md` is a frozen state of what Snowflake knows about the business of one
+topic: the governed terms, the corrections of the team, the tables that exist and how people query them. The skills
+that build the model read it before they ask the user. Two jobs:
 
-It writes one document, `.dlthub/ontology/<slug>/context.md`. Then it returns to the skill that called it
-(`find-source` or `annotate-sources`).
+- **Collect** (steps 1 to 6): the topic has no file yet.
+- **Check drift** (step 7): the file exists. Ask Snowflake again and compare.
 
-**Reference**: the bundled Cortex Code skills `$cortex-sense` (its `reference/CONTEXT_LOOKUP.md`) and
-`$business-ontology` · https://docs.snowflake.com/en/sql-reference/account-usage/access_history
+The SQL of every step is in [evidence-sql.md](evidence-sql.md).
 
-**Rules**
-- **Read only.** Never create or change Business Ontology terms, Cortex Sense contexts, comments or grants here.
-- **Evidence only.** Every definition, join, filter or metric in the document names its source: an ontology term, a
-  Cortex Sense document, or real queries (how many runs, how many users). Never invent business logic.
-- **Business in the document.** No credentials, roles, warehouses or row counts in `context.md`. Tell the user those
-  in the chat.
-- Short bullets and simple English.
+## Blockers
 
-## 1. Understand what the user wants to build
+- **Read only.** Never create or change terms, Cortex Sense contexts, comments or grants here.
+- **Only what Snowflake says.** Every entry of the file names its source. No decision of the user, no gap and no
+  plan goes into the file, and you never invent business logic.
+- **No credentials, roles, warehouses, row counts or read counts in the file.** Counts change every day and are not
+  knowledge. Tell the user those in the session.
+- **STOP when the data exists already** (step 4), before any pipeline code.
 
-This step decides every later step. A wrong intention gives the wrong questions to the user, the wrong lookups and
-the wrong data. Take it from the user's prompt and `$ARGUMENTS`, from the use case in the project `README.md`, or from
-an existing `.dlthub/ontology/*/context.md` on the same topic. Write down:
+## 1. Fix the scope
 
-- **What is built**: an ingestion of a source, a model (CDM) of loaded data, a semantic view, an agent, a report.
-- **Who uses the result, and how**: an analyst in a dashboard, Cortex Analyst or a Snowflake Intelligence agent
-  that answers questions, another pipeline, an export.
-- **The questions that will be asked at the end**: 3–5 questions in the user's own words. These are the test of the
-  whole work: the semantic view and the validation checks come from them.
-- **The terms and metrics in those questions**, for example "active customer", "net revenue", "CI waste".
-- **What matters most**: a definition that must match the finance team, full history, freshness (hourly, daily),
-  the grain (per order, per day), a time range.
+The scope is what you ask Snowflake. Take it from the user's prompt and `$ARGUMENTS`, from the skill that called
+you, or from the Scope of an existing file:
 
-Example. The user says: "I want to know how much we spend on GitHub Actions every day and how much of it is waste."
+- the **topic** and its **name**, the folder in `.dlthub/ontology/`. Reuse the folder of the topic when it exists.
+  From `annotate-sources`, the name is its CDM folder name;
+- the **questions** that the result must answer, 3 to 5, in the user's own words;
+- the **terms** and metrics in those questions, for example "active customer" or "net revenue".
 
-```txt
-built:      an ingestion of the GitHub Actions API into Snowflake, then a model
-used by:    the platform team, in a daily dashboard and through Cortex Analyst
-questions:  1. What did CI cost yesterday, per repository?
-            2. Which share of CI minutes was waste last month?
-            3. Which workflows waste the most?
-terms:      daily spend, CI minutes, waste (failed and cancelled runs?), cost of a job
-matters:    the definition of waste; history for 12 months; daily freshness
-```
+Ask the user once, in one message, only for missing questions and for a term that they take for granted. Do not
+ask about tables, schemas or tools: the next steps find them.
 
-Ask the user **once, in one message**, only for what is missing or unclear. Typical gaps: the questions at the end,
-and the definition of a term the user takes for granted ("waste"). Do not ask about tables, schemas or tools: the next
-steps find them.
+## 2. Check which sources answer
 
-Then derive and show in one or two lines:
-- `topic` (GitHub Actions CI costs), `terms`, `entities` (workflow runs, jobs, runners), `questions`;
-- `slug`: a short id, for example `ci_costs`. Reuse the slug of an existing document on the topic. When this runs from
-  `annotate-sources`, the slug is its CDM folder name.
+Three sources: Business Ontology, Cortex Sense and the query history. Run the check of each one. A source that
+fails or returns nothing is out: note it for the Scope and go on. When none answers, say so, write the file with its
+Scope only, and return.
 
-## 2. Check what this session can see
+## 3. Look up every question and every term
 
-```sql
-SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE();
-```
+Each one on its own, not the topic only:
+1. **Business Ontology**: the terms whose name, synonyms or description match, case-insensitive. Keep the name, the
+   domain, the description, the formula and the synonyms.
+2. **Cortex Sense**: the `cortex_sense` tool of Cortex Code, or the SQL function. Keep the tables, the terms, the
+   example queries, and every correction in its own words: a correction is a standing rule of the team.
 
-Then check the three sources. A failure only means that source is out: note it and go on.
-- **Business Ontology**: `SELECT SYSTEM$GET_GLOSSARY_TERM_LIST('', 'TERM');` (private preview; not enabled gives
-  an error).
-- **Cortex Sense**: the `cortex_sense` tool when Cortex Code has it, else the SQL function of step 3.
-- **ACCOUNT_USAGE**: `SELECT MAX(query_start_time) FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY;`. It needs
-  `IMPORTED PRIVILEGES` on the `SNOWFLAKE` database, or the database roles `GOVERNANCE_VIEWER` and `OBJECT_VIEWER`.
-  It is about 45 min behind (`ACCESS_HISTORY` up to 3 h), so very new tables show no usage yet. A `NULL` result
-  means `ACCESS_HISTORY` is empty for this role or edition: then `QUERY_HISTORY` is the source of usage, as
-  [evidence-sql.md](evidence-sql.md) says.
+## 4. Find the tables that hold the data
 
-When no source is available, say so, write only the intention and the gaps (steps 6–7) and return.
-
-## 3. Ask Business Ontology and Cortex Sense
-
-Look up **each question and each term** of step 1, not the topic only. Run both lookups for each:
-
-1. **Business Ontology**: filter the terms of `SYSTEM$GET_GLOSSARY_TERM_LIST('', 'TERM')` by name and synonyms,
-   case-insensitive. Keep the name, domain, description, formula and synonyms.
-2. **Cortex Sense**: the `cortex_sense` tool with `query` and `max_results` 5–10, or the SQL fallback:
-
-   ```sql
-   SELECT SYSTEM$CORTEX_AGENT_CORTEX_CONTEXT($${"request_structured": {
-     "query": "Which share of CI minutes was waste last month?",
-     "max_results": 10,
-     "results_per_type": {"table_entity": 5, "qbe": 5, "ontology_node": 5}}}$$);
-   ```
-
-   The result has `documents` (`table_entity`, `ontology_node`, `qbe`, `datamart`) and `corrections`. A missing
-   or `null` `documents` means no result: `list-contexts` shows whether the account has any context at all. For wrong-account results and other details, follow `$cortex-sense`
-   `reference/CONTEXT_LOOKUP.md`.
-
-Keep what fits the topic: the definitions, the tables (`table_entity`), the example queries (`qbe`) and every
-**correction**. Corrections are standing rules of the team ("exclude test accounts"): they go into the document as
-they are.
-
-## 4. Find existing data
-
-Look for tables that already hold the data, so the user does not load it twice. Read
-[evidence-sql.md](evidence-sql.md) now: section "Existing copies" has the SQL.
-
-1. Search by the terms: `cortex search object "<term>" --types=table,view,semantic-view` for each term.
-2. Search by name: the tables that the new pipeline will create (the dlt resource names from `find-source`, upper
-   case) in `ACCOUNT_USAGE.TABLES`.
+1. By term: `cortex search object "<term>" --types=table,view,semantic-view -c <connection>`.
+2. By name: the tables that a new pipeline will create.
 3. Count the reads of each match in the last 30 days, and give each planned table a verdict:
    - **CLEAR**: no copy outside the target schema;
-   - **WARN**: copies exist, read 50 times or fewer;
-   - **CONFLICT**: a copy outside the target is read more than 50 times: others already use this data.
+   - **WARN**: copies exist, each read 50 times or fewer;
+   - **CONFLICT**: a copy outside the target is read more than 50 times. Others use this data already.
 
 **STOP on WARN or CONFLICT.** Show the copies, their schema and their reads, and ask: reuse the existing table,
-load anyway, or load something else. Write the answer into the document.
+load anyway, or load something else.
 
-## 5. Learn from how people query the data
+Every match goes to the Tables section of the file, without its reads. The verdict and the user's answer go to the
+skill that called you.
 
-Pick the **seed tables**: the existing tables that overlap most with the questions (most reads first, at most 3).
-Confirm them with the user. Skip the tables that Cortex Sense already described with a `table_entity`.
+## 5. Learn from how people query the tables
 
-For each seed table, collect the usage evidence of the last 60 days with the SQL in [evidence-sql.md](evidence-sql.md),
-section "Usage evidence": the columns, which columns are read, which tables are queried with it, the most frequent
-query shapes and the downstream views. Leave out your own queries.
+Pick the seed tables: at most 3, the ones with the most reads that overlap with the questions. Confirm them with the
+user. For each one collect the usage of the last 60 days, without your own queries, and read from it:
 
-From the evidence, write for each seed table:
-- **grain**: one row per what;
-- **joins**: to which table, on which keys, as seen in real queries;
-- **required filters**: predicates that almost every query applies (`status <> 'test'`);
-- **metrics**: the aggregates people compute, and how;
-- **terminology**: business words and the columns they map to;
-- **caveats**: identifier traps (a key joined to a differently named column), columns nobody reads;
-- **example queries (QBE)**: real query shapes as a question and cleaned SQL. Match them to the questions of step 1.
+- the **grain**: one row per what;
+- the **joins**: to which table, on which keys;
+- the **filters** that most queries apply, for example `status <> 'test'`;
+- the **metrics**: the aggregates that people compute;
+- **example queries**: the frequent query shapes, cleaned, matched to the questions.
 
-Each item cites its evidence: "in 41 of 52 queries, by 6 users".
+Keep a fact only when the queries of several users show it.
 
-## 6. Find the gaps
+## 6. Write the file
 
-For each question of step 1: **definition → data → query**. What exists, and what is missing?
+One entry per fact, with a name and its source in brackets, sorted by name in each section. Two states of the file
+then compare entry by entry.
 
-- **Everything exists** (a definition, data, a query that answers it): tell the user the question can be answered
-  now, for example with the existing table or semantic view. Ask whether new work is still needed. Stop unless they
-  say yes.
-- Otherwise derive **the data the new work must bring**, in business terms with the source's field names:
-  - the entities and the fields every definition uses;
-  - the history the questions need (all attempts or versions, how long records still change);
-  - what identifies one record, and "the same thing" across sources (natural keys);
-  - reference data that the source does not have (price lists, rates), and where the team keeps it.
-- Write **validation checks**: numbered, testable statements on the loaded data ("every workflow run has a
-  repository", "cost is never negative").
-- Write **open questions**: terms and edge cases that no source defines. Ask the user only the ones that block the
-  next step; keep the others for modeling.
-
-## 7. Write the document
-
-Write `.dlthub/ontology/<slug>/context.md`. Show it to the user in short form and get a yes:
+**Copy, do not rephrase.** A definition, a formula, a correction and a comment go into the file word for word, also
+when Snowflake cuts a long description. An entry that you rephrase shows up as drift at the next check. Leave out
+only a sentence of a comment that holds nothing but counts or dates.
 
 ```markdown
-# <topic>: business context
+# <topic>: what Snowflake knows
 
-## Intention
-What is built, who uses it and how, what matters most.
+## Scope
+- collected: <date>
+- sources: Business Ontology: yes. Cortex Sense: no context. Query history: QUERY_HISTORY only
+- questions: 1. <question> 2. <question>
+- terms: <term>, <term>
+- searched for copies: <the terms and table names of step 4>
+- tables: <DB.SCHEMA.TABLE>, <DB.SCHEMA.TABLE>
 
-## Questions
-1. ... (the questions of step 1; the semantic view is tested against them)
+## Terms
+- <term> (<domain>): <definition>. Formula: <formula>. Synonyms: <synonyms> [Business Ontology]
 
-## Business Ontology
-- <term> (<domain>): <definition>. Formula: ... Synonyms: ...
+## Rules
+- <correction, as the team stated it> [Cortex Sense]
+- <DB.SCHEMA.TABLE>: `status <> 'test'` [queries]
 
-## Cortex Sense
-- <table or concept>: <what the context says> (<document type>)
-- Corrections: <rule>, as stated by the team
+## Tables
+- <DB.SCHEMA.TABLE>: <what it holds>. Grain: one row per <what>. Columns: <the columns that people read> [queries]
 
-## Existing data
-- <DB.SCHEMA.TABLE>: <what it holds>, verdict <CLEAR|WARN|CONFLICT>, decision: <reuse | load anyway | ...>
+## Keys and joins
+- <DB.SCHEMA.A> to <DB.SCHEMA.B>: `a.customer_id = b.id` [queries]
 
-## Table context
-### <DB.SCHEMA.TABLE>
-- Grain, joins, required filters, metrics, terminology, caveats, each with its evidence
-- QBE: "<question>" -> <cleaned SQL>
+## Metrics
+- <name>: `SUM(amount) / NULLIF(COUNT(*), 0)` on <DB.SCHEMA.TABLE> [queries]
 
-## Data the new work must bring
-## Validation checks
-## Open questions
-
-## How to collect again
-The questions and terms that were looked up, the seed tables, the date of the collection.
+## Example queries
+- "<question>": <cleaned SQL> [queries]
 ```
 
-## 8. Return to the calling skill
+Show the file to the user in short form and get a yes. Then tell the skill that called you, in the session and not
+in the file: for each question what is missing (a definition, the data, a query), and the user's decision on
+existing copies.
 
-- From **`find-source`**: go on with its step 1. Carry the entities, fields and history of "Data the new work must
-  bring" into the search. Use the slug as the CDM folder name later.
-- From **`annotate-sources`**: go on with its step 4. Use the Business Ontology names for the concepts in
-  `taxonomy.json`, and the questions as its use cases.
-- When the user asked directly: summarize what Snowflake knows and what is missing, and propose the next step.
+## 7. Check for drift
+
+Run it before the ontology or the transformations of the topic are updated, and when the user asks whether Snowflake
+still says the same.
+
+1. Read the Scope of the file: its questions, terms, tables and sources are the recipe.
+2. Ask Snowflake again: steps 2 to 5 with exactly that scope. Keep the answer in the session and leave the file.
+3. Compare the answer with the file, entry by entry: **added**, **removed**, **changed** (a definition, a formula,
+   a synonym, a key, a filter, a column, a metric). A source that answered then and does not answer now is one
+   finding. It does not remove the entries of that source. Match as loosely as the file did: a term that the
+   collection left out is not added because you would match it now. When an entry differs only in its wording,
+   read the source again before you call it a change.
+4. No difference: say so and leave the file as it is.
+5. A difference: show the user what changed in Snowflake since the date of the file. After a yes, write the new
+   state and the new date to the file, so that git shows the change, and hand over the list of changes.
+
+A new question or term of the model is not drift. Add it to the Scope, look it up (steps 3 to 5) and add what you
+find.
+
+## Handovers
+
+- **A new pipeline** (`find-source`): go on with the fields and the history that the questions need, and with the
+  user's decision on existing copies.
+- **A new model** (`annotate-sources`): it reads the file before it asks the user.
+- **After a drift**, the list of changes goes down the chain, and each skill changes only what the list touches:
+  `annotate-sources` (terms, synonyms, keys) → `create-ontology` (joins, attribute names, rules) → `generate-cdm`
+  (only when a key, a grain or a measure changed) → `create-transformation` (the code). Then the keep in sync step of
+  (`create-snowflake-semantic-view`) and (`create-snowflake-dynamic-tables`).
+- **A source that this agent cannot reach**, for example the `cortex_sense` tool outside Cortex Code →
+  (`delegate-to-cortex-code`).

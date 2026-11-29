@@ -1,18 +1,45 @@
 # Evidence SQL
 
-Read this at steps 4 and 5 of `collect-snowflake-context`. It is not in the docs yet. The queries come from the
-pre-load check and the build-time context of the Pipeline Guardian app, where they ran as hooks on every load.
+The SQL of `collect-snowflake-context`, by step. Replace the example names. Run each query on its own and read its
+result before the next one.
 
-All of them read `SNOWFLAKE.ACCOUNT_USAGE`. The role needs `IMPORTED PRIVILEGES` on the `SNOWFLAKE` database, or the
-database roles `SNOWFLAKE.GOVERNANCE_VIEWER` (`ACCESS_HISTORY`, `QUERY_HISTORY`) and `SNOWFLAKE.OBJECT_VIEWER`
-(`TABLES`, `COLUMNS`, `OBJECT_DEPENDENCIES`). `ACCESS_HISTORY` needs Enterprise edition or higher.
+The `ACCOUNT_USAGE` queries need `IMPORTED PRIVILEGES` on the `SNOWFLAKE` database, or the database roles
+`SNOWFLAKE.GOVERNANCE_VIEWER` (`ACCESS_HISTORY`, `QUERY_HISTORY`) and `SNOWFLAKE.OBJECT_VIEWER` (`TABLES`, `COLUMNS`,
+`OBJECT_DEPENDENCIES`). The views are about 45 minutes behind, `ACCESS_HISTORY` up to 3 hours.
 
-Replace the example names. Run each query on its own and read the result before the next one.
+## Which sources answer (step 2)
+
+```sql
+SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE();
+SELECT SYSTEM$GET_GLOSSARY_TERM_LIST('', 'TERM');                           -- Business Ontology
+SELECT MAX(query_start_time) FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY;   -- the query history
+SELECT MAX(start_time) FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY;
+```
+
+- **Business Ontology** returns JSON with `terms`: `name`, `domain`, `description`, `formula`, `synonyms`, `status`.
+  An error means that it is not enabled in the account.
+- **Cortex Sense**: the `cortex_sense` tool in Cortex Code, or the function of step 3. `documents` that are missing
+  or `null` mean that the account has no context for the query.
+- **The query history**: `NULL` from `ACCESS_HISTORY` means that it is empty for this role or edition (it needs
+  Enterprise edition). Then `QUERY_HISTORY` is the source, see "When a source is out".
+
+## Look up a question or a term (step 3)
+
+Filter the `terms` of Business Ontology by `name`, `synonyms` and `description`. Cortex Sense by SQL:
+
+```sql
+SELECT SYSTEM$CORTEX_AGENT_CORTEX_CONTEXT($${"request_structured": {
+  "query": "Which share of CI minutes was waste last month?",
+  "max_results": 10,
+  "results_per_type": {"table_entity": 5, "qbe": 5, "ontology_node": 5}}}$$);
+```
+
+The result has `documents` (`table_entity`, `ontology_node`, `qbe`, `datamart`) and `corrections`.
 
 ## Existing copies (step 4)
 
-The tables with the planned names, or with a term in their name or comment, in every database the role can see.
-Leave out the target schema, staging schemas, dlt system tables and nested tables:
+The tables with the planned names, or with a term in their name or comment, in every database that the role can
+see. Leave out the target schema, staging schemas, dlt system tables and nested tables:
 
 ```sql
 SELECT table_catalog || '.' || table_schema || '.' || table_name AS fqn, row_count, comment, last_altered
@@ -43,15 +70,11 @@ WHERE ah.query_start_time >= DATEADD(day, -30, CURRENT_TIMESTAMP())
 GROUP BY 1;
 ```
 
-The verdict per planned table: no copy outside the target → **CLEAR**; copies outside the target, each read 50
-times or fewer → **WARN**; a copy outside the target read more than 50 times → **CONFLICT**. A copy only in the
-target schema is CLEAR: it is the table that the pipeline loads again.
+A copy only in the target schema is CLEAR: it is the table that the pipeline loads again.
 
 ## Usage evidence (step 5)
 
-For one seed table, for example `ANALYTICS.CI.WORKFLOW_RUNS`, over the last 60 days.
-
-The columns:
+For one seed table, here `ANALYTICS.CI.WORKFLOW_RUNS`, over the last 60 days. The columns:
 
 ```sql
 SELECT column_name, data_type, comment
@@ -60,7 +83,7 @@ WHERE table_catalog = 'ANALYTICS' AND table_schema = 'CI' AND table_name = 'WORK
 ORDER BY ordinal_position;
 ```
 
-The queries that read the table, and from them the reads, the column reads and the tables queried with it:
+The queries that read the table. Run (a), (b) and (c) with the same CTE:
 
 ```sql
 WITH a AS (
@@ -72,7 +95,7 @@ WITH a AS (
 )
 -- (a) reads
 SELECT COUNT(DISTINCT query_id) AS reads, COUNT(DISTINCT user_name) AS users, MAX(query_start_time) AS last_read FROM a;
--- (b) column reads: run with the same CTE
+-- (b) column reads
 -- SELECT c.value:columnName::STRING AS column_name, COUNT(DISTINCT a.query_id) AS reads
 -- FROM a, LATERAL FLATTEN(a.base_objects_accessed) o, LATERAL FLATTEN(o.value:columns) c
 -- WHERE o.value:objectName::STRING = 'ANALYTICS.CI.WORKFLOW_RUNS' GROUP BY 1 ORDER BY 2 DESC;
@@ -84,7 +107,7 @@ SELECT COUNT(DISTINCT query_id) AS reads, COUNT(DISTINCT user_name) AS users, MA
 -- GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
 ```
 
-The most frequent query shapes, with one example text each. They become the QBE of the document:
+The most frequent query shapes, with one example text each. They become the example queries of the file:
 
 ```sql
 WITH a AS (... the same CTE ...)
@@ -107,19 +130,18 @@ WHERE referenced_database = 'ANALYTICS' AND referenced_schema = 'CI' AND referen
 
 ## How to read the evidence
 
-- **Unused columns** are the data columns missing from the column reads. Report them only when the table has reads
-  at all.
-- **Required filters**: a predicate in most of the query shapes, by several users.
-- **Joins**: a table in "queried together" plus the `ON` clause in the example texts. Check the key names: a key
-  joined to a differently named column is a trap to report.
-- **Metrics**: the aggregates in the example texts (`SUM(cost) / NULLIF(COUNT(*), 0)`), with the filters they use.
+- **Filters**: a predicate in most of the query shapes, by several users.
+- **Joins**: a table in "queried together" plus the `ON` clause in the example texts. A key that is joined to a
+  column with another name is a trap: write both names.
+- **Metrics**: the aggregates in the example texts, with the filters that they use.
+- **Columns that people read**: the column reads. Name the columns that nobody reads only when the table has reads.
 - Clean the example texts: drop comments and literal ids, keep the logic and the table names.
-- Cut long results: the 12 top query shapes and the 10 top co-accessed tables are enough.
+- The 12 top query shapes and the 10 top tables queried together are enough.
 
 ## When a source is out
 
-- **`ACCESS_HISTORY` is empty** (it needs Enterprise edition; some roles see no rows) while `QUERY_HISTORY` has
-  rows: find the queries by their text instead. It is less exact: a name can match a comment or another table.
+- **`ACCESS_HISTORY` is empty** while `QUERY_HISTORY` has rows: find the queries by their text. It is less exact,
+  because a name can match a comment or another table, and there are no column reads:
 
   ```sql
   SELECT query_parameterized_hash, COUNT(*) AS runs, COUNT(DISTINCT user_name) AS users,
@@ -133,10 +155,19 @@ WHERE referenced_database = 'ANALYTICS' AND referenced_schema = 'CI' AND referen
   GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT 12;
   ```
 
-  The reads per copy in step 4 come from the same filter, one copy at a time (match `SCHEMA.TABLE`). There are no
-  column reads: say so in the document.
-- **No ACCOUNT_USAGE access**: use `<database>.INFORMATION_SCHEMA.TABLES` and `COLUMNS` for the databases the role
-  can see, for existing copies only. There is no usage evidence: say so in the document.
-- **No usage yet** (new tables, or within the lag): the table context has only its columns and comments.
-- **Org rules**: the Guardian app kept team rules in its own `CONTEXT_RULES` table. On an account with Cortex
-  Sense, the `corrections` of step 3 take their place. Ask the user for rules that are in neither.
+  The reads of a copy in step 4, one copy at a time:
+
+  ```sql
+  SELECT COUNT(*) AS reads, COUNT(DISTINCT user_name) AS users
+  FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+  WHERE start_time > DATEADD(day, -30, CURRENT_TIMESTAMP())
+    AND query_type = 'SELECT' AND execution_status = 'SUCCESS'
+    AND query_text ILIKE '%CI.WORKFLOW_RUNS%'
+    AND user_name <> CURRENT_USER();
+  ```
+
+  Copies with the same schema and table name in two databases get one count together: say so.
+- **No `ACCOUNT_USAGE` access**: use `<database>.INFORMATION_SCHEMA.TABLES` and `COLUMNS` of the databases that the
+  role can see, for existing copies and for columns and comments. There is no usage.
+- **No usage yet**, for new tables or inside the lag of the views: a table has only its columns and comments.
+- Name in the Scope of the file which source was out.

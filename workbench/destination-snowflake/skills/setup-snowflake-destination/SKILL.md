@@ -1,146 +1,95 @@
 ---
 name: setup-snowflake-destination
-description: "Use when a dlt pipeline should load into Snowflake, moves from DuckDB to Snowflake, or fails there: a Snowflake connection in connections.toml (connection_name), the default connection, key-pair or PAT credentials, 'Account must be specified', quoted or lower-case column names, a __V_DOUBLE variant column, a leftover _staging dataset, lost grants after a replace, 'Non-nullable column _DLT_LOAD_ID cannot be added', tables another tool wrote. Configures and fixes Snowflake as a destination. Not for comments or semantic views (annotate-with-cortex)."
+description: "Use when a dlt pipeline should load into Snowflake or a load fails there: a connection in connections.toml, key-pair or PAT, 'Account must be specified', 'cannot hold secret values', quoted or lower-case column names, nested data as VARIANT, a leftover _staging dataset, lost grants after a replace, for Snowflake as a destination. Not for tables that another tool created (migrate-existing-tables)."
 ---
 
 # Set up Snowflake as a dlt destination
 
-The goal is a pipeline that loads into Snowflake with the same schema in each profile, and a
-user who knows which Snowflake role, warehouse and database the load uses. Most Snowflake
-problems with dlt come from three places: the credentials block, identifier case, and types
-that dlt infers from the first rows. Check them in this order.
+**Read first**, on the docs page of the destination:
+- [use a connection from `connections.toml`](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake.md#use-a-connection-from-connectionstoml)
+  and [authentication types](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake.md#authentication-types)
+- [nested types](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake.md#nested-types-array-and-object),
+  when step 4 needs them
 
-## 1. Find out what exists
+The docs have the settings and their examples. This skill says what to ask, what to decide before the first load,
+and what to check.
 
-Read the pipeline code and the `.dlt/` config names before you change anything:
+## Blockers
 
-- Pipeline name, dataset name, and the destination: `snowflake`, or a named destination such as
-  `[destination.warehouse]` with `destination_type = "snowflake"`.
-- Which profiles exist (`dev`, `prod`, `access`) and which destination each one uses. A common
-  setup is duckdb in `dev` and Snowflake in `prod`.
-- If the target tables already exist in Snowflake and who wrote them. If another tool wrote
-  them, read `references/existing-tables.md` before the first load.
+- **Never read** a secrets file, `connections.toml` or a key file. Credentials go through (`setup-secrets`).
+- **Decide before the first load.** dlt never changes the name or the type of a column that exists. A later change
+  means a rebuild of the table (`refresh="drop_resources"`), which drops and reloads it: ask first.
+- **A remote profile needs a yes**, as the workspace rule says.
 
-Never read or print the secrets file. Use the `setup-secrets` skill to see the shape of the
-secrets and to set values.
+## 1. Look at what exists
 
-## 2. Connection
+- The pipeline, its dataset name and its destination: `snowflake`, or a named destination with
+  `destination_type = "snowflake"`.
+- The profiles and the destination of each one, for example DuckDB in `dev` and Snowflake in `prod`.
+- Do the target tables exist already, created by another tool? Then (`migrate-existing-tables`) comes before the
+  first load.
 
-Choose one of three ways. The credentials go under the destination's name: `[destination.snowflake.credentials]`, or
-`[destination.warehouse.credentials]` for a named destination. Each profile can connect its own way (`setup-profiles`),
-for example a personal connection in `dev` and a service user in `prod`.
+## 2. Connect
 
-**A Snowflake connection**, the usual choice on a developer machine. It is a named connection in the user's
-`~/.snowflake/connections.toml`, the same one the Snowflake CLI and Cortex Code use. **Never read that file or a key
-file.** Ask the user for the connection name, and let them test it with `snow connection test -c <name>`.
+Ask where the code runs and how the user signs in. Each profile can connect in its own way.
 
-```toml
-[destination.snowflake.credentials]
-connection_name = "<name>"
-database = "<DB>"                  # optional: overrides the database of the connection
-```
+| The code runs | Use | Ask the user for |
+|---|---|---|
+| on a developer machine | a Snowflake connection: `connection_name` | the name of the connection. They test it with `snow connection test -c <name>` |
+| in a Snowpark container | no credentials: dlt takes the connection that Snowflake mounts | nothing |
+| in both | `connection_name` with `allow_default_connection_fallback = true` | the name of the connection |
+| as a service user without a connection | a key pair, or a programmatic access token (PAT) when a key pair is not possible | the account identifier, the user, the role, the warehouse, the database |
 
-The connection gives the account, the user and the authentication. Only `database`, `warehouse`, `role` and `query`
-can override it: any other credential next to `connection_name` fails.
+- The credentials section goes to the **secrets file** of the profile, also when it holds only a connection name.
+  In a config file, dlt stops with `cannot hold secret values`. Write it with (`setup-secrets`).
+- Next to `connection_name`, set only `database`, `warehouse` and `role`, and only to override the connection.
+- `host` is the account identifier, for example `myorg-myaccount`. A URL gives `Account must be specified`.
+- Name the role. Without it Snowflake takes the default role of the user, and that can differ between a laptop and
+  a job.
+- A user behind a network policy, which every PAT user is, connects only from the allowed addresses. A job that
+  runs elsewhere needs a fixed egress address from its platform.
 
-**No credentials**, only in a Snowpark Container Services job: dlt uses the connection that Snowflake mounts into
-the container. Set `database`, `warehouse` or `role` only where they differ. On a developer machine, dlt never picks
-the default connection by itself: name a connection. A profile that runs both locally and in a job keeps its
-connection and falls back to the mounted one in the container:
+Done when this prints the role, the warehouse and the database that the user expects. Tell them all three:
 
-```toml
-[destination.snowflake.credentials]
-connection_name = "<name>"
-allow_default_connection_fallback = true   # use the default connection when <name> is not defined
-```
-
-**Explicit credentials**, for a service user without a connection. Prefer a key pair: it does not expire and does not
-need a network policy. A programmatic access token (PAT) also works, but it expires and Snowflake usually requires a
-network policy for the user. Write them with the `setup-secrets` skill:
-
-```toml
-[destination.snowflake.credentials]
-host = "<account identifier>"      # for example myorg-myaccount, NOT the full URL
-username = "<user>"
-private_key = "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
-# private_key_passphrase = "..."
-database = "<DB>"
-warehouse = "<WH>"
-role = "<ROLE>"
-```
-
-- `host` is the bare account identifier. A full `*.snowflakecomputing.com` URL or a
-  region-qualified name the connector does not accept gives `Account must be specified`.
-- For a PAT, set `authenticator = "PROGRAMMATIC_ACCESS_TOKEN"` and `token` in place of the
-  private key.
-- A native connection string also works: `snowflake://user:pass@account/db?warehouse=...`.
-- A user behind a network policy connects only from the allowed addresses: a job that runs
-  somewhere else needs a fixed egress address from the platform that runs it. PAT users always
-  sit behind a policy.
-
-In every case, name the role. Without it Snowflake uses the user's default role, and that role can be different
-between a laptop and a job.
-
-Then prove the connection with a query, before a full load (`<destination>` is `snowflake` or the destination's name):
-
-```bash
+```sh
 uv run python -c "import dlt; p = dlt.pipeline('<pipeline>', destination='<destination>', dataset_name='<dataset>'); print(p.sql_client().__enter__().execute_sql('SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE()'))"
 ```
 
-Tell the user the role, warehouse and database that come back.
+## 3. Identifiers
 
-## 3. Identifiers: choose the naming convention once
+Keep the default naming convention for a new dataset: dlt writes unquoted names, and Snowflake stores them in upper
+case. Change it only when the names must match tables that exist (`migrate-existing-tables`), and set the same
+convention in every profile: two conventions give two schemas for one pipeline. A case-sensitive convention such as
+`sql_cs_v1` makes dlt quote the names, and `"CompanyName"` is then another column than `COMPANYNAME`.
 
-Snowflake stores unquoted identifiers in upper case. dlt's default `snake_case` convention
-writes unquoted lower-case names, and Snowflake upper-cases them. That is correct for a new
-dataset, so keep the default there.
+## 4. Nested data
 
-Change the convention only when the names must match something that exists, and set it the
-same in every profile. A case-sensitive convention (`duck_case`, `sql_cs_v1`) makes dlt write
-quoted `"CompanyName"`, and for Snowflake that is a different column from `COMPANYNAME`. A
-convention that differs between `dev` and `prod` gives two different schemas for one pipeline.
+Ask how the user wants to read nested data, and decide before the first load:
 
-```toml
-[sources.<name>]
-schema.naming = "sql_ci_v1"   # keeps the characters, case-insensitive, unquoted
-```
+| The user wants | Do |
+|---|---|
+| child tables for lists, flattened columns for objects | nothing, it is the default |
+| one `VARIANT` column | give the column the `json` type with a column hint |
+| typed `ARRAY`, `OBJECT` and `MAP` columns | set `use_nested_types = true` under `[destination.snowflake]` |
 
-A convention does not rename tables that exist. Set it before the first load, or rebuild the
-tables.
+For typed columns dlt needs the Arrow type of the column: load Arrow data as parquet, or declare a `pyarrow` schema
+in `columns` and load as jsonl. Tell the user what they sign up for:
+- the docs mark it as experimental;
+- a typed column never goes back to `VARIANT`, and the type of a field never changes. New fields are added;
+- field names are not normalized and are case-sensitive;
+- with jsonl, every declared field must be in every record, with `null` for a missing value.
 
-## 4. Types: pin what the first rows cannot tell
+## 5. Staging and replace
 
-dlt infers a column type from the first values it sees. Three cases cause trouble on Snowflake:
-
-- A number column whose first values are whole. dlt infers `bigint`. The first `12.5` then goes
-  to a variant column `AMOUNT__V_DOUBLE`. Pin `double` (or `decimal`) with a column hint.
-- A text column whose values look like ISO timestamps. dlt infers `timestamp`. Pin `text`, or
-  remove the `iso_timestamp` detection for the source.
-- Nested objects and arrays. dlt makes child tables by default. Pin `json` and set
-  `max_table_nesting=0` if the column must stay one `VARIANT` column.
-
-A pin has no effect on a column that exists. Pin before the first load. If the table exists,
-rebuild it with `pipeline.run(..., refresh="drop_resources")`, and tell the user that this
-drops and reloads the table.
-
-## 5. Staging and replace behaviour
-
-- `merge` and `replace` loads create a `<dataset>_staging` dataset. Clean it after each load:
-
-  ```toml
-  [load]
-  truncate_staging_dataset = true    # set false only while you debug a merge
-  ```
-
-- All replace strategies work. `truncate-and-insert` is the default. Use `insert-from-staging`
-  if downstream readers must never see an empty table during a load.
-- All three `refresh` modes work on Snowflake.
-- The role needs `USAGE` on the warehouse and the database, and `CREATE SCHEMA` on the
-  database, because dlt creates the dataset and the staging dataset.
+- `merge` and `replace` loads create the dataset `<dataset>_staging`. The role needs `CREATE SCHEMA` on the database
+  for it, and for the dataset itself. `truncate_staging_dataset = true` under `[load]` empties it after each load.
+- The `staging-optimized` replace strategy drops each table and clones it from staging, so the grants on the table
+  are lost at every load. Set `enable_atomic_swap = true`, or use another strategy:
+  [atomic swap replacement](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake.md#atomic-swap-replacement).
 
 ## 6. Verify
 
-Run the pipeline once and check the result in Snowflake, not only in the dlt trace:
+Run the pipeline once, then read the columns in Snowflake, not only the dlt trace:
 
 ```sql
 SELECT table_name, column_name, data_type
@@ -149,31 +98,22 @@ WHERE table_schema = '<DATASET>'
 ORDER BY table_name, ordinal_position;
 ```
 
-Look for quoted or mixed-case names, `__V_` variant columns, and child tables that you did not
-expect. Each one points back to step 3 or step 4.
+Done when no name is quoted or in mixed case, and nested data has the shape of step 4.
 
-## Known failures
+## Known failures on Snowflake
 
-| Error | Cause | Fix |
-| --- | --- | --- |
-| `Account must be specified` | full URL in `host` | bare account identifier |
-| `<COL>__V_DOUBLE` appears | number inferred as `bigint` | pin `double`, rebuild with `refresh="drop_resources"` |
-| values silently rounded | type pinned after the table existed | rebuild; a pin never alters a column that exists |
-| `Non-nullable column '_DLT_LOAD_ID' cannot be added to non-empty table` | load into a table that dlt did not create | backfill `_dlt_*` first, see `references/existing-tables.md` |
-| downstream roles lose access after a table swap | `CLONE` or `CREATE OR REPLACE` without `COPY GRANTS` | add `COPY GRANTS` |
-| two columns that differ only in case | case-sensitive naming convention | `sql_ci_v1` or the default, the same in each profile |
+| Error or symptom | Cause | Fix |
+|---|---|---|
+| `cannot hold secret values` | the credentials section is in a config file | move it to the secrets file of the profile |
+| `Account must be specified` | a URL in `host` | the account identifier |
+| `Non-nullable column '_DLT_LOAD_ID' cannot be added to non-empty table` | dlt loads into a table that it did not create | (`migrate-existing-tables`) |
+| two columns that differ only in case | a case-sensitive naming convention, or another convention in one profile | the default convention, the same in every profile |
+| roles lose access to a table after a `replace` load | `staging-optimized` drops and clones the table | `enable_atomic_swap = true`, or another replace strategy |
 
-## Next
+## Handovers
 
-When the load works, go back to the skill that sent you here. On a model of the loaded data,
-offer dynamic tables (`create-snowflake-dynamic-tables`) and a semantic view
-(`create-snowflake-semantic-view`); for comments grounded in the rows, `annotate-with-cortex`.
-
-## Reference docs
-
-- dlt Snowflake destination: https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake.md
-- dlt naming conventions: https://dlthub.com/docs/general-usage/naming-convention.md
-- dlt schema and column hints: https://dlthub.com/docs/general-usage/schema.md
-- dlt replace strategies: https://dlthub.com/docs/general-usage/full-loading.md
-- dlt credentials setup: https://dlthub.com/docs/general-usage/credentials/setup.md
-- Snowflake key-pair authentication: https://docs.snowflake.com/en/user-guide/key-pair-auth
+- The load works → back to the skill that sent you here.
+- Variant columns `<column>__V_<TYPE>`, timestamps that dlt detects wrongly, too many nested tables →
+  `schema-and-types.md` of (`troubleshoot-pipeline-run`).
+- Tables that another tool created → (`migrate-existing-tables`).
+- The model in Snowflake → (`create-snowflake-dynamic-tables`), (`create-snowflake-semantic-view`).

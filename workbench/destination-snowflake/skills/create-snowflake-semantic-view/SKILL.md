@@ -1,194 +1,117 @@
 ---
 name: create-snowflake-semantic-view
-description: "Use when the CDM tables are loaded into Snowflake and the user wants Cortex Analyst, Snowflake Intelligence or an agent to answer questions on the model, or the model changed. Creates or updates a Snowflake semantic view from the taxonomy, ontology and CDM. Not before the CDM exists."
+description: "Use when the CDM tables are loaded into Snowflake and the user wants Cortex Analyst, Snowflake Intelligence or an agent to answer questions on the model, or the model changed and the view must follow, for a Snowflake semantic view from the taxonomy, the ontology and the CDM, deployed and validated. Not before the CDM exists, and not for dynamic tables (create-snowflake-dynamic-tables)."
 argument-hint: "[cdm-name]"
 ---
 
 # Create a Snowflake semantic view
 
-Render the model of one topic as one **semantic view** over the CDM tables: business names, synonyms,
-relationships, facts, dimensions and metrics. Cortex Analyst uses it to turn questions into SQL.
+One **semantic view** over the CDM tables of one topic: business names, synonyms, relationships, facts, dimensions
+and metrics. Cortex Analyst uses it to turn questions into SQL.
 
-The view adds no new meaning. Every name, synonym and description comes from the taxonomy, the ontology and Business
-Ontology. Every table, key and relationship comes from the CDM. Every metric comes from the questions and
-definitions in `context.md`.
-
-**Reference**: https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view ·
-https://docs.snowflake.com/en/user-guide/views-semantic/validation-rules ·
-https://docs.snowflake.com/en/user-guide/views-semantic/querying
+**Read first**: [semantic-view-rules.md](semantic-view-rules.md) at step 2. It has how each part of the model
+becomes a part of the view, the Snowflake rules that the docs do not all say, and a complete view.
 
 **Inputs**, in `.dlthub/ontology/<cdm-name>/`:
-- `taxonomy.json`: the concepts, their synonyms (`references`) and use cases. `_name` is the CDM name and the dataset.
-- `ontology.ison` and `ontology.md`: the entities, their descriptions, relationships, assumptions and semantic gaps.
-- `CDM.dbml`: the tables, primary keys, refs, and measure notes (additive, non-additive).
-- `context.md`, when there is one: the questions the view must answer, the Business Ontology definitions and the
-  Cortex Sense corrections (`collect-snowflake-context`).
+- `taxonomy.json`: the concepts, their synonyms (`references`) and use cases. `_name` is the CDM name and the dataset;
+- `ontology.ison` and `ontology.md`: the entities, their descriptions, relationships, assumptions and gaps;
+- `CDM.dbml`: the tables, keys, refs and measure notes;
+- `destination-context.md`, when there is one: the questions (Scope), the definitions (Terms), the corrections
+  (Rules) and the metrics that people compute (`collect-snowflake-context`).
 
-When one of the first three is missing, run the transformations skills first. The CDM must be loaded into Snowflake.
+When one of the first three is missing, run the transformations skills first.
+
+## Blockers
+
+- **The view adds no meaning.** Every name, synonym and description comes from the taxonomy, the ontology and
+  Business Ontology. Every table, key and relationship comes from the CDM. Never invent a metric that no question
+  or definition asks for.
+- **The whole model, not the questions that you know.** A view that is cut to five questions fails the sixth one.
+  Leave something out only when the user chooses it, and record the choice as a comment in the DDL.
+- **Two stops**: the design (step 3) and every later change (step 6) wait for the user's yes.
 
 ## 1. Find the target and check it
 
-The CDM tables are in the schema of the dataset `_name`, in the database that the Snowflake destination of the
-transformation loads into (`setup-snowflake-destination`). The CDM tables can also be dynamic tables
-(`create-snowflake-dynamic-tables`). Check the tables and their rows:
+The CDM tables are in the schema of the dataset `_name`, in the database of the Snowflake destination. They can be
+tables of a dlt transformation or dynamic tables. Check them and the privileges of the role:
 
 ```sql
-SELECT table_name, row_count FROM ANALYTICS.INFORMATION_SCHEMA.TABLES
-WHERE table_schema = 'SALES_MODEL' ORDER BY table_name;
-SHOW GRANTS ON SCHEMA ANALYTICS.SALES_MODEL;
+SELECT table_name, row_count FROM <DB>.INFORMATION_SCHEMA.TABLES
+WHERE table_schema = '<SCHEMA>' ORDER BY table_name;
+SHOW GRANTS ON SCHEMA <DB>.<SCHEMA>;
 ```
 
-- Every CDM table must exist and have rows. Empty tables: run the transformation into Snowflake first, locally
-  with a Snowflake profile or as a job of the platform toolkit.
-- The role of this session needs `CREATE SEMANTIC VIEW` on the schema and `SELECT` on the tables. The role that
-  loaded the data owns the schema and has both. Another role needs a grant.
+- Every CDM table must exist and have rows. Empty tables: run the transformation into Snowflake first.
+- The role needs `CREATE SEMANTIC VIEW` on the schema and `SELECT` on the tables.
 
-Propose the name `<cdm-name>_SV` in the same schema, and confirm.
+Propose the name `<cdm-name>_SV` in the same schema, and confirm it.
 
-## 2. Scope: the whole ontology
+## 2. Design the view
 
-Render **every entity, relationship and attribute that the CDM implements**. Do not cut the view down to the questions
-you know: a view fitted to five questions fails the sixth question, whose data is in the CDM.
+By the rules of [semantic-view-rules.md](semantic-view-rules.md):
 
-- Every CDM table becomes a logical table, except where the Snowflake rules force another shape. Read
-  [semantic-view-rules.md](semantic-view-rules.md) now. Examples: a date dimension that several facts join becomes date
-  dimensions on each fact; a hierarchy (employee → manager) becomes a second logical table; a dimension reachable by
-  two paths gets a copy with a role name.
-- Every CDM column except surrogate keys and lineage columns becomes a fact or a dimension.
-- Leave something out only when the user chooses it. Record the choice in the DDL as a comment.
+1. **Logical tables**: one for each CDM table, with the business name, the synonyms and the description.
+2. **Relationships**: one for each CDM `ref`.
+3. **Facts and dimensions**: every CDM column except keys and lineage columns.
+4. **Metrics**: from the questions and the definitions of `destination-context.md` and the Business Ontology
+   formulas. When a definition has two readings, define both and say in the comment which one is the default.
+5. **Instructions for Cortex** (`AI_SQL_GENERATION`): from the assumptions and gaps of the ontology and the Rules
+   of `destination-context.md`.
 
-Show the list of logical tables with what each covers. **STOP** and wait for a yes.
+Ask the user whether to add `AI_VERIFIED_QUERIES`, and warn them: Cortex then replays those queries for those
+questions, so the test questions do not test the view any more.
 
-## 3. Logical tables
+## 3. Confirm the design
 
-For each CDM table in scope:
-- **alias**: the business name of the ontology entity, plural snake case: `Order` → `orders`. A role copy gets its
-  role: `employees` as `sales_reps` and `managers`.
-- **PRIMARY KEY**: the surrogate key of the CDM table.
-- **WITH SYNONYMS**: the `references` of the concept in `taxonomy.json`, the Business Ontology synonyms, and the
-  everyday words of the ontology description: `Customer` → `'account', 'client', 'buyer'`.
-- **COMMENT**: the description of the ontology entity, or the Business Ontology definition when there is one.
+Show the logical tables, the relationships, the facts, the dimensions and the metrics, each metric with its
+definition. **STOP** and wait for an explicit yes.
 
-```sql
-orders AS ANALYTICS.SALES_MODEL.FACT_ORDER PRIMARY KEY (order_sk)
-  WITH SYNONYMS ('sales', 'purchases') COMMENT = 'One order placed by a customer.',
-```
+## 4. Write and deploy
 
-## 4. Relationships
-
-One for each CDM `ref` between tables in scope, named `<from>_to_<to>`. Relationships are many-to-one or one-to-one,
-onto a primary key:
-
-```sql
-orders_to_customers AS orders (customer_sk) REFERENCES customers,
-sales_reps_to_managers AS sales_reps (manager_employee_sk) REFERENCES managers,
-```
-
-## 5. Facts and dimensions
-
-From the CDM columns of each logical table:
-- **Skip**: surrogate keys, `source_id`, `source_pipeline`, `_dlt_*` columns.
-- **Facts**: the numeric measures (the CDM notes say additive or non-additive), and row-level values the questions
-  need, for example `orders.net_amount AS orders.amount - orders.discount`.
-- **Dimensions**: descriptive attributes and dates. Add the date parts that the questions use (month, quarter, year).
-- Business names (no `_sk`, no source suffixes), synonyms where the questions or terms use other words, and a short
-  comment for each.
-
-```sql
-FACTS (
-  orders.net_amount AS orders.amount - orders.discount COMMENT = 'Order amount after discounts.'
-)
-DIMENSIONS (
-  orders.order_month AS DATE_TRUNC('month', orders.ordered_at) COMMENT = 'Month the order was placed.',
-  customers.segment AS customers.customer_segment WITH SYNONYMS ('tier')
-)
-```
-
-A roll-up from the "many" side (a count of order lines on the order) must use the names you defined, not raw
-columns.
-
-## 6. Metrics
-
-Take the metrics from the questions and definitions in `context.md` and the Business Ontology formulas. **Never
-invent a metric that no question asks for.**
-- A base metric goes on the table that owns the rows: `orders.revenue AS SUM(orders.net_amount)`.
-- A ratio across tables is a derived metric, without a table prefix:
-  `average_order_value AS orders.revenue / NULLIF(orders.order_count, 0)`.
-- A snapshot measure (a balance, a stock level) uses `NON ADDITIVE BY` its date dimension.
-- When a definition has two readings (revenue with or without refunds), define both with clear names, and say in the
-  comment which one is the default.
-
-## 7. Instructions for Cortex
-
-Write `AI_SQL_GENERATION` from the ontology assumptions, the semantic gaps and the Cortex Sense corrections of
-`context.md`: the currency, the fiscal calendar, sentinel rows (`UNKNOWN`, `NOT_APPLICABLE`), the default reading of
-an ambiguous metric, how "this quarter" is computed. Example:
-
-```sql
-AI_SQL_GENERATION 'Amounts are in EUR. The fiscal year is the calendar year. Exclude customers with segment
-''Unknown''. Revenue means net revenue after refunds unless the question says gross.'
-```
-
-Ask the user whether to add `AI_VERIFIED_QUERIES`. Warn them: Cortex then replays those queries for those questions
-instead of writing SQL, so the test questions do not test the view any more.
-
-## 8. Confirm the design
-
-Show the logical tables, relationships, facts, dimensions and metrics, with the definition of each metric. **STOP**
-and wait for an explicit yes.
-
-## 9. Write and deploy
-
-Write the DDL to `.dlthub/ontology/<cdm-name>/snowflake_semantic_view.sql`, next to the model it describes
-(`CREATE OR REPLACE SEMANTIC VIEW ANALYTICS.SALES_MODEL.SALES_MODEL_SV ...`). The clause order is fixed:
-[semantic-view-rules.md](semantic-view-rules.md).
-
-Run it with the SQL tool of Cortex Code, or with the Snowflake CLI on the user's connection (ask for its name, the
-one the destination uses):
+Write the DDL to `.dlthub/ontology/<cdm-name>/snowflake_semantic_view.sql`. It is the source of truth: commit it.
+Run it with the SQL tool of Cortex Code, or with the Snowflake CLI on the connection of the destination (ask for its
+name):
 
 ```sh
-snow sql -c <connection> -f .dlthub/ontology/sales_model/snowflake_semantic_view.sql
-snow sql -c <connection> -q "DESCRIBE SEMANTIC VIEW ANALYTICS.SALES_MODEL.SALES_MODEL_SV"
+snow sql -c <connection> -f .dlthub/ontology/<cdm-name>/snowflake_semantic_view.sql
+snow sql -c <connection> -q "DESCRIBE SEMANTIC VIEW <DB>.<SCHEMA>.<VIEW>"
 ```
 
-On an error, read the message, fix the DDL and deploy again. Record each Snowflake limitation you hit as a comment in
-the DDL, so the next change keeps the workaround.
+On an error, read the message, fix the DDL and deploy again. Record each Snowflake limit that you hit as a comment
+in the DDL, so that the next change keeps the workaround.
 
-## 10. Validate against the CDM
+## 5. Validate against the CDM
 
-For each question in `context.md` (or the use cases of `taxonomy.json` when there is no `context.md`):
-1. Query the view: `SELECT * FROM SEMANTIC_VIEW(ANALYTICS.SALES_MODEL.SALES_MODEL_SV METRICS orders.revenue
-   DIMENSIONS customers.segment WHERE orders.order_month = '2026-10-01');`
-2. Answer the same question with plain SQL on the CDM tables.
-3. Compare. Every answer must match.
+For each question of `destination-context.md`, or each use case of `taxonomy.json` when there is no such file:
 
-Also run `SHOW SEMANTIC DIMENSIONS FOR METRIC <metric> IN <view>` for the metrics that the questions use. Show a
-table: question | semantic view | CDM | match. A mismatch is a bug in the view or in the definition: fix it and
-deploy again. To ask the questions in plain English as Cortex Analyst does, use the bundled `$query-semantic-view`
-skill.
+1. query the view:
+   `SELECT * FROM SEMANTIC_VIEW(<DB>.<SCHEMA>.<VIEW> METRICS orders.revenue DIMENSIONS customers.segment);`
+2. answer the same question with plain SQL on the CDM tables;
+3. compare. Every answer must match.
 
-## 11. Maintain the view
+`SHOW SEMANTIC DIMENSIONS IN <view> FOR METRIC <metric>;` lists the dimensions that a metric can be cut by. Show the
+user a table: question, semantic view, CDM, match. A mismatch is a bug in the view or in a definition: fix it and
+deploy again.
 
-Run this step when the CDM, the ontology or `context.md` changed, or when the user asks whether the view is in sync.
+Done when every question matches.
 
-1. Compare the deployed view with the file:
-   `SELECT GET_DDL('SEMANTIC_VIEW', 'ANALYTICS.SALES_MODEL.SALES_MODEL_SV');` against
-   `.dlthub/ontology/<cdm-name>/snowflake_semantic_view.sql`.
-2. Compare the file with the model: new or removed CDM tables, columns and refs; new questions or definitions in
-   `context.md`.
-3. Show every difference and the change you propose (steps 3–7). **STOP** for a yes, then deploy (step 9) and
-   validate again (step 10).
+## 6. Keep in sync
 
-## Output
+Run this step when the CDM, the ontology or `destination-context.md` changed, or when the user asks whether the view
+is in sync.
 
-- `.dlthub/ontology/<cdm-name>/snowflake_semantic_view.sql`: the DDL, the source of truth for the view. Commit it.
-- The semantic view in Snowflake, validated against the CDM.
+1. Compare the deployed view with the file: `SELECT GET_DDL('SEMANTIC_VIEW', '<DB>.<SCHEMA>.<VIEW>');`.
+2. Compare the file with the model: tables, columns and refs of the CDM, and questions, terms and rules of
+   `destination-context.md`, that are new or gone.
+3. Show every difference and the change that you propose. **STOP** for a yes, then deploy (step 4) and validate
+   again (step 5).
 
-## Handover
+## Handovers
 
-- **An agent on the view**: Snowflake Intelligence talks to a Cortex agent with a Cortex Analyst tool on the view.
-  The bundled Cortex Code skills create agents. When an agent misreads a question, fix it with an
-  `AI_SQL_GENERATION` rule in the view, not with verified queries.
-- **Business Ontology**: the bundled `$business-ontology` skill can import the terms of the view into the ontology.
-  It writes governed, shared terms: only after the user's explicit yes.
-- **Schedule**: the view reads the CDM tables live, so it needs no job. Run step 11 after each change of the model.
+- **Questions in plain English**, as Cortex Analyst asks them: the bundled `$query-semantic-view` skill of Cortex
+  Code, in other agents (`delegate-to-cortex-code`).
+- **An agent on the view**: the bundled skills of Cortex Code create one. When an agent misreads a question, fix it
+  with an `AI_SQL_GENERATION` rule in the view, not with verified queries.
+- **Business Ontology**: the bundled `$business-ontology` skill can import the terms of the view. It writes governed,
+  shared terms: only after the user's explicit yes.
+- The view reads the CDM tables live, so it needs no job.

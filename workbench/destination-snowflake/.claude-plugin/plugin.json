@@ -1,6 +1,6 @@
 {
   "name": "destination-snowflake",
-  "description": "Destination toolkit (Snowflake): connect to Snowflake and load into it, collect the business and semantic context the account already has before building pipelines and models, and build semantic views and dynamic tables from the ontology and the CDM. Suggests Cortex Code for Snowflake internals.",
+  "description": "Destination toolkit (Snowflake): connect to Snowflake and load into it, migrate tables that another tool created, keep a frozen state of the business and semantic context that the account has and check it for drift, and build semantic views and dynamic tables from the ontology and the CDM. Hands Snowflake internals to Cortex Code.",
   "version": "0.1.0",
   "author": {
     "name": "ScaleVector GmbH"
