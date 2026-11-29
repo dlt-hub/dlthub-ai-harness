@@ -287,4 +287,4 @@ Re-run the test to confirm the backend works before moving on.
 - **Pipeline errors or 0 rows** → use `debug-sql-database-pipeline` to inspect traces and load packages
 - **Want more tables** → use `add-table` to add resources to the pipeline
 - **Ready to explore data** → hand over to **data-exploration** toolkit
-- **Ready to deploy** → follow the workflow entry of the installed platform toolkit; when none is installed, `dlthub-router` installs one
+- **Ready to deploy** → use `prepare-deployment`

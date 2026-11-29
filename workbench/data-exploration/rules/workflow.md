@@ -1,20 +1,14 @@
 # Data exploration workflow
 
-## Workflow Entry
-**ALWAYS** start with **Explore data** (`explore-data`) SKILL — connect to a dlt pipeline, understand the data, and plan charts
+Quick dashboards to inspect pipeline data, not deep data modeling or ontology building.
 
-This toolkit is for quick dashboards to inspect pipeline data — not for deep data modeling or ontology building.
+## Workflow Entry
+**ALWAYS** start with (`explore-data`).
 
 ## Core workflow
-
-Infer intent from the user's message — never ask "do you have a specific question?"
-
-1. **Explore data** (`explore-data`) — connect to pipeline, plan one chart, write the plan `.dlthub/explorations/<pipeline>/analysis_plan.md` (committed, independent of the dashboard tool)
-   - **High-intent** (user has a specific question) — schema scan only, plan chart directly
-   - **Low-intent** (user wants to explore) — broad profiling, generate candidate questions, user picks one, then plan chart
-   - **Returning** (analysis_plan.md exists) — skip connection and profiling, pick next question or ask for a new one, append chart to plan
-2. **Build notebook** (`build-notebook`) — assemble the marimo notebook from the plan at the path the user chose (recorded in the plan), validate, install dependencies, launch
-3. **Iterate** — offer to add another chart or stop. If yes, re-invoke `explore-data` (enters **Returning** path). Max ~10 charts.
+1. (`explore-data`) — one chart at a time, planned in `.dlthub/explorations/<pipeline>/analysis_plan.md`
+2. (`build-notebook`)
+3. **Iterate** — offer another chart or stop. On yes, (`explore-data`) again: it appends the chart to the plan. About 10 charts at most.
 
 ## Handover to other toolkits
 

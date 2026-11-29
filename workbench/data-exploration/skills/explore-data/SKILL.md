@@ -22,7 +22,12 @@ Before discovery, check what's already available:
 
 ## Detect intent
 
-See `workflow.md` for high-intent vs low-intent definitions. **One chart per invocation** — if the user asks multiple questions, pick the first one and save the rest as `[ ]` pending questions.
+Infer the intent from the user's message, never ask "do you have a specific question?":
+
+- **High-intent**: the user has a specific question. Scan the schema only and plan the chart.
+- **Low-intent**: the user wants to explore. Profile broadly, offer candidate questions, and plan the chart for the one the user picks.
+
+**One chart per invocation** — if the user asks multiple questions, pick the first one and save the rest as `[ ]` pending questions.
 
 **Bulk requests** — if the user asks for all questions at once ("all of them", "do everything"): plan all charts in the one plan (mark all `[x]`), hand off to `build-notebook` once with the full plan, and skip the one-at-a-time iteration loop.
 

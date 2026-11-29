@@ -1,15 +1,10 @@
 # Performance tuning workflow
 
 ## Workflow Entry
-**ALWAYS** start with **Optimize performance** (`optimize-performance`) SKILL — diagnose which stage (extract / normalize / load) is the bottleneck, then apply the matching lever
+**ALWAYS** start with (`optimize-performance`).
 
 ## Core workflow
-1. **Diagnose** (`optimize-performance`) — enable `progress="log"`, inspect the trace (`dlthub local pipeline trace <pipeline_name> metrics` shows rows, files and sizes of each step), and identify the slow or memory-heavy stage
-2. **Apply levers** (`optimize-performance`) — tune extract/normalize/load parallelism, workers, buffers, and file rotation; combine with the calling pipeline toolkit's source-specific optimize skill
-3. **Re-measure** (`optimize-performance`) — re-run, compare stage durations and peak memory, change one lever at a time
-
-## Extend and harden
-4. **Scale the runner, last** (`optimize-performance`) — only for deployed jobs, only after 1-3, and never without the user's explicit yes
+1. (`optimize-performance`) — find the slow stage, change one lever at a time, measure again. Scale the runner last: only for deployed jobs, and never without the user's explicit yes.
 
 ## Handover to other toolkits
 

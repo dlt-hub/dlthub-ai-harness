@@ -30,7 +30,7 @@ If `$ARGUMENTS` already has both source and path, skip to Step 3.
 If the user has mentioned an existing pipeline (has data already loaded), route directly:
 - wants to explore or visualize → invoke `explore-data`
 - wants to model or transform → invoke `annotate-sources`
-- wants to deploy → follow the workflow entry of the installed platform toolkit; when none is installed, `dlthub-router` installs one
+- wants to deploy → invoke `prepare-deployment`
 
 Otherwise, show the capability table and depth menu, then ask: **"What do you want to extract data from?"**
 
@@ -62,7 +62,7 @@ Announce the step sequence for the chosen path, then invoke `find-source` with t
 | Inspect | find-source → create-rest-api-pipeline → debug-pipeline → **adjust-endpoint** → validate-data → explore-data → build-notebook |
 | Discover (demo only) | find-source → create-rest-api-pipeline → debug-pipeline → explore-data → build-notebook |
 
-**deploy (platform toolkit)** is the workflow of the installed platform toolkit, from its entry skill to the first job run. When none is installed, `dlthub-router` installs one: ask the user which platform when it is not clear.
+**deploy (platform toolkit)** starts at `prepare-deployment` and goes on with the workflow of the platform toolkit, to the first job run. When no platform toolkit is installed, `prepare-deployment` asks for one: ask the user which platform when it is not clear.
 
 **Why every non-Discover path includes `adjust-endpoint`**: `create-rest-api-pipeline` intentionally leaves debug artifacts behind for fast iteration — `dev_mode=True`, `single_page` paginators, low `per_page`, no incremental. `adjust-endpoint` removes those before validation/deploy/exploration. Skipping it leads to deploying a sample loader, not a real pipeline.
 

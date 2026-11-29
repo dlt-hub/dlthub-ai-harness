@@ -1,10 +1,10 @@
 # Quick Start workflow
 
 ## Workflow Entry
-**ALWAYS** start with **Quick start** (`quick-start`) SKILL — present the capability index, ask what the user wants to extract, pick a depth, and route to `find-source`
+**ALWAYS** start with (`quick-start`).
 
 ## Core workflow
-1. **Quick start** (`quick-start`) — check workspace status, show capability table and depth menu (Production default), confirm path, hand off to `find-source` with source name
+1. (`quick-start`)
 
 ## Handover to other toolkits
 

@@ -103,11 +103,7 @@ Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/configu
 
 ### Incremental loading stops picking up new data
 
-Inspect pipeline state to check the stored cursor value:
-```
-uv run dlthub -v local pipeline info <pipeline_name>
-```
-Look for `last_value` in the resource state — verify it updates between runs. Also check logs for `"Bind incremental on <resource_name>"` to confirm the incremental param was bound.
+Check the logs for `"Bind incremental on <resource_name>"` to confirm the incremental was bound to the table. The stored cursor, the filter metrics and a missing cursor column are in `incremental-loading.md` of `troubleshoot-pipeline-run`.
 Ref: https://dlthub.com/docs/general-usage/incremental/troubleshooting.md
 
 
@@ -131,7 +127,7 @@ uv run dlthub local pipeline load-package <pipeline_name> <load_id> job <pattern
 ```
 Shows package state, per-job details (table, file type, size, timing), and **error messages for failed jobs**, including jobs pending a retry. With `-v` also shows the tables and columns created at the destination.
 
-**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `troubleshoot-pipeline-run`, section **Recover a failed load**.
+**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `failed-loads.md` of `troubleshoot-pipeline-run`.
 
 ```
 uv run dlthub local pipeline failed-jobs <pipeline_name>

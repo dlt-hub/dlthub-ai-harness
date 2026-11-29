@@ -254,4 +254,4 @@ Every knob can be set in `.dlt/config.toml` under a section, or as an env var by
 
 - **Source-level tuning still needed** → [Source-specific tuning](#source-specific-tuning-separate-toolkits) — install the matching pipeline toolkit, then run its optimize skill.
 - **Every lever applied and the runner itself is the measured ceiling** (deployed jobs only) → [Step 4](#step-4-last-resort--a-bigger-runner): hand over to the installed platform toolkit, and **get the user's explicit approval with the cost** before anything changes.
-- **Tuned and stable** → to deploy or schedule the pipeline, follow the workflow entry of the installed platform toolkit. When none is installed, `dlthub-router` installs one.
+- **Tuned and stable** → to deploy or schedule the pipeline, use `prepare-deployment`.

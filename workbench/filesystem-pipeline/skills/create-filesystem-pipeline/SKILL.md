@@ -339,4 +339,4 @@ Once the pipeline is verified, suggest next steps in this order:
 2. **Optimize performance** (`optimize-filesystem-performance`) — if reading files is slow or memory-heavy (faster reader, chunked streaming, parallel reads, glob narrowing)
 3. **Explore the data** — hand off to **data-exploration** toolkit to profile and visualise the loaded tables
 4. **Add data quality checks** — hand off to **data-quality** toolkit
-5. **Deploy** — follow the workflow entry of the installed platform toolkit to deploy and schedule the pipeline; when none is installed, `dlthub-router` installs one
+5. **Deploy** — use `prepare-deployment` to deploy and schedule the pipeline

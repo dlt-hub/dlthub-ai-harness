@@ -1,6 +1,6 @@
 ---
 name: debug-pipeline
-description: "Use when a REST API pipeline run failed or loaded the wrong data: an exception in the run, failed load jobs, missing credentials, empty or partial tables, a verified source that crashes. Finds the cause from the trace and load packages of the run and fixes it."
+description: "Use when a REST API pipeline run failed or loaded the wrong data: an exception in the run, failed load jobs, missing credentials, empty or partial tables, for the cause found from the trace and the load packages of the run, and its fix. Not for a failure inside a verified source (troubleshoot-verified-source)."
 argument-hint: "[pipeline-name] [issue]"
 ---
 
@@ -52,17 +52,11 @@ In extract step most of the exceptions are coming from source/resource code that
 
 ### The pipeline uses a verified source
 
-A verified source lives in its own folder that `dlthub pipeline init <source> <destination>` created, `<source>/`, imported by `<source>_pipeline.py`. It is also recorded in `.dlt/.sources`. Its maintenance notes come before the code:
-1. **Version**: `<source>/version.py` holds `__version__`. A copy without it predates the first numbered version, has no maintenance notes and cannot be upgraded in place.
-2. **Read `<source>/README.md`.** It answers two questions. Search it for the exception, the error message, the resource and the argument:
-   - **What do I do when something goes wrong?** → **Maintenance & Troubleshooting** (**Operations** in older copies) lists limits, quirks, failures and their workarounds.
-   - **Can I upgrade safely?** → the **Changelog** lists fixes and, for each version, an **Upgrade** line.
-3. **Read the docs page before you change the pipeline script, and follow it like a skill**: setup, credentials, resources and arguments. A wrong argument or a missing config key is a common cause. `<source>/README.md` links the page in its first lines; add `.md` to the URL for the markdown version.
-4. **Compare with the latest notes upstream**: `https://raw.githubusercontent.com/dlt-hub/verified-sources/master/sources/<source>/README.md`. If a newer version fixes the issue, propose updating the source instead of patching it.
-5. **Backend switched** (`backend="python"` ↔ `"pyarrow"`) on a pipeline that already loaded data: the existing tables do not fit the new format. See `troubleshoot-pipeline-run`, **Switching between Python objects and Arrow**.
-6. **Do not patch the source before steps 2–4.** Local changes make later updates conflict.
-
-To update a verified source, follow `troubleshoot-pipeline-run`, section **Verified sources**. If the source makes HTTP calls with dlt's `requests` helper or `RESTClient`, the sections below on retries, rate limits and pagination apply to it too.
+A verified source lives in its own `<source>/` folder, which `dlthub pipeline init` created. When the failure comes
+from the source (its code, its arguments or the system that it reads), use `troubleshoot-verified-source` first: it
+reads the maintenance notes of the source and checks whether a newer version has the fix. If the source makes HTTP
+calls with dlt's `requests` helper or `RESTClient`, the sections below on retries, rate limits and pagination apply
+to it too.
 
 ### First run of the pipeline
 
@@ -123,11 +117,7 @@ Likely a wrong or missing `data_selector`. dlt auto-detects the data array in th
 
 ### Incremental loading stops picking up new data
 
-Inspect pipeline state to check the stored cursor value:
-```
-uv run dlthub -v local pipeline info <pipeline_name>
-```
-Look for `last_value` in the resource state — verify it updates between runs. Also check logs for `"Bind incremental on <resource_name>"` to confirm the incremental param was bound.
+Check the logs for `"Bind incremental on <resource_name>"` to confirm the incremental param was bound to the request. The stored cursor, the filter metrics and a missing cursor path are in `incremental-loading.md` of `troubleshoot-pipeline-run`.
 Ref: https://dlthub.com/docs/general-usage/incremental/troubleshooting.md
 
 
@@ -149,7 +139,7 @@ uv run dlthub local pipeline load-package <pipeline_name> <load_id> job <pattern
 ```
 Shows package state, per-job details (table, file type, size, timing), and **error messages for failed jobs**, including jobs pending a retry. With `-v` also shows the tables and columns created at the destination.
 
-**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `troubleshoot-pipeline-run`, section **Recover a failed load**.
+**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `failed-loads.md` of `troubleshoot-pipeline-run`.
 
 ```
 uv run dlthub local pipeline failed-jobs <pipeline_name>

@@ -1,10 +1,10 @@
 # dlthub-init-skills — workflow
 
 ## Workflow Entry
-**ALWAYS** start with **Deploy minimal ingestion pipeline** (`deploy-minimal-ingestion-pipeline`) SKILL — build a minimal REST API pipeline and deploy it end-to-end to dltHub Platform
+**ALWAYS** start with (`deploy-minimal-ingestion-pipeline`).
 
 ## Core workflow
-1. **Deploy minimal ingestion pipeline** (`deploy-minimal-ingestion-pipeline`) — research API, write pipeline, handle credentials, validate locally, then deploy to the cloud
+1. (`deploy-minimal-ingestion-pipeline`)
 
 ## Handover to other toolkits
 

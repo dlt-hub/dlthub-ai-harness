@@ -16,7 +16,7 @@ Build a minimal single-endpoint REST API pipeline and get it running on dltHub P
 - https://dlthub.com/docs/dlt-ecosystem/verified-sources/rest_api/basic
 - https://dlthub.com/docs/hub/pipeline-operations/deployments
 - https://dlthub.com/docs/hub/pipeline-operations/profiles
-- for profiles, the named destination and the settings files of each profile beyond this flow, use the (`setup-profiles`) skill (init toolkit)
+- beyond this flow: (`setup-profiles`) for profiles and their settings files, (`configure-job-profiles`) for the named destination and the profile of each job
 
 ## DO NOT USE WHEN
 - The data source is a SQL database or files — use the **sql-database-pipeline** or **filesystem-pipeline** toolkit instead

@@ -67,7 +67,7 @@ https://dlthub.com/docs/hub
 uv run dlthub --non-interactive pipeline init --list-sources
 ```
 
-If a maintained connector exists, inform the user — it is almost always better than building from scratch.
+If a maintained connector exists, inform the user — it is almost always better than building from scratch. A source marked `[installed ...]` is in the workspace already: do not add it again, `create-and-update-verified-source` checks for a newer version and updates it.
 
 ### 3. Set up credentials
 
