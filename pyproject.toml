@@ -6,8 +6,14 @@ requires-python = ">=3.11"
 dependencies = [
     # first stable pair: the 0.31.0 platform answers an older client with a 426, and dlt's own
     # `hub` extra floors the client at 0.28.3
-    "dlt[hub]>=1.33.0a3",
-    "dlthub-client>=0.28.7",
+    # TEMPORARY (raise before merge): job-inspector loads skills on demand, which dlt ships after
+    # 1.33.0a4 (feat/snowflake-improvements), reads `run_context.profile` and documents
+    # `run.agent("<ref>", access=...)`, which dlt is adding, and names the dlthub-client 0.33.0
+    # tools (`dlthub_get_current_job_run`, `dlthub_grep_job_run_logs`), here from the 0.33.0a0
+    # pre-release; neither is released yet
+    "dlt[hub]>=1.33.0a4",
+    "dlthub>=0.33.0a0",
+    "dlthub-client>=0.33.0a0",
     "duckdb>=0.9",
     "ibis-framework>=12.0.0 ; python_version >= '3.10'",
     "pyarrow>=16.0.0",
