@@ -49,12 +49,12 @@ A toolkit is a Claude Code plugin. It can contain:
 ### Rules hold only what a skill cannot
 Rules are loaded on every turn. A rule **never repeats the procedure of a skill**: no skill steps, commands, checklists, reference detail, or intent → skill tables that restate skill descriptions. It keeps what the agent needs before any skill is open (vocabulary, principles, safety lines, the workflow), with a one-line pointer to the skill for the rest.
 
-- **Not just deduplication.** A rule may repeat a principle that a skill also applies, when the agent needs it before the skill is open or across several skills ("tests never run on a remote profile", "prefer built-in checks"). A rule also shows how the skills form a workflow: their order, the branches between them and what each step is for, even when the skills say it too.
+- **Not just deduplication.** A rule may repeat a principle that a skill also applies, when the agent needs it before the skill is open or across several skills ("tests never run on a remote profile", "prefer built-in checks"). A rule also shows how the skills form a workflow: their order and the branches between them. It names the skills and never restates what a skill is for: the agent has that from the skill description.
 - **Rules are composable.** Every installed toolkit adds its own rules, so a rule never carries upfront information that another toolkit adds when it is installed. The `init` rule does not describe platform toolkits, their folders or their commands: each platform toolkit's rule says that it is the platform toolkit, what it owns in `.dlthub/` and how commands written without a prefix map to its CLI. A location only one toolkit uses is named in that toolkit's rule.
 - **Rules say how to use toolkits, not how to write them.** Authoring conventions (artifact locations for new kinds, agnostic wording, handover rules) live here and in TOOLKITS.md, and in the validator where they can be checked.
 
 ### Toolkit Workflow (`rules/workflow.md`)
-Each toolkit has a **workflow** rule that shows the order in which the agent uses the skills. It is always loaded so the agent knows the intended skill sequence.
+Each workflow toolkit has a **workflow** rule that shows the order in which the agent uses the skills. It is always loaded so the agent knows the intended skill sequence. A destination toolkit has no rules, also no workflow rule: other toolkits call its skills at their own steps (see "Destination toolkits" in TOOLKITS.md).
 
 #### Entry skill
 
@@ -70,7 +70,7 @@ The entry skill is triggered when:
 The workflow rule must open with a `## Workflow Entry` section referencing this skill. Example from `rest-api-pipeline`:
 ```markdown
 ## Workflow Entry
-**ALWAYS** start with **Find source** (`find-source`) SKILL — discover the right dlt source for the user's data provider
+**ALWAYS** start with (`find-source`).
 ```
 
 After install, `dlthub ai status` and `dlthub ai toolkit install <name>` display: `Use find-source skill to start!`
@@ -78,8 +78,8 @@ After install, `dlthub ai status` and `dlthub ai toolkit install <name>` display
 #### Required sections
 
 1. **Workflow Entry** — declares which skill MUST run first (see above)
-2. **Core workflow** — numbered steps with skill references: `N. **Step name** (`skill-name`) — what it does`
-3. **Extend and harden** (optional) — additional steps for production readiness, iteration, or advanced use cases
+2. **Core workflow** — the skills in the order of use, as numbered references: `N. (`skill-name`)`. Add words to a step only for what no skill description says: a branch, a loop, a step without a skill
+3. **Extend and harden** (optional) — the other skills, as one line of references
 4. **Handover to other toolkits** (optional) — `### Incoming` and `### Outgoing` bullets, only for the situations described below
 
 #### Router vs handovers
@@ -97,8 +97,8 @@ When a handover names a toolkit that is **not installed**, use the index/router 
 - **Internal skills/commands** — reference with backtick-parens: `(`skill-name`)`. The validator checks these resolve to real skill directories.
 - **Planned skills** (not yet implemented) — plain text, no `()` link. Add them to the workflow to show intent.
 - **Handover to external toolkits** — use `**toolkit-name**` (bold) and describe the trigger. Only reference toolkits that are NOT dependencies (dependencies like `init` are always loaded — their skills are local, not handovers). The validator accepts `(`skill-name`)` refs to skills of dependencies.
-- **Handover to a platform toolkit** — a toolkit that is not a platform toolkit never names one. An installed platform toolkit's own rule takes deploy intents, and `dlthub-router` installs one when none is, so a workflow lists no platform handover; a skill's "Next steps" says "follow the workflow entry of the installed platform toolkit". See "Platform toolkits" in TOOLKITS.md.
-- **Handover to a destination toolkit** — a generic toolkit never names one either. Where a destination is chosen, configured, troubleshot or modeled, the skill asks for "the destination toolkit" of the destination and sends a missing one to `dlthub-router`; the destination toolkit's rule says which steps it joins, by title. See "Destination toolkits" in TOOLKITS.md.
+- **Handover to a platform toolkit** — a toolkit that is not a platform toolkit never names one. A deployment request starts at `prepare-deployment` (local-workspace, installed with `init`) and never at `dlthub-router`, so a workflow lists no platform handover; a skill's "Next steps" says "to deploy, use `prepare-deployment`". See "Platform toolkits" in TOOLKITS.md.
+- **Handover to a destination toolkit** — a generic toolkit never names one either. Where a destination is chosen, configured, troubleshot or modeled, the skill asks for "the destination toolkit" of the destination and sends a missing one to `dlthub-router`. A destination toolkit has no rule: the descriptions of its skills take the intents of its destination. See "Destination toolkits" in TOOLKITS.md.
 
 ### Artifact locations and code paths
 Skills write artifacts only to the artifact locations (`.dlthub/schemas/`, `.dlthub/ontology/<name>/`, `.dlthub/explorations/<name>/`, `.dlthub/<platform>/`) and name the path. Code layout is the user's: a concrete path for sources, pipelines or transformations is an example. Throwaway scripts go to the system temp dir. See "Artifact locations" in TOOLKITS.md.
@@ -124,7 +124,7 @@ Checks:
 - agent files (access, inputs, agent output, refs, no `defaults.model`)
 - `workflow.md` references
 - root documents (a toolkit file names one only through its URL)
-- index coverage (each skill and agent definition is in its `workflow.md`; the `dlthub-router` index lists every listed workflow toolkit that is not a platform or destination toolkit, plus the platform and destination toolkit rows)
+- index coverage (each skill and agent definition is in its `workflow.md`, which a destination toolkit does not have; the `dlthub-router` index lists every listed workflow toolkit that is not a platform or destination toolkit, plus the platform and destination toolkit rows)
 - artifact locations (only the standard `.dlthub/` folders, a platform folder only in its own toolkit, no retired paths)
 - platform toolkits (the `Platform toolkit` label in both descriptions, `Requires <platform> Platform` for a toolkit that works only with one platform; no other toolkit depends on one, names one or its skills, names the dltHub platform, runs platform commands or installs `dlt[hub]`)
 - destination toolkits (the `Destination toolkit (<destination>):` label in both descriptions, the destination named in the router description; only a platform toolkit depends on one, and only a toolkit that depends on it names it or its skills)
