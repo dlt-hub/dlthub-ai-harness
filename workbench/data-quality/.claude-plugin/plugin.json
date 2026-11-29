@@ -1,6 +1,6 @@
 {
   "name": "data-quality",
-  "description": "Add column-level checks and load metrics to dlt pipelines, run them on every load and review failures with diagnosis.",
+  "description": "Develop data quality checks and metrics on the data of a dlt pipeline, run them after every load, and debug a failed check down to its rows and the load that brought them.",
   "version": "0.2.0",
   "author": {
     "name": "ScaleVector GmbH"

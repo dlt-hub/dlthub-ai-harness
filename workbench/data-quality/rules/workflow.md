@@ -1,15 +1,14 @@
 # Data quality workflow
 
 ## Workflow Entry
-**ALWAYS** start with **Setup data quality** (`setup-data-quality`) SKILL — connect to a dlt pipeline and prepare the data quality environment
+**ALWAYS** start with (`setup-data-quality`). A check that failed in a run, or a question about stored results, goes straight to (`review-data-quality`).
 
 ## Core workflow
+Develop checks against the real data, then make them permanent:
 
-1. **Setup data quality** (`setup-data-quality`) — connect to pipeline, inspect schema, prepare data quality environment
-2. **Define data quality checks** (`define-data-quality-checks`) — define checks per table/column
-3. **Run data quality** (`run-data-quality`) — execute checks against the pipeline data
-4. **Review data quality** (`review-data-quality`) — review results, surface failures, suggest fixes
+1. (`setup-data-quality`)
+2. (`define-data-quality-checks`)
+3. (`run-data-quality`)
 
 ## Extend and harden
-
-5. **Add or refine checks** — return to (`define-data-quality-checks`) after seeing initial results; adjust thresholds, add new checks, or remove over-strict ones
+(`review-data-quality`). When the check is wrong and not the data, go back to (`define-data-quality-checks`) with the failing check and its rows.

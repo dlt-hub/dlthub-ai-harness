@@ -1,188 +1,193 @@
 ---
 name: run-data-quality
 argument-hint: "[pipeline-name]"
-description: "Use when the user wants to run data quality checks that are already defined on a loaded pipeline: 'run my checks', 'check the data now'. Runs them against the destination without loading the source again. Not for defining checks (define-data-quality-checks) or reading results (review-data-quality)."
----
-# Run data quality checks
-
-Execute checks against the already-loaded destination data using `dq.run_checks()`. No source re-extraction happens — this reads only from the destination.
-
-Reference: [dlthub data quality docs](https://dlthub.com/docs/hub/data-quality.md)
-
-## Session context — carry-over from define-data-quality-checks
-
-Expected from prior steps:
-- Confirmed pipeline name
-- The full checks dict (table → list of checks) confirmed by the user
-
-## Steps
-
-### 1. Detect profile
-
-Before writing any script, determine which execution profile applies:
-
-| Profile | Signal | Action |
-|---|---|---|
-| **A — pipeline author** | Checks were applied via `@dq.with_checks` / `dq.with_checks(resource, ...)` decorators in the pipeline file | Run the existing pipeline script — checks fire automatically during load |
-| **B — postmortem analyst** | No decorator changes; user wants to check existing destination data without re-running the pipeline | Write and run a data quality script (`<script_path>`, for example `dq_run.py`) that takes the pipeline and calls `dq.run_checks` |
-
-If the profile is ambiguous, ask: "Were the checks added to the pipeline code (decorators), or do you want to run them against data already in the destination without re-extracting?"
-
+description: "Use when the user wants to run data quality checks on a loaded pipeline or after every load ('run my checks', 'check the data now', 'fail the pipeline when a check fails'), for checks declared in the pipeline code, raising or alerting on failed checks, and values compared with earlier loads. Not for developing checks (define-data-quality-checks) or a check that failed (review-data-quality)."
 ---
 
-**Profile A — run the pipeline**
+# Run data quality
 
-1. `@dq.with_checks` and `@dq.with_metrics` only store hints in the schema metadata — they do not execute on their own. Results are written to `_dlt_checks` by `dq.data_quality_checks(pipeline.dataset())`, which `define-data-quality-checks` already added to the pipeline file. Instruct the user to run their pipeline script. Show the exact command (infer from session context or ask):
+Make the agreed checks permanent, run them after each load, and use what a run gives the script: the checks info of
+the run and the results stored in the dataset.
 
-   ```
-   uv run python <pipeline_script>.py
-   ```
+**Reference**: [run checks on your data](https://dlthub.com/docs/hub/data-quality.md#run-checks-on-your-data) |
+[use the checks info](https://dlthub.com/docs/hub/data-quality.md#use-the-checks-info) |
+[read stored results](https://dlthub.com/docs/hub/data-quality.md#read-stored-results)
 
-   This runs the data load AND the `dq.data_quality_checks(...)` call in sequence. Both must complete for results to appear.
+Expected in the session: the pipeline, and the checks and added metrics that the user agreed to in
+(`define-data-quality-checks`). To run what the pipeline declares already ("run my checks"), start at step 3.
 
-2. Wait for the user to confirm the run completed before proceeding to step 2.
+## 1. Decide when the checks run
 
----
-
-**Profile B — write and run the data quality script**
-
-1. **Confirm the script path.** Before writing anything, ask:
-
-   ```
-   Where should I write the data quality run script? (for example dq_run.py, next to your pipeline)
-   ```
-
-   Use the user's answer as `<script_path>` for all subsequent steps. If the workspace already keeps scripts in a folder, propose that folder. Do not pick a path without the user's answer.
-
-2. **Write `<script_path>`.** Take the pipeline without running it, and call `dq.run_checks` (reads only from the destination). Import the pipeline when a module creates it at the module level. Otherwise create the same pipeline: the same name, destination and dataset name (`uv run dlthub local pipeline info <pipeline-name>` shows them). Either way the script also runs as a job on a deployment, where the pipeline state comes from the destination.
-
-   ```python
-   import dlt
-   from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-   # or: from <module> import pipeline
-   pipeline = dlt.pipeline("<pipeline-name>", destination="<destination>", dataset_name="<dataset_name>")
-   load_info = dq.run_checks(pipeline, checks={
-       "<table>": [
-           dq.checks.is_unique("<col>"),
-           dq.checks.is_not_null("<col>"),
-           # ... all confirmed checks
-       ],
-   })
-   print(load_info)
-   load_info.raise_on_failed_jobs()
-   ```
-
-   **Never glob for pipeline files or run the user's original pipeline script.** That re-extracts from the source. `run_checks` is self-contained against the destination. Importing a module that only creates the pipeline runs nothing.
-
-   **Tables not found:** the name, destination or dataset name differs from the pipeline that loaded the data, or the pipeline never loaded with the active profile. Compare with `uv run dlthub local pipeline info <pipeline-name>` and `uv run dlthub profile info`, and tell the user which one differs.
-
-   **Note on `case()` and NULLs:** `dq.checks.case("col >= 0")` treats NULL as a failing row. If the column is nullable and NULLs are expected, either exclude them in the expression (`case("col IS NULL OR col >= 0")`) or use `is_not_null` as a separate check.
-
-   Show the written file to the user and ask for explicit confirmation before running:
-
-   ```
-   I've written <script_path> with your checks. Ready to run it?
-   ```
-
-   Do not proceed until the user confirms.
-
-3. **Run the script.** Once the user confirms, ask how they run Python scripts if it is not already clear from session context:
-
-   ```
-   python <script_path>
-   # or, if using uv:
-   uv run python <script_path>
-   ```
-
-   Capture stdout and stderr in full.
-
-4. **Handle script failure.** If `run_checks` raises an exception or `raise_on_failed_jobs()` fails:
-
-   | Error pattern | Likely cause | Action |
-   |---|---|---|
-   | `DestinationTerminalException` containing "database is locked" (DuckDB) | Another process holds the DuckDB file — dlthub dashboard open, a pipeline EL/T run in progress, or a second terminal session | Close the dashboard and any other pipeline processes, then re-run |
-   | `DestinationTerminalException` (other) | Destination config / credential issue | Ask user to check secrets and destination setup; a destination with a destination toolkit → the known failures of its connection skill |
-   | `LineageFailedException` | SQL generation bug in a check (e.g. `is_primary_key`) | Remove the failing check, use `is_unique` instead, rewrite `<script_path>` |
-   | Any other exception | Infrastructure or code error | Surface the full traceback and stop |
-
-   Do not proceed to step 2 (Surface check failures) if the script failed.
-
----
-
-### 2. Surface check failures
-
-Read check results using the library:
+**Recommend: right after `pipeline.run`, in the pipeline script.** Every load gets a result, the result describes the
+data that the load just wrote, and the script can stop on a failed check before the steps that come after it, such
+as transformations.
 
 ```python
-import dlt
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-pipeline = dlt.pipeline("<pipeline-name>", destination="<destination>", dataset_name="<dataset_name>")
-results = dq.read_check(pipeline.dataset())
-rows = results.fetchall()
-cols = results.columns
+pipeline.run(source)
+info = dq.run(pipeline)
 ```
 
-Consume results with `.fetchall()` and `.columns` — do not iterate the `Relation` directly. Fields: `table_name`, `check_qualified_name`, `row_count`, `success_count`, `success_rate` (0.0–1.0; 1.0 = all rows passed). A check passes if `success_count = row_count`.
+Propose a script of its own only in these cases:
 
-**If no failures:**
+- The pipeline code must not change.
+- The checks need another schedule than the load. A `freshness` check that runs only after a load cannot report a
+  pipeline that stopped running.
 
-```
-All checks passed.
-  Checks run: <n> — all passed
+That script loads nothing. It takes the dataset from the pipeline that loads it:
 
-Moving to review-data-quality for a full metrics review →
-```
+- Import the pipeline when a module creates it at the module level.
+- Otherwise create the same pipeline: the same name, destination and dataset name
+  (`uv run dlthub local pipeline info <name>` shows them). No local state is needed, so the script also runs as a job
+  and on another machine:
 
-**If failures are found**, present them before proceeding:
+  ```python
+  pipeline = dlt.pipeline("<name>", destination="<destination>", dataset_name="<dataset_name>")
+  info = dq.run(pipeline)
+  ```
 
-```
-<n> check failure(s) detected:
+- `dlt.attach()` comes last: it needs the local state of the pipeline. Use it only for a pipeline that ran earlier in
+  the same job run.
 
-  Table: orders
-    ✗ customer_id__is_not_null   — 42/500 rows failed  (success_rate: 0.92)
-    ✗ amount__case__GT           — 3/500 rows failed   (success_rate: 0.99)
+Ask the user where the script goes, for example `dq_run.py` next to the pipeline. Never run the user's pipeline script
+only to check data that is loaded already: it loads the source again.
 
-  Table: customers
-    ✓ id__is_unique              — passed
-    ✗ email__is_unique           — 7 duplicates found  (success_rate: 0.99)
-```
+## 2. Write the checks
 
-Then ask:
+Read the pipeline file and decide where each check lives. Do not leave it as an open question:
 
-```
-How would you like to handle this?
+| Situation | Where it goes |
+|---|---|
+| The user owns the resource code | `@dq.with_checks` and `@dq.with_metrics` above `@dlt.resource`: [declare checks](https://dlthub.com/docs/hub/data-quality.md#1-declare-checks-on-your-resources), [declare metrics](https://dlthub.com/docs/hub/data-quality.md#declare-metrics-on-your-resources) |
+| The resource comes from a built-in source (`sql_database`, `rest_api`, `filesystem`) | `dq.with_checks(resource, ...)` after the source is created: [existing resource](https://dlthub.com/docs/hub/data-quality.md#add-checks-to-an-existing-resource) |
+| The pipeline code must not change | `checks=` and `metrics=` in the `dq.run` call, see step 4 |
+| A schema hint states the rule | No check. Pass `include_schema_derived_hints=True` to `dq.run` |
 
-  [1] Adjust the check — e.g., the check is too strict for this data
-  [2] Investigate the source data — the data has a real quality problem
+Declared checks and metrics go into the existing pipeline file, next to the resource they describe. Dataset metrics
+go on the source.
 
-Or say "continue" to proceed to the full review regardless.
-```
+**STOP**: show the diff and get a yes before any file changes.
 
-**If option 1:** hand back to `define-data-quality-checks` with the specific failing checks pre-targeted. Do not re-run the full define flow.
+## 3. Run and read the report
 
-**If option 2 or "continue":** proceed to `review-data-quality` with the failure context already in session.
+Run the script with `uv run python <script>`. The first run on a dataset creates the results tables `_dlt_checks` and
+`_dlt_dq_metrics`: when the baseline of (`setup-data-quality`) did not run, say so and get a yes first.
 
-## Output and handover
+`dq.run` stores the results and returns the checks info. It does not raise when a check fails:
 
-Pass to `review-data-quality`:
-- Confirmed pipeline name
-- Run outcome (success / failures detected)
-- Failing checks and tables (if any)
-- Profile (A or B) — so `review-data-quality` can tailor its deployment recommendation
-
-**Profile B only — after review is complete**, surface the deployment question:
-
-```
-<script_path> ran your checks once against the current data. What would you like to do with it?
-
-  [1] Deploy it — run these checks on a schedule
-  [2] Keep it local — re-run manually whenever needed (python <script_path>)
-  [3] Discard it — the results are in the destination, the script is no longer needed
-
+```python
+info = dq.run(pipeline)
+print(info.asstr(verbosity=1))
 ```
 
-If the user chooses [1], follow the workflow entry of the installed platform toolkit (when none is installed, `dlthub-router` installs one), passing:
-- The script path (`<script_path>`) as the deployment target
-- The confirmed pipeline name and destination
+Paste the report as it is, not a summary of it. With a failed check, continue in (`review-data-quality`): the checks
+info is in the session.
+
+| What happens | Cause | Do |
+|---|---|---|
+| `DataQualityChecksFailed` | A check failed in a run with `raise_on_failed_checks=True`. The results are stored | The checks info is `ex.info`: read the report, then (`review-data-quality`) |
+| A warning that there is nothing to compute | The schema has no checks or metrics yet: declared ones reach the schema when the pipeline runs | Run the pipeline once, or pass the checks to `dq.run` |
+| The same warning, and the pipeline declares checks | The dataset comes from `dlt.dataset()` without `schema=`: it opens the newest schema, `_dlt_data_quality` after the first run | Take the dataset from the pipeline, see step 1 |
+| `DestinationConnectionError` with "Could not set lock on file" (DuckDB) | Another process holds the file: the dashboard, another run | Close it and run again |
+| Another `DestinationConnectionError` | Destination settings or credentials | Check the secrets. A destination with a destination toolkit: the known failures of its connection skill |
+| `UnsupportedMeasureException`: a metric "can't be computed" on the destination | For example `median` or `quantile` | Replace the metric: [what differs between destinations](https://dlthub.com/docs/hub/data-quality/advanced.md#what-differs-between-destinations) |
+| A table or column is not found | The name, destination or dataset differs from the pipeline that loaded the data, or the profile does | Compare with `uv run dlthub local pipeline info <name>` and `uv run dlthub profile info` |
+
+## 4. Use the checks info in the script
+
+`dq.run` returns the checks info of this run. Ask the user what the script does with it, then write only that. Never
+leave it unused: a script that ignores the checks info hides every failed check.
+
+**Print the report.** `print(info)` gives one line for each check, failed checks first. `info.asstr(verbosity=1)` adds
+the description of each check and the metric values. `info.checks_report()` and `info.metrics_report()` give one part.
+
+**Raise, or carry on.** A failed check does not stop the script. Ask the user what it does in production:
+
+- Stop the script, so that the steps after `dq.run` do not run on bad data: pass `raise_on_failed_checks=True`.
+  `dq.run` then raises `DataQualityChecksFailed` after the results are stored, with the checks info in `ex.info`.
+- Act in code first:
+
+```python
+info = dq.run(pipeline)
+if info.has_failed_checks:
+    names = [f'{check["table_name"]}.{check["check_qualified_name"]}' for check in info.failed_checks]
+    send_alert(names)  # the user's own function
+    info.raise_on_failed_checks()  # leave out to carry on
+```
+
+Details: [decide what a failed check does](https://dlthub.com/docs/hub/data-quality.md#decide-what-a-failed-check-does).
+
+**Choose what a run includes.**
+
+| Pass to `dq.run` | The run |
+|---|---|
+| `include_schema_derived_hints=True` | adds the checks derived from schema hints |
+| `include_metrics=False` | computes the checks and only the metrics they are evaluated on |
+| `include_checks=False` | computes the declared metrics only |
+| `include_registered=False` | computes only what the call passes |
+
+**Add checks and metrics for one run.** They run together with the declared ones, and one with the same name
+replaces the declared one. See
+[add checks at run time](https://dlthub.com/docs/hub/data-quality.md#add-checks-at-run-time) and
+[add metrics at run time](https://dlthub.com/docs/hub/data-quality.md#add-metrics-at-run-time):
+
+```python
+info = dq.run(
+    pipeline,
+    checks={"customers": [dq.checks.is_not_null("email")]},
+    metrics={"orders": [dq.metrics.column.null_rate("customer_id")]},
+    dataset_metrics=[dq.metrics.dataset.total_row_count()],
+)
+```
+
+**Get the results as data.** `info.checks` and `info.metrics` are `dlt.Relation` objects over the rows that this run
+wrote to the results tables:
+
+```python
+failed = info.checks.df().query("outcome == 'fail'")
+print(failed[["table_name", "check_qualified_name", "check_value", "threshold"]])
+```
+
+In `info.metrics`, integers are in `metric_value` and other types in `metric_value__v_<type>`. For the values, use
+`info.metrics_report()` or `dq.read_metric`.
+
+**Get the rows that failed.** `CheckSuite` needs the check objects, so keep them in a variable that `with_checks`
+also takes:
+
+```python
+orders_checks = [dq.checks.is_in("payment_method", ["card", "cash", "voucher"])]
+suite = dq.CheckSuite(pipeline.dataset(), checks={"orders": orders_checks})
+rows = suite.get_failures("orders", "payment_method__is_in").df()
+```
+
+The loop over all failed checks is in step 4 of (`define-data-quality-checks`). See
+[find the rows that failed](https://dlthub.com/docs/hub/data-quality.md#find-the-rows-that-failed).
+
+## 5. Use the stored results
+
+Every run appends its results to `_dlt_checks` and `_dlt_dq_metrics` in the dataset. Nothing is overwritten, so the
+dataset holds the history of every check and metric.
+
+- Read it with `dq.read_check`, `dq.read_metric` and `dq.read_metrics`. They return a `dlt.Relation` with the newest
+  results first: use `.df()`, `.arrow()` or `.fetchall()`.
+- Each row has two load ids: `_dlt_load_id` is the data quality run, `checked_load_id` is the load of the data that
+  the run saw.
+- The queries, one for each question, are in `reading-results.md` of (`review-data-quality`).
+
+A value that depends on earlier loads is computed in the script from this history and is not stored. For example the
+z-score of the rows that the last load added, see
+[stateful metrics](https://dlthub.com/docs/hub/data-quality/advanced.md#derive-stateful-metrics-from-the-history):
+
+```python
+history = dq.read_metric(pipeline.dataset(), table="orders", metric="row_count").df()
+per_load = history.drop_duplicates("checked_load_id").iloc[::-1]  # one value for each load, oldest first
+added = per_load["metric_value"].diff().dropna()
+z_score = (added.iloc[-1] - added.iloc[:-1].mean()) / added.iloc[:-1].std()
+```
+
+Above 3 or below -3, send an alert or raise as for a failed check.
+
+## Next
+
+- A check failed: (`review-data-quality`).
+- To run on a schedule, the script is a job: start with `prepare-deployment`. Pass the script path and the pipeline
+  name.

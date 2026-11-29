@@ -1,175 +1,105 @@
 ---
 name: setup-data-quality
 argument-hint: "[pipeline-name]"
-description: "Use when the user wants to set up, enable or add data quality to a dlt pipeline, or monitor tables for issues on every load: 'add data quality to my pipeline', 'I want to check data quality'. Connects to the pipeline and prepares its data quality checks. Not for running existing checks (run-data-quality) or reviewing results (review-data-quality)."
+description: "Use when the user wants to set up, enable or add data quality to a dlt pipeline, or to monitor its tables on every load ('add data quality to my pipeline', 'I want to check data quality'), for a first look at the loaded tables and a baseline report of the checks that its schema hints imply. Not for a check that failed or for stored results (review-data-quality)."
 ---
 
 # Setup data quality
 
-Orient the user, inspect what data exists, and prepare the pipeline for data quality.
+Get close to the data before any check is written: what was loaded, what its schema already promises, and whether the
+data keeps those promises.
 
-Reference: [dlthub data quality docs](https://dlthub.com/docs/hub/data-quality.md)
+Data quality here is continuous: checks and metrics run after every load and build a history in the dataset. Do not
+answer the request with a one-off notebook or query.
+
+**Reference**: [how checks and metrics work](https://dlthub.com/docs/hub/data-quality.md#how-it-works) |
+[derive checks from schema hints](https://dlthub.com/docs/hub/data-quality.md#derive-checks-from-schema-hints)
 
 Parse `$ARGUMENTS`:
-- `pipeline-name` (optional): the dlt pipeline name. If omitted, list pipelines and ask the user to choose.
+- `pipeline-name` (optional): the dlt pipeline. If omitted, list the pipelines and ask.
 
-## Session context — skip redundant work
+**Handed over from another toolkit or skill?** The pipeline, its dataset and tables are in the session already: skip
+step 1 and do not ask for them again.
 
-Before any discovery step, check what is already known:
+## 1. Confirm the pipeline
 
-1. **Pipeline already known** — if `pipeline-name` was passed via `$ARGUMENTS`, or another toolkit or skill handed over (the pipeline, its dataset and tables are in the session already), skip `list_pipelines` discovery.
-
-## Steps
-
-### 1. Confirm pipeline
-
-Use the `list_pipelines` MCP tool to list all local dlt pipelines.
-
-**If `list_pipelines` returns an empty list**, do not stop silently. Fall back to the CLI:
-
-```
-uv run dlthub local pipeline list
-```
-
-If the CLI also returns nothing, tell the user:
-
-```
-No pipelines found in this workspace. This usually means the pipeline was run
-from a different directory. Please provide the pipeline name directly, or
-navigate to the directory where the pipeline was run and restart.
-```
-
-Then ask the user to provide the pipeline name manually and continue once they do.
-
-**If pipelines are found:**
-
-- If `pipeline-name` was passed, verify it appears in the list. If it does not, stop and tell the user:
+- List the pipelines with the `list_pipelines` MCP tool. If it returns nothing, run `uv run dlthub local pipeline list`.
+- No pipeline at all: the pipeline must run once in this workspace before its data can be checked. Say so, ask for
+  the name, and wait.
+- Confirm the exact name before any other call. A wrong name makes every later lookup come back empty.
+- `dq.run` needs `dlthub` 0.33 or later:
 
   ```
-  Pipeline "<name>" not found. Available pipelines: <list>.
-  Run the pipeline at least once before setting up data quality.
+  uv run python -c "import dlthub; print(dlthub.__version__)"
   ```
 
-- If `pipeline-name` was not provided, present the list and ask the user to pick one. Wait for confirmation before continuing.
+  On an older version, propose `uv add "dlthub>=0.33"` and wait for a yes.
 
-**IMPORTANT: Confirm the exact pipeline name before any further MCP calls.** A wrong name causes all subsequent schema lookups to fail silently or return empty results.
+## 2. Look at the data
 
-### 2. Discover tables
+Build one overview from the MCP tools. Leave out the `_dlt_*` tables.
 
-Use the `list_tables` MCP tool for the confirmed pipeline. Collect the table names and column counts. Skip `_dlt_*` system tables.
+- `list_tables` and `get_row_counts`: the tables and how many rows each has. A table with 0 rows is a finding.
+- `get_table_schema` for each table: the hints that dlt derives checks from (`primary_key`, `unique`,
+  `nullable: false`, `references`), and the checks and metrics that are already declared (`x-dq-checks`,
+  `x-dq-metrics`).
+- `preview_table` for the tables the user cares about: a few real rows.
 
-Present a compact list to the user:
-
-```
-Pipeline "my_pipeline" — 4 tables:
-  orders        (12 columns)
-  customers     (8 columns)
-  order_items   (5 columns)
-  products      (9 columns)
-```
-
-If there are no non-system tables, stop:
+Show it to the user, for example:
 
 ```
-No data tables found in pipeline "<name>". Run the pipeline at least once to load data.
+Pipeline "shop", dataset "shop_dataset"
+  customers   1,204 rows   primary_key: id
+  orders     18,377 rows   primary_key: id, references customers(id) on customer_id
+  payments    9,150 rows   no hints
 ```
 
-### 3. Inspect schema and auto-detect check candidates
+## 3. Run the baseline
 
-Run a small inline script to generate check candidates directly from the pipeline schema. Create the same pipeline as
-the one that loaded the data (the same name, destination and dataset name; `uv run dlthub local pipeline info <name>`
-shows them) and take the schema from its dataset:
+The baseline runs the checks that the schema hints imply, with nothing declared yet. It tells the user in one report
+whether the data keeps the promises of its own schema.
+
+**STOP**: this is the first data quality run on the dataset. It creates the results tables `_dlt_checks` and
+`_dlt_dq_metrics` there. Say so and get a yes.
+
+Run it as a throwaway script in the system temp dir:
 
 ```python
 import dlt
-from dlthub.data_quality.checks._definitions import create_check_hints_from_schema, _check_hints_to_def
+from dlt.hub import data_quality as dq
 
+# the pipeline that loaded the data: `uv run dlthub local pipeline info <name>` shows these settings
 pipeline = dlt.pipeline("<name>", destination="<destination>", dataset_name="<dataset_name>")
-hints = create_check_hints_from_schema(pipeline.dataset().schema)
-
-# Bug workaround: is_primary_key() hardcodes `value` instead of the actual column name
-# in its SQL template (dlt-hub/dlthub#397) and raises LineageFailedException at runtime.
-# Substitute with is_unique() on the same column until the bug is fixed.
-for table_hints in hints["tables"].values():
-    for h in table_hints:
-        if h["name"] == "is_primary_key":
-            h["name"] = "is_unique"
-            h["args"] = {"column": h["args"]["columns"][0]}
+info = dq.run(pipeline, include_schema_derived_hints=True)
+print(info.asstr(verbosity=1))
 ```
 
-`create_check_hints_from_schema` maps schema column metadata to check candidates:
+Paste the report as it is, not a summary of it. Each line is one check with the number of rows that failed, and
+`verbosity=1` adds the metric values behind the checks. See
+[use the checks info](https://dlthub.com/docs/hub/data-quality.md#use-the-checks-info).
 
-| Schema hint | Auto-detected check |
-|---|---|
-| `primary_key: true` | `is_unique("col")` *(substituted — see bug note above)* |
-| `nullable: false` | `is_not_null("col")` |
-| `unique: true` | `is_unique("col")` |
-| `row_key: true` | `is_unique("col")` |
+- A check fails: the data breaks a promise of its own schema. Offer (`review-data-quality`) to see the rows behind
+  it, now or after the checks are defined.
+- `dq.run` warns that there is nothing to compute: the schema has no hints. Nothing was stored. Continue.
 
-Collect candidates per table. Ignore tables where `hints["tables"]` returns an empty list.
+## 4. Ask what the schema does not say
 
-**Important — source of truth:** The schema state, pipeline code, and destination can get out of sync. If the schema already shows `x-dq-checks` metadata (from a previous session or external edit) but the code has no decorators, or vice versa, make this explicit to the user: for Profile A the code is the source of truth (re-running the pipeline overwrites schema hints with whatever the decorators say); for Profile B the `dq.run_checks` call is the source of truth; the `_dlt_checks` destination table reflects only what was last executed.
+Hints cover keys, nulls and references. Ask for the rest in plain language, for the tables that matter to the user:
 
-### 4. Present summary to the user
+- which columns identify a record, when no key is declared
+- which columns must always have a value
+- which values or ranges are allowed ("status is one of ...", "amount is above 0")
+- how fresh the table must be
+- which other table its keys must exist in
 
-Present a summary table. Do not ask for decisions yet — that happens in `define-data-quality-checks`. This step is read-only.
+With more than 5 tables, group them by name prefix and ask which groups matter most. Take the answers as notes. Do
+not turn them into checks yet.
 
-```
-Schema summary for pipeline "my_pipeline":
+Checks run after the load and only report bad records. When the user wants to keep them out of the destination, that
+is a schema contract or a Pydantic model and not a check:
+[data quality lifecycle](https://dlthub.com/docs/hub/data-quality/lifecycle.md).
 
-Table: orders
-  id           bigint    → is_unique("id")
-  customer_id  bigint    → is_not_null("customer_id")
-  status       text      (no hint)
-  amount       float     (no hint)
+## Next
 
-Table: customers
-  id           bigint    → is_unique("id")
-  email        text      → is_not_null("email")
-  ...
-
-(2 more tables — no auto-detected candidates)
-```
-
-**For tables with no auto-detected candidates**, do not skip them — but do not ask about each one individually if there are many.
-
-**If there are 5 or fewer hint-less tables:** ask directly about each:
-
-```
-Table "wallets" has no schema hints. A few quick questions:
-  - Which column(s) identify a unique record? (e.g., id, transaction_id)
-  - Are there any columns that must always have a value?
-  - Any value constraints? (e.g., "amount must be >= 0", "status must be one of X/Y/Z")
-
-Say "none" or "skip" to move on without adding checks for this table.
-```
-
-**If there are more than 5 hint-less tables:** group them by common name prefix (e.g., `payment_*`, `employee_*`, `order_*`) and ask the user to prioritize first:
-
-```
-38 tables have no schema hints. Here are the groups I see:
-
-  payment_*     (8 tables)
-  employee_*    (6 tables)
-  operator_*    (4 tables)
-  invoice_*     (3 tables)
-  ... (17 more)
-
-Which group or domain matters most for data quality? I'll ask detailed questions
-about those first. Say "all" to go through everything, or name the groups to focus on.
-```
-
-Only ask the three detailed questions (unique columns, required columns, value constraints) for the groups the user selects. Record all answers as free-form notes to pass to `define-data-quality-checks`. Do not map to specific checks yet.
-
-## Output and handover
-
-Pass the following context to `define-data-quality-checks`:
-- Confirmed pipeline name
-- Table list (names + column counts)
-- Auto-detected check candidates per table (from schema hints)
-- Business intent per table (free-form notes from Q&A on hint-less tables; omit tables where user said "skip")
-
-```
-Schema inspected. Ready to define checks.
-Moving to define-data-quality-checks →
-```
+Continue with (`define-data-quality-checks`). It gets the pipeline, the tables with their row counts, the baseline
+report and the notes.
