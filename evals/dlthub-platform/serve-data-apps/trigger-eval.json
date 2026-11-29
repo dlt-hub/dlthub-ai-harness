@@ -1,0 +1,108 @@
+[
+  {
+    "query": "serve my sales notebook on the dltHub platform so my manager can open it",
+    "should_trigger": true
+  },
+  {
+    "query": "give me a public link to the github report notebook that I can send to a client",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub job publish report_notebook.py fails with job 'jobs.report_notebook.py' not found",
+    "should_trigger": true
+  },
+  {
+    "query": "my notebook on the platform stops after about 15 minutes, can it stay up longer?",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy my streamlit dashboard as an app on dlthub",
+    "should_trigger": true
+  },
+  {
+    "query": "I wrote a small FastMCP server over our dataset, run it as an MCP server in the remote workspace",
+    "should_trigger": true
+  },
+  {
+    "query": "the notebook works locally but on the platform it fails in dlt.attach, no pipeline found",
+    "should_trigger": true
+  },
+  {
+    "query": "open the workspace dashboard of prod on the platform",
+    "should_trigger": true
+  },
+  {
+    "query": "take down the public link of the report notebook, it was shared too widely",
+    "should_trigger": true
+  },
+  {
+    "query": "show me the rows of the issues table that I just loaded",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "view-data"
+      }
+    }
+  },
+  {
+    "query": "the notebooks should read production with a role that cannot write",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "configure-job-profiles"
+      }
+    }
+  },
+  {
+    "query": "I changed load_commits, redeploy it and run it once",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "deploy-workspace"
+      }
+    }
+  },
+  {
+    "query": "run my notebook on this machine with the dev profile to see if it renders",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "the nightly load job failed on the platform with a KeyError",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "is the data in production fresh this morning?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "daily-workspace-health"
+      }
+    }
+  },
+  {
+    "query": "the report job should run every morning at 6 after the ingestion finished",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "schedule-batch-jobs"
+      }
+    }
+  }
+]

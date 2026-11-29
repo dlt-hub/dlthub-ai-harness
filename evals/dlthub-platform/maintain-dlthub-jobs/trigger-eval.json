@@ -1,0 +1,118 @@
+[
+  {
+    "query": "pause every schedule in prod until monday, we migrate the warehouse over the weekend",
+    "should_trigger": true
+  },
+  {
+    "query": "resume the load_commits schedule on the platform, what will its first run process?",
+    "should_trigger": true
+  },
+  {
+    "query": "which jobs are deployed in staging and when does each one run next?",
+    "should_trigger": true
+  },
+  {
+    "query": "cancel the backfill job that is running on dlthub right now",
+    "should_trigger": true
+  },
+  {
+    "query": "start everything tagged ingest on the platform without deploying my local changes",
+    "should_trigger": true
+  },
+  {
+    "query": "the github token changed. update it for the deployed jobs without a new deployment",
+    "should_trigger": true
+  },
+  {
+    "query": "set LOG_LEVEL to DEBUG for all jobs of the prod workspace deployment",
+    "should_trigger": true
+  },
+  {
+    "query": "where do I set up a slack alert when a job run fails on the platform?",
+    "should_trigger": true
+  },
+  {
+    "query": "switch on the job inspector for every job tagged ingest in prod and give it a model",
+    "should_trigger": true
+  },
+  {
+    "query": "the nightly job failed on the platform with a KeyError, find out why",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "what happened in production overnight, is the data coming?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "daily-workspace-health"
+      }
+    }
+  },
+  {
+    "query": "I changed load_commits, redeploy it and run it once",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "deploy-workspace"
+      }
+    }
+  },
+  {
+    "query": "the report job must wait until both ingestion jobs finished on the platform",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "schedule-batch-jobs"
+      }
+    }
+  },
+  {
+    "query": "the orders job gets killed with exit code 137, give it more memory",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "size-job-instance"
+      }
+    }
+  },
+  {
+    "query": "run load_commits on my machine with the dev profile",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "add the github token of the dev profile to my local secrets",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-secrets"
+      }
+    }
+  },
+  {
+    "query": "share my dashboard notebook with a public link",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "serve-data-apps"
+      }
+    }
+  }
+]

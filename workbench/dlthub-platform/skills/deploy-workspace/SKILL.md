@@ -1,102 +1,174 @@
 ---
 name: deploy-workspace
-description: "Use when the workspace is ready for a deployment and the user wants it on dltHub: deploy or redeploy after a change ('dlthub deploy'), launch or serve a job or notebook there, switch the schedules on, share a notebook with a public link. Deploys the workspace and runs, schedules and serves its jobs. Not for a workspace that is not checked yet (prepare-deployment)."
+description: "Use when a workspace connected to the dltHub platform deploys its jobs: a first deployment, new jobs, a redeploy, the first remote run, schedules switched on, what a deployment will change, a deploy that fails or warns, for a deployment where a new job runs once by hand before its schedule. Not for a workspace that is not checked (prepare-deployment) or not connected (setup-remote-workspace)."
+argument-hint: "[job-name] [environment]"
 ---
 
-# Deploy to dltHub Platform
+# Deploy and run on the dltHub platform
 
-**Reference**: https://dlthub.com/docs/hub/pipeline-operations/deployments.md | per-job options: https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md
+A deployment uploads the code and the settings files of one environment and makes the jobs of the deployment
+module the jobs of its workspace deployment. From then on the triggers start the jobs.
 
-Before a first deployment, (`prepare-deployment`) found the workspace ready (the jobs, their triggers, a local debug run of each job, production-safe scripts, the `prod` profile) and (`setup-runtime`) set up the login. Otherwise, continue from here.
+Steps 3 to 5 are for **new jobs**: every job of a first deployment, or the jobs added to a workspace deployment.
+A new job runs once by hand, with the user watching, before its schedule is on. The jobs that are already deployed
+keep running on their schedules: never pause them for a deployment. A deployment that only changes deployed jobs
+is step 6.
 
-## Step 1: What dltHub needs on top
+**Reference**: [Deployments](https://dlthub.com/docs/hub/pipeline-operations/deployments.md#deploying-with-dlthub-deploy) ·
+[How a job gets its profile](https://dlthub.com/docs/hub/pipeline-operations/profiles.md#how-a-job-gets-its-profile) ·
+`uv run dlthub deploy --help`
 
-1. **Script runs** — a file deployed with `dlthub run <file>.py` (not a job of `__deployment__.py`) needs an `if __name__ == "__main__":` block, or the run does nothing. The block must not hold interactive or debug-only code.
-2. **Pin the dlt version exactly** in `pyproject.toml` — use `==` not `>=`, so the runtime installs the version you tested. For a pre-release (e.g. `1.23.0a3`), install it with `uv pip install` and pin it with `==` in pyproject (`uv add` may downgrade it to the latest stable).
-3. **Notebooks (`marimo` apps)**:
-   - Verify they take the dataset from the pipeline that loads it: they import the pipeline from its module, or create the same pipeline with the same name, **destination** and **dataset_name**. A runner has no local pipeline state, so a notebook that uses `dlt.attach()` fails there
-   - All visualization dependencies (`altair`, `ibis-framework`, `pandas`, etc.) are in `pyproject.toml`
+Parse `$ARGUMENTS`: `job-name` (optional), the job to run first. `environment` (optional): add
+`--environment <name>` to every command below and pass `environment` to the `dlthub_*` tools. Without it, a command
+works with the environment of the active profile when that profile is a remote one, else with `prod`.
 
-## Step 2: Deploy, launch, debug
+## Blockers
 
-Reference: [advanced-patterns.md](advanced-patterns.md) | [runtime-settings.md](runtime-settings.md). The (`define-and-debug-jobs`) skill (local-workspace toolkit) covers jobs, triggers, auto-refresh and local debug runs.
+- **The workspace is ready and connected.** `uv run dlthub workspace info` must show `Workspace`, `Environment`
+  and the jobs that a deployment finds. When it prints `To connect or create a workspace`, or the jobs are missing,
+  go back: (`setup-remote-workspace`) for the connection, (`prepare-deployment`) for the jobs and the `prod`
+  profile.
+- **Say where you deploy.** Take the environment and the workspace deployment from that output and name both in the
+  plan of step 2: "Deploy to `prod` (`ingest`)". The output of `deploy` names neither.
+- **A change of instance size, timeout or trigger cadence gets a yes of its own**, in a deployment without other
+  changes: (`size-job-instance`) for the size.
 
-### Step 2a. Deploy a workspace
-**SKIP** for simple workspaces without deployment manifest
-If `__deployment__.py` is set up, first run `dlthub deploy --dry-run` to preview changes, then **STOP** — show the plan and get approval from the user before deploying.
-If the diff touches `require.instance.size`, `execute.timeout`, or a trigger cadence, call it out **separately and explicitly** with its budget impact — a general "yes, deploy" does not cover a resource change (the always-loaded `job-resources` rule).
+## 1. What the platform needs on top
 
-```bash
-dlthub deploy  # synchronizes deployment module with runtime
-```
-Summarize the output (which jobs created/updated/archived)
-
-### Step 2b. Run pipelines and notebooks on the cloud
-
-```bash
-dlthub run my_pipeline.py              # sync code + run batch job on cloud
-dlthub run my_pipeline.py -f           # sync + run, stream logs while running
-dlthub run my_pipeline.py --refresh    # sync + refresh run: reloads data only with auto_refresh_pipeline_mode (Step 4)
-dlthub serve my_notebook.py           # sync code + run interactive job on cloud
-dlthub serve my_notebook.py -f        # sync + serve, stream logs
+```sh
+uv run dlthub deploy --show-requirements    # what the platform installs; needs no login
 ```
 
-### Step 2c. Read logs and debug
+- **The platform installs what `uv.lock` pins.** The `main` group must list versions (`dlt==1.33.0`). Without
+  `uv.lock`, it lists the names as `pyproject.toml` has them, and the platform installs the latest release of each:
+  a job then runs with another dlt version than on this machine. Run `uv lock`, and again after every change of the
+  dependencies.
+- **A package that a job imports must be a dependency.** One that only some jobs need goes into a dependency
+  group: [Dependency groups](https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md#dependency-groups).
+- **Every file of the project folder is uploaded**, unless `.gitignore` excludes it. Exclude data, state and
+  scratch folders: a large upload fails with `HTTP 413`.
 
-```bash
-dlthub job logs my_pipeline            # check output (use job name)
-dlthub job logs my_pipeline -f         # stream logs in real-time
+## 2. Check what the deployment changes
+
+```sh
+uv run dlthub deploy --dry-run
 ```
 
-After launching:
-- Check the first run completes successfully with `dlthub job logs`
-- If it fails, use (`debug-deployment`) to diagnose
-- Once successful, run `dlthub show` to open the dltHub web UI and show the user their pipeline is live
+It changes nothing and prints the plan:
 
-## Step 3: Schedule the jobs
+```text
+New jobs:
+  + load_commits (trigger: schedule:0 3 * * *)
+  + build_report
 
-A schedule is a trigger in the decorator of the job, listed in `__deployment__.py`: (`define-and-debug-jobs`) defines both if not yet done. The deployment makes the triggers run:
+Updated jobs:
+  ~ load_issues (trigger: schedule:0 * * * *)
 
-```bash
-dlthub deploy                    # sync manifest to Runtime
-dlthub deploy --dry-run          # preview without applying
-dlthub job list                  # confirm triggers are set
+Archived jobs:
+  - old_report
+
+Unchanged jobs:
+    dashboard
 ```
 
-**Notes:**
-- Triggers declared in code are the **source of truth** -- there is no CLI command for adding/removing schedules.
-- `dlthub deploy` reconciles all jobs -- new ones are added, removed ones are archived, unchanged ones are left alone.
+Only this output has the plan. No `dlthub_*` tool returns it: `dlthub_list_jobs` lists the jobs that are deployed
+already.
 
-The trigger types and more examples are in `triggers.md` of the (`define-and-debug-jobs`) skill.
+Read it with the user:
+- **`New jobs:`** go through steps 3 to 5. On a first deployment that is every job.
+- **`Updated jobs:`** deploy together with the new ones and need nothing more. Without a new job, go to step 6.
+- **`Archived jobs:`** are no longer in the deployment module: their triggers stop, their job runs stay.
+- **Warnings**, for example that `access` has no settings files and the jobs that only read run with `prod`:
+  (`configure-job-profiles`), step 3.
+- **The profile of each job**: `uv run dlthub local info --show-manifest --profile prod` has it under `require`.
+- **Triggers**: a schedule spends budget on every job run. Propose the cadence, do not assume it.
 
-## Step 4: Advanced trigger and scheduling options
+**STOP**: show the environment, the workspace deployment, the changes, and for each new job with a schedule which
+way of step 3 it takes. Get an explicit yes.
 
-Follow-up jobs, scheduler-driven intervals, freshness gates, refresh cascades and non-pipeline jobs (`@run.job`,
-`@run.interactive`) are in `job-patterns.md` of the (`define-and-debug-jobs`) skill. Background agents are in
-[advanced-patterns.md](advanced-patterns.md). [runtime-settings.md](runtime-settings.md) has dependency groups,
-timeouts, instance size and timezone:
+## 3. Deploy, new jobs without a running schedule
 
-- **Refresh runs** -- `--refresh` on `dlthub run` or `dlthub job trigger` starts a refresh run. It drops or truncates production data, so confirm with the user first. What a job reloads (`auto_refresh_pipeline_mode`) and the refresh cascade are in `job-patterns.md` of the (`define-and-debug-jobs`) skill.
-- **Dependency groups** -- `require={"dependency_groups": ["ibis"]}` installs extra packages only for jobs that need them. Declare groups in `[dependency-groups]` in `pyproject.toml`.
-- **Timeouts** -- `execute={"timeout": "6h"}` overrides the default 120-minute limit. Use for backfill or long-running jobs.
-- **Instance size** -- `require={"instance": {"size": "medium"}}` gives the runner more vCPU/RAM (default `small`: 2 vCPU / 4 GiB). Charged by a budget multiplier on **every** run — **never set or change it without asking the user first** (see the always-loaded `job-resources` rule), and tune the pipeline via the **performance** toolkit (`optimize-performance`) before proposing a bump. When the runner is the measured ceiling, [instance-sizing.md](instance-sizing.md) has the checks, the budget-math question and how to apply the change.
+A new job with a `schedule` or `every` trigger must not start by itself before the user saw one job run of it.
+New jobs without such a trigger, and updated jobs, deploy as they are.
 
+**Best: remove the schedule.** Take the `schedule` or `every` trigger off each new job in the code, and write the
+removed triggers into the plan you show: they come back in step 5. Then deploy:
 
-## Step 5: Public links for interactive jobs
-
-Share an interactive job (notebook or dashboard) publicly:
-
-```bash
-dlthub job publish <job_name>    # generate a public URL
-dlthub job unpublish <job_name>  # revoke public access
+```sh
+uv run dlthub deploy
 ```
 
-> **Note:** the argument is a job name (e.g. `my_notebook`), not a file path. Drop any `.py` extension — passing `my_notebook.py` will fail because the CLI looks for a job literally named `my_notebook.py`.
+- The plan lists such a job without a trigger (`+ load_commits`), and it starts only by hand.
+- Leave the other triggers in. A follow-up job still starts after its upstream job, so step 4 runs the chain.
+- A job that declares `interval` cannot lose its schedule (`has interval but no schedule or every trigger`).
+  Pause it by name.
 
-## Important
+**Or pause the new jobs by name**, for a job with an interval, or when the user does not want the code changed:
 
-- Scripts must have `if __name__ == "__main__":` or the job does nothing.
-- Runtime installs from `pyproject.toml` — add all needed packages (e.g. `uv add numpy pandas` if using `.df()`).
-- Jobs are killed after 120 minutes. Overwrite timeout in the decorators for long running (backfill) jobs
-- **Resource and budget parameters (`require.instance.size`, `execute.timeout`, trigger cadence) require explicit human permission every time** — propose with the budget math, wait for a yes, never bundle one into a `dlthub deploy` with other edits. See the always-loaded `job-resources` rule.
-- One workspace per GitHub account — connecting a new repo replaces existing deployments.
+```sh
+uv run dlthub deploy && uv run dlthub job pause <job> <job>    # several job names in one command
+uv run dlthub job list        # `(paused)` after the new jobs only
+```
+
+- Name only the new jobs that have a schedule. A name without one ends the command with an error
+  (`has no scheduled run to pause`), after it paused the others.
+- **Never pause with a selector** (`batch`, `"schedule:*"`, `"every:*"`): it also pauses the jobs that are
+  already deployed, and their scheduled job runs stop until someone resumes them.
+- A tick that falls between the two commands starts the job. For a job that runs every few minutes, remove the
+  schedule.
+
+`deploy` ends with a count, for example `3 added, 0 updated, 0 archived`. A scheduled job never runs at the
+deployment itself: its first job run is at the next tick of its schedule.
+
+## 4. Run each new job once by hand
+
+```sh
+uv run dlthub run <job> -f      # deploys the code first, starts one job run, follows its logs
+```
+
+- The banner shows `profile`, `workspace` and `environment`: check all three. The last line has the status:
+  `Run # 1 of job jobs.<module>.<job> finished with status: completed`. The command exits with `1` when the job run
+  failed: continue with (`debug-workspace-deployment`).
+- Start with the first job of a chain. Its follow-up jobs start when it succeeds, also when it has no schedule or
+  is paused: tell the user before you start it.
+- The first job run of a job is a refresh run (`run_context["refresh"]` is true), and a job with an interval gets
+  everything from `interval.start` up to the last tick.
+- `skipped the job because one or more upstream freshness checks failed`: the upstream job has no completed job
+  run yet. Run the upstream job first. No job run is recorded for a skipped start.
+- After a good job run, check the data with the toolkit that built the pipeline, for example
+  **rest-api-pipeline** → `validate-data`.
+
+## 5. Switch the schedules of the new jobs on
+
+**STOP**: get a yes. From here the jobs run without anyone watching.
+
+Removed schedules: put each trigger back and deploy. The plan now lists these jobs under `Updated jobs:` with
+their trigger.
+
+```sh
+uv run dlthub deploy --dry-run && uv run dlthub deploy
+```
+
+Paused jobs: resume them by name.
+
+```sh
+uv run dlthub job resume <job> <job>
+```
+
+Then check each job: `uv run dlthub job info <job>` shows `Next run`. The first scheduled job run goes on where the
+job run by hand ended: it is no refresh run, and its interval starts there.
+
+## 6. Redeploy after a change
+
+Triggers and options are code: change the code, read the plan (step 2), then `uv run dlthub deploy`. Pause
+nothing: a deployed job keeps its schedule, and a paused job stays paused. `uv run dlthub run <job> -f` deploys and
+runs one job in one step. A changed secret needs no deployment: (`maintain-dlthub-jobs`), step 6.
+
+## Handovers
+
+- The jobs run on their schedules → day-to-day work is (`maintain-dlthub-jobs`), the morning check is
+  (`daily-workspace-health`).
+- A job run failed → (`debug-workspace-deployment`).
+- Follow-ups, intervals, freshness and refresh → (`schedule-batch-jobs`).
+- A notebook, a dashboard or an MCP server → (`serve-data-apps`).
+- A staging or ci environment → (`add-environment-to-dlthub`).

@@ -1,0 +1,114 @@
+[
+  {
+    "query": "the orders job on dlthub gets killed with exit code 137, give it more memory",
+    "should_trigger": true
+  },
+  {
+    "query": "move the ingestion job to a large instance, it is too slow on the platform",
+    "should_trigger": true
+  },
+  {
+    "query": "my deployed job hits the 2 hour limit every night, raise the timeout to 6 hours",
+    "should_trigger": true
+  },
+  {
+    "query": "how much budget does it cost if I run the stripe job on medium instead of small?",
+    "should_trigger": true
+  },
+  {
+    "query": "the job hangs on the platform, no progress lines for 20 minutes and no error, memory looks full",
+    "should_trigger": true
+  },
+  {
+    "query": "I bumped the job to medium last week and it is not faster. was that worth it?",
+    "should_trigger": true
+  },
+  {
+    "query": "which instance size does my job actually run on in production?",
+    "should_trigger": true
+  },
+  {
+    "query": "Runner failed with exit code: 247 after a long silence, what do I change?",
+    "should_trigger": true
+  },
+  {
+    "query": "the nightly job failed on the platform with a KeyError in my source",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "the issues endpoint takes forever to extract, it has 400 pages. make it faster",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "optimize-rest-api-performance"
+      }
+    }
+  },
+  {
+    "query": "cancel the job that has been running for three hours",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "the job run fails in setup: No solution found when resolving dependencies",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "run the job every 5 minutes instead of every hour",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "schedule-batch-jobs"
+      }
+    }
+  },
+  {
+    "query": "redeploy the workspace after my code change",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "deploy-workspace"
+      }
+    }
+  },
+  {
+    "query": "my local pipeline run is stuck in normalize on my laptop",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-pipeline"
+      }
+    }
+  },
+  {
+    "query": "was last night's load complete, how many rows came in?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "daily-workspace-health"
+      }
+    }
+  }
+]

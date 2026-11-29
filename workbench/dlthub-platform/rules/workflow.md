@@ -1,36 +1,51 @@
-# Deploy to dltHub Platform
+# Deploy to the dltHub platform
 
-This is the platform toolkit of the workspace: when the user wants to deploy, schedule or run jobs in production, start at its workflow entry. Other toolkits write platform commands without a prefix (`deploy`, `job run`, `job logs`): here they are `dlthub` commands, for example `dlthub deploy` and `dlthub job logs`.
+The platform toolkit of this workspace is `dlthub-platform`: the local workspace is connected to a remote workspace on
+the dltHub platform, and each environment has a workspace deployment of its own there.
 
-It owns `.dlthub/platform/` in the workspace. It keeps nothing there yet; deploy records, when there are any, go to `.dlthub/platform/deploy/<environment>/`.
+- A request to deploy, run remotely, schedule or serve jobs goes to the skills below, not to `dlthub-router`.
+  Install nothing for it.
+- The platform commands that other skills write without a prefix (`deploy`, `job run`, `job logs`) are `dlthub`
+  commands: `uv run dlthub deploy`, `uv run dlthub job logs`.
+- `.dlthub/platform/` belongs to this toolkit. Nothing is kept there yet.
+
+## One environment at a time
+- Every remote command and `dlthub_*` tool works with one environment: the one named with `--environment` or the
+  `environment` argument, else the environment of the active profile when that profile is a remote one, else `prod`.
+- **Know it before you act.** `uv run dlthub profile list` shows the active profile and, for each environment, its
+  workspace deployment (`remote workspace <name>`) or `not connected`.
+- **Say it.** Name the environment and its workspace deployment in every plan and every report.
+- **Run no remote command in an environment that is not connected.** The command picks or creates a remote workspace
+  by itself. Connect it first (`setup-remote-workspace`).
 
 ## Workflow Entry
-**ALWAYS** start with **Prepare deployment** (`prepare-deployment`) of the local-workspace toolkit — check that the workspace is ready for a deployment; it sends you to (`define-and-debug-jobs`) for jobs, triggers and local debug runs that are missing
+**ALWAYS** start with (`prepare-deployment`).
 
 ## Core workflow
-1. **Prepare deployment** (`prepare-deployment`) of local-workspace — the readiness check, the production destination and the `prod` profile
-2. **Set up the runtime** (`setup-runtime`) — `dlt[hub]`, the dltHub login and the remote workspace
-3. **Deploy and run in production** (`deploy-workspace`) — deploy, launch; the triggers start running the jobs
+1. (`prepare-deployment`)
+2. (`setup-remote-workspace`)
+3. (`deploy-workspace`)
+4. (`maintain-dlthub-jobs`)
 
 ## Extend and harden
-4. **Debug deployment** (`debug-deployment`) — a deployed job run failed: check job status, view logs, diagnose
-5. **Daily workspace health** (`daily-workspace-health`) — the daily check: failed job runs, late pipelines, fresh data; investigate a dataset after the user's yes
-6. **New pipeline health** (`new-pipeline-health`) — a deep check of a new pipeline: traces, row metrics, the incremental filter, row counts by load id, experiments against the source
-7. **Inspect failures unattended** (`job-inspector`) — background agent that diagnoses every future failure of a deployed job; how to declare it: "Background agents" in `advanced-patterns.md` of (`deploy-workspace`)
-8. **Write a background agent** (`create-background-agent`) — a new `AGENT.md` for work that should run on its own after an event
+(`schedule-batch-jobs`), (`serve-data-apps`), (`add-environment-to-dlthub`), (`debug-workspace-deployment`),
+(`daily-workspace-health`), (`new-pipeline-health`), (`size-job-instance`), (`create-background-agent`)
 
-A pipeline that runs on the platform has stale local state: restore it before you read its state or data ("Access production data" in (`debug-deployment`)).
+- (`job-inspector`) is a background agent that diagnoses the failed job runs of deployed jobs. Switch it on with
+  (`maintain-dlthub-jobs`).
+- A pipeline that runs on the platform has stale local state: restore it before you read its state or data ("Access
+  production data" in (`debug-workspace-deployment`)).
+
+## Ask first
+Instance size, timeout and trigger cadence spend the run-time budget of the organization on every job run. Never
+add or change one without the user's explicit yes: one job at a time, in a deployment of its own.
 
 ## Handover to other toolkits
 
 ### Incoming (to dlthub-platform)
 
-- From **data-exploration** — the notebook file exists: deploy it as an interactive job with `dlthub serve`.
-- From **data-quality** — the deployment target is known: the pipeline script with embedded `@dq.with_checks` (Profile A), or the data quality script that `run-data-quality` wrote (Profile B).
-- From **performance** — the bottleneck is diagnosed and the runner is the ceiling: follow `instance-sizing.md` in (`deploy-workspace`), with the user's explicit yes.
-
-References:
-* **Additional documentation** https://dlthub.com/docs/hub/llms.txt
-* **Workspace deployment reference**: https://dlthub.com/docs/hub/pipeline-operations/deployments.md
-* **Runtime overview**: https://dlthub.com/docs/hub/pipeline-operations/overview.md
-* **Background agents**: https://dlthub.com/docs/hub/agents/agent-definitions.md
+- From **data-exploration** — the notebook file exists: serve it as a data app (`serve-data-apps`).
+- From **data-quality** — the deployment target is known: the pipeline script that calls `dq.run` after its load, or
+  the data quality script that `run-data-quality` wrote. Deploy it with (`deploy-workspace`).
+- From **performance** — the bottleneck is diagnosed and the runner is the ceiling: (`size-job-instance`), with the
+  user's explicit yes.

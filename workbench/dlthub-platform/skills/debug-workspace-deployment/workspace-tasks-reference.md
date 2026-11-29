@@ -1,7 +1,8 @@
 # Tasks: MCP tools and CLI commands
 
 Use the `dlthub_*` MCP tools when they are available, else the CLI. Each table lists what a task has on each side, `—`
-where there is none. The tools describe their own parameters.
+where there is none. The tools describe their own parameters. The tables write the commands short: in a workspace,
+run each one as `uv run dlthub …`.
 
 ## Ids
 
@@ -15,11 +16,11 @@ where there is none. The tools describe their own parameters.
 |---|---|
 | platform reads and actions: `dlthub_*` tools, `dlthub job`, `dlthub deploy`, `dlthub run` | `environment` / `--environment`, else the environment of the active profile, else the default one |
 | restore a pipeline | `profile` / `--profile`: the credentials it reads the destination with, and the local state it writes |
-| local reads: `dlthub local …`, a Python script | `--profile <name>`, or `WORKSPACE__PROFILE=<name>` for a script |
-| the dataset and pipeline tools of `dlt-workspace-mcp` | the active profile: `dlthub local profile use <name>` |
+| local reads: `dlthub local …`, a Python script | `--profile <name>` after the command. A script runs with a profile as `dlthub local run <file>.py --profile <name>` |
+| the dataset and pipeline tools of `dlt-workspace-mcp` | the `profile` argument of the tool |
 
-A remote profile holds production credentials: ask the user before you use one, and make `dev` active again when you
-are done (`setup-profiles`, "Run on another profile").
+A remote profile holds production credentials: ask the user before you use one. Name it on each call and leave the
+active profile as it is (`setup-profiles`).
 
 ## Jobs
 
@@ -59,13 +60,12 @@ Telemetry answers are only as fresh as `dlthub_get_telemetry_status`. The CLI ha
 
 | Task | MCP | CLI |
 |---|---|---|
-| the remote workspace and its dashboard URL | `dlthub_get_workspace` | `dlthub workspace info` |
+| the workspace deployment and its dashboard URL | `dlthub_get_workspace` | `dlthub workspace info` |
 | variables per scope (names of secrets, never values) | `dlthub_list_variables` | `dlthub variable list` |
 | a configuration version: its profiles and files | `dlthub_get_configuration_files` | `dlthub workspace configuration info [version]` |
 | configuration and deployment versions | — | `dlthub workspace configuration list`, `dlthub workspace deployment list` |
 | details of a deployment version | — | `dlthub workspace deployment info [version]` |
-| sync local files or config to the remote workspace | — | `dlthub workspace deployment sync [version] [--dry-run]`, `dlthub workspace configuration sync [version] [--dry-run]` |
-| switch to another remote workspace | — | `dlthub workspace connect <name_or_id>` |
+| sync local files or config to the workspace deployment | — | `dlthub workspace deployment sync [version] [--dry-run]`, `dlthub workspace configuration sync [version] [--dry-run]` |
 
 ## Restore a pipeline and read its data
 
@@ -74,7 +74,7 @@ Telemetry answers are only as fresh as `dlthub_get_telemetry_status`. The CLI ha
 | restore a pipeline by name | `dlthub_restore_pipeline` (finds the destination and dataset in telemetry) | `dlthub local pipeline sync <name> --destination <d> --dataset-name <ds> --profile <p>` |
 | restore a pipeline a job run executed | `dlthub_restore_pipeline_from_job_run` | — |
 | the restored state: schemas, resource state, cursors | `get_local_pipeline_state` | `dlthub local pipeline info <name> --profile <p>` |
-| tables, row counts, a query | `list_tables`, `get_row_counts`, `execute_sql_query` | the dataset interface in a script, run with `WORKSPACE__PROFILE=<p>` |
+| tables, row counts, a query | `list_tables`, `get_row_counts`, `execute_sql_query` | the dataset interface in a script: `dlthub local run <file>.py --profile <p>` |
 
 - `sync` drops the local working directory of the pipeline and restores it from the destination. Restore again for
   newer state.
@@ -82,19 +82,8 @@ Telemetry answers are only as fresh as `dlthub_get_telemetry_status`. The CLI ha
 
 ## Run, trigger and stop jobs
 
-There are no MCP tools for these: they change the deployment, so run them only after the user agrees.
-
-```bash
-dlthub run <name_or_file>                            # deploy the change and run the job
-dlthub job trigger <selector>                        # trigger jobs by selector, e.g. tag:backfill
-dlthub job trigger <selector> --dry-run              # preview which jobs would fire
-dlthub job trigger <selector> --refresh              # trigger with the refresh signal
-dlthub pipeline run <pipeline_name>                  # trigger the job of a pipeline
-dlthub job pause <name>                              # pause and resume a job's triggers
-dlthub job resume <name>
-dlthub job cancel <name_or_selector>                 # cancel the active runs of jobs
-dlthub job runs cancel <name> [run#]                 # cancel one run
-```
+There are no MCP tools for these: they change what runs, so they need the user's yes. The commands to run,
+trigger, pause, resume and cancel jobs are in the (`maintain-dlthub-jobs`) skill.
 
 ## Agent job results
 

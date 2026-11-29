@@ -1,6 +1,6 @@
 ---
 name: new-pipeline-health
-description: "Use for a deep check of pipelines that are new in production on dltHub, or when the user asks whether a new pipeline loads what it should: row counts that jump or stay flat, a full load on every run, an incremental cursor that filters almost everything, runs that load nothing, a merge table that grows like append. Takes a pipeline name, or finds the pipelines that started producing data in the last 7 days. Reads traces, row metrics and the dataset, and runs isolated experiments against the source."
+description: "Use for a deep check of pipelines that are new in production on dltHub, or when the user asks whether a new pipeline loads what it should: row counts that jump or stay flat, a full load on every run, an incremental cursor that filters almost everything, runs that load nothing, a merge table that grows like append, for one pipeline or all that started to load in the last 7 days."
 argument-hint: "[pipeline-name] [environment]"
 ---
 
@@ -9,25 +9,30 @@ argument-hint: "[pipeline-name] [environment]"
 A new pipeline can succeed on every run and still load the wrong data: everything again, nothing new, or a slice. Check
 its traces and row metrics first, then its dataset, then the source itself.
 
-**Reference**: `workspace-tasks-reference.md` of the (`debug-deployment`) skill: the tool and the command for each task, and the
-profile each one runs with ·
+**Reference**: `workspace-tasks-reference.md` of the (`debug-workspace-deployment`) skill: the tool and the command for each
+task, and the profile each one runs with ·
 https://dlthub.com/docs/general-usage/incremental/troubleshooting.md ·
 https://dlthub.com/docs/general-usage/dataset-access/dataset.md
 
 Parse `$ARGUMENTS`:
 - `pipeline-name` (optional): the pipeline to check. Without it, step 1 finds the new ones.
-- `environment` (optional): without it, the environment of the active profile, else `prod`.
+- `environment` (optional): without it, the environment of the active profile when that profile is a remote one,
+  else `prod`.
 
-## 0. Profiles
+## 0. Environment and profiles
+
+Start with `dlthub_get_workspace`: it shows the workspace deployment that you read. Name the environment and the
+workspace deployment in the report.
 
 | What | Runs with |
 |---|---|
-| telemetry and job runs (`dlthub_*`) | `environment` |
+| telemetry and job runs (`dlthub_*`) | `environment`: pass it on every call when it is not the default one |
 | the dataset (step 4) | `access`, else `prod`, after a yes. Restore the pipeline first |
 | source experiments (step 5) | the profile whose secrets hold the source credentials, after a yes. A local DuckDB destination only |
 
 - `uv run dlthub ai secrets view-redacted` shows which profile holds the source keys: names, never values.
-- Nothing is written to the production destination. When you are done, `dev` is the active profile again.
+- Nothing is written to the production destination. Name the profile on each call and leave the active profile as
+  it is.
 
 ## 1. Find the pipelines
 
@@ -68,18 +73,19 @@ carries `incremental` rows next to its own `items_count`:
 - **Most items filtered on every run**, for example 48,000 unfiltered and 150 kept: the source returns everything and
   the cursor filters it on this side. Every run extracts the full data. Pass `incremental.last_value` to the source
   (the API parameter or the `WHERE` of the query), so it returns only new items.
-- **Nothing filtered and the same rows every run**: the cursor does not advance. See "Incremental loading stops
-  picking up new data" in (`troubleshoot-pipeline-run`).
+- **Nothing filtered and the same rows every run**: the cursor does not advance. See `incremental-loading.md` of
+  (`troubleshoot-pipeline-run`).
 - **`final_unique_hashes_count` in the thousands**: many rows share the last cursor value, and every run reads them
   again. A finer cursor helps, for example a timestamp instead of a date.
 
 ## 4. Row counts by load id
 
 **Ask** for access to production data first. Then restore the pipeline into the profile, as "Access production data"
-in the (`debug-deployment`) skill says, and read with the dataset interface:
+in the (`debug-workspace-deployment`) skill says, and read with the dataset interface, in a script that runs with
+that profile:
 
 ```py
-# WORKSPACE__PROFILE=access uv run python row_counts.py
+# uv run dlthub local run row_counts.py --profile access
 import dlt
 
 dataset = dlt.attach("github_issues").dataset()
@@ -100,7 +106,7 @@ Only after the user allows reading the source with its credentials. Name the pro
 into a throwaway local pipeline, never into the production destination:
 
 ```py
-# WORKSPACE__PROFILE=prod uv run python experiment.py
+# uv run dlthub local run experiment.py --profile prod
 import dlt
 from github_pipeline import github_source  # the source the job runs
 
@@ -129,4 +135,4 @@ github_issues (new since 2026-11-17, 7 runs)
   -> set primary_key="id" on the issues resource
 ```
 
-A fix goes through (`define-and-debug-jobs`), then (`deploy-workspace`).
+A fix goes through (`define-and-debug-jobs-locally`), then (`deploy-workspace`).

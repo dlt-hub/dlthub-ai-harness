@@ -1,0 +1,10 @@
+{
+  ".eval-workspaces": {
+    "with-rest-api-and-dlthub-platform": {
+      "toolkits": [
+        "rest-api-pipeline",
+        "dlthub-platform"
+      ]
+    }
+  }
+}

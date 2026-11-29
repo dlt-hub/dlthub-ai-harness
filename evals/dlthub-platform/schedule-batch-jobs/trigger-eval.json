@@ -1,0 +1,114 @@
+[
+  {
+    "query": "on the platform the transformation should start right after the github ingestion finished, and the report after both",
+    "should_trigger": true
+  },
+  {
+    "query": "my report job was skipped: The runtime skipped the job because one or more upstream freshness checks failed",
+    "should_trigger": true
+  },
+  {
+    "query": "I refreshed the ingestion job on dlthub but the transformation did not reload, why?",
+    "should_trigger": true
+  },
+  {
+    "query": "the deployed job got interval_start equal to interval_end when I started it by hand, it loaded nothing",
+    "should_trigger": true
+  },
+  {
+    "query": "each run of the deployed hourly job should process only its own hour, the window should come from the scheduler",
+    "should_trigger": true
+  },
+  {
+    "query": "backfill the whole chain from january on the platform: ingestion, then both transformations",
+    "should_trigger": true
+  },
+  {
+    "query": "the report must wait until all three ingestion jobs finished their last run, and run only once",
+    "should_trigger": true
+  },
+  {
+    "query": "which jobs does a refresh of load_commits reach in production?",
+    "should_trigger": true
+  },
+  {
+    "query": "wrap my pipeline function in a job and put a cron trigger on it, then run it on my machine",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "run the hourly job locally with a start and an end to see which rows it picks",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "pause the nightly schedule in prod until monday",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "the transformation job failed on the platform with a SQL error",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "deploy my github pipeline so it runs every night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "did all pipelines run on time last night?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "daily-workspace-health"
+      }
+    }
+  },
+  {
+    "query": "add incremental loading on updated_at to the issues endpoint",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "adjust-endpoint"
+      }
+    }
+  },
+  {
+    "query": "the hourly job runs 40 minutes, give it a bigger machine",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "size-job-instance"
+      }
+    }
+  }
+]

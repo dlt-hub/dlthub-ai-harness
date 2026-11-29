@@ -1,0 +1,114 @@
+[
+  {
+    "query": "prod runs on dlthub now. add a staging environment on the platform so reviewers see my changes on small data",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub deploy --environment staging stops with: To connect or create a workspace, run one of the commands below",
+    "should_trigger": true
+  },
+  {
+    "query": "I want a second workspace deployment for CI that our pipeline deploys to on each pull request",
+    "should_trigger": true
+  },
+  {
+    "query": "connect the staging environment to a remote workspace called ingest-review, not ingest-staging",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy the same jobs to a test environment on the dltHub platform with other credentials",
+    "should_trigger": true
+  },
+  {
+    "query": "the variables I set in prod are missing in the staging workspace deployment, why?",
+    "should_trigger": true
+  },
+  {
+    "query": "staging is declared in .dlt/.workspace already, now make it deploy on dlthub",
+    "should_trigger": true
+  },
+  {
+    "query": "we need prod and staging on the platform to never share jobs or credentials, set up the second one",
+    "should_trigger": true
+  },
+  {
+    "query": "which environments does this workspace declare, and where does a deploy go when I name none?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-environment"
+      }
+    }
+  },
+  {
+    "query": "the staging manifest fails: Environment `staging` is strict about access and has no profile with this data access",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-environment"
+      }
+    }
+  },
+  {
+    "query": "the nightly report job should deploy to prod only, not to staging",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-environment"
+      }
+    }
+  },
+  {
+    "query": "log me in to dlthub and connect this project to a workspace",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-remote-workspace"
+      }
+    }
+  },
+  {
+    "query": "switch to the tests profile and show me the trace of the last run",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "show me the job runs of staging from last night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "redeploy staging, I changed the load job",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "deploy-workspace"
+      }
+    }
+  },
+  {
+    "query": "use duckdb on my machine and bigquery in production for the same pipeline",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "configure-job-profiles"
+      }
+    }
+  }
+]
