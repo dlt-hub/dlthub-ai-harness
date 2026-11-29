@@ -1,6 +1,6 @@
 ---
-name: install-snowflake-runner
-description: "Use when an account admin wants to install, upgrade or uninstall the SPCS Context Runner or grant a role access to it, or a dlthub snowflake command reports that the app or a grant is missing. Installs the dltHub app, compute pool and warehouse in the Snowflake account. Not for a user's workspace (setup-snowflake-workspace)."
+name: admin-install-spcs-context-runner
+description: "Use when an account admin wants to install, upgrade or uninstall the SPCS Context Runner in a Snowflake account or grant a role access to it, or a dlthub snowflake command reports that the dltHub app or a grant is missing, for the dltHub app, the compute pool, the jobs warehouse and the role grants of an account. Not for a user's workspace (setup-snowflake-workspace)."
 argument-hint: "[admin-connection] [database] [role]"
 ---
 
@@ -9,12 +9,14 @@ argument-hint: "[admin-connection] [database] [role]"
 An account admin does this once per account, and once per role that deploys workspaces. Users cannot do it for
 themselves: their errors point here.
 
-**Reference**: `admin/README.md` (what the install creates, what a grant gives a role) · `README.md` § Getting
-started, steps 1–2 · `uv run python admin/install.py --help`
+**Reference**, in a clone of the plugin repository (`dlthub-on-snowflake-starter`): `admin/README.md` (what the
+install creates, what a grant gives a role) · `README.md` § Getting started, steps 1–2 ·
+`uv run python admin/install.py --help`
 
 ## 1. Check who runs it and where
 
-- The admin works in a clone of this repository, with `uv`, docker and the Snowflake CLI.
+- The admin works in a clone of the plugin repository, with `uv`, docker and the Snowflake CLI. The `make` targets
+  and `admin/` below exist only there.
 - If the user is not an admin, stop. Write them the message for their admin from `setup-snowflake-workspace`
   step 6.
 
@@ -77,6 +79,8 @@ make grant-role CONNECTION=admin DATABASE=ANALYTICS ROLE=DATA_ENGINEER
   workspaces. There are none before the first deploy.
 - Tell the admin what to send to the users: the role, the database, and any names that are not the defaults. The
   users then run (`setup-snowflake-workspace`).
+- Tell the admin what the app does today: it works in the Isolated residency level only, so nothing leaves the
+  account, and the jobs are batch jobs only (`connect-dlthub-control-plane`).
 
 ## Uninstall and wipe
 

@@ -1,0 +1,142 @@
+[
+  {
+    "query": "prod runs on snowflake now. add a ci environment there that our CI deploys to on each merge",
+    "should_trigger": true
+  },
+  {
+    "query": "I want a staging deployment on Snowflake next to prod, the same jobs but another database",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy the workspace to snowflake once more into a test schema, with small data",
+    "should_trigger": true
+  },
+  {
+    "query": "can the same jobs run in a second schema on snowflake? I do not want to touch DLTHUB_GITHUB_ACTIONS",
+    "should_trigger": true
+  },
+  {
+    "query": "the ci deployment on snowflake should deploy as the role CI_DEPLOYER, not as my role",
+    "should_trigger": true
+  },
+  {
+    "query": "the schema of the new test environment on snowflake should be DLTHUB_GITHUB_ACTIONS_TEST, how do I name it before the first deploy?",
+    "should_trigger": true
+  },
+  {
+    "query": "set up staging on snowflake: its own workspace deployment, its own credentials in staging-write",
+    "should_trigger": true
+  },
+  {
+    "query": "we need a second environment on Snowflake for the release checks, what does it take?",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub snowflake deploy --environment ci fails: there is no environment ci in this workspace",
+    "should_trigger": true
+  },
+  {
+    "query": "give the ci environment on snowflake a data connection of its own so it never writes into the prod tables",
+    "should_trigger": true
+  },
+  {
+    "query": "which environments does this workspace declare, and where does a deploy go when I name none?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-environment"
+      }
+    }
+  },
+  {
+    "query": "the staging manifest fails: Environment `staging` is strict about access and has no profile with this data access",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-environment"
+      }
+    }
+  },
+  {
+    "query": "which profile is active right now?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "switch to the tests profile and show me the trace of the last run",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "get my workspace ready for snowflake: the connection, the role and the workspace name",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "the prod jobs should load into the RAW database as the LOADER role, not as the role I deploy with",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-data-connection"
+      }
+    }
+  },
+  {
+    "query": "show me the job runs of the ci environment on snowflake from last night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "maintain-snowflake-jobs"
+      }
+    }
+  },
+  {
+    "query": "redeploy ci on snowflake, I changed the load job",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "deploy-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "grant the role CI_DEPLOYER access to the SPCS Context Runner",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-install-spcs-context-runner"
+      }
+    }
+  },
+  {
+    "query": "make prod strict so that jobs which only read stop using the write credentials",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "harden-workspace"
+      }
+    }
+  }
+]

@@ -1,6 +1,6 @@
 ---
 name: maintain-snowflake-jobs
-description: "Use when a job on Snowflake failed or is slow, the user asks about job runs, logs, schedules or Snowflake tasks of the workspace, or wants to pause, resume, cancel or start a job. Inspects and controls the deployed jobs. Not for changing what a job does: fix the code, then deploy-snowflake-workspace."
+description: "Use when a job on Snowflake failed, was cancelled or is slow, the user asks about job runs, logs, schedules or Snowflake tasks of the workspace, or wants to pause, resume, cancel or start a job, for the deployed jobs of an environment, their job runs and their secrets. Not for changing what a job does: fix the code, then deploy again (deploy-snowflake-workspace)."
 argument-hint: "[job-or-run-id] [environment]"
 ---
 
@@ -9,13 +9,19 @@ argument-hint: "[job-or-run-id] [environment]"
 Each batch job is a Snowflake task. Each job run is a job service, and the dltHub app keeps the record of every job
 run. The `dlthub snowflake` commands read all three, so start with them.
 
-**Reference**: `README.md` § Daily commands · `docs/ARCHITECTURE.md` § Job runs on Snowflake tasks and § Pause,
-cancel and timeouts · `uv run dlthub snowflake <command> --help`
+**Reference**: `uv run dlthub snowflake <command> --help` · in a clone of the plugin repository
+(`dlthub-on-snowflake-starter`), `README.md` § Daily commands and `docs/ARCHITECTURE.md` § Job runs on Snowflake
+tasks and § Pause, cancel and timeouts
 
-Every command takes `--environment <name>` for another environment than `prod`. A job is its name
-(for example `load_github_actions`) or the last two parts of its job ref (`<module>.<name>`, for example
-`github_pipeline.load_github_actions`). The MCP tools
-`snowflake_list_jobs`, `snowflake_list_job_runs` and `snowflake_get_run_logs` read the same data.
+Parse `$ARGUMENTS`: a job or a run id, and the environment, both optional.
+
+- **The environment.** Every command takes `--environment <name>`, anywhere in it. The MCP tools
+  `snowflake_list_jobs`, `snowflake_list_job_runs` and `snowflake_get_run_logs` read the same data and take an
+  `environment` argument. Without it, a call works with the environment of the active profile when that profile is a
+  remote one, then with the default environment, `prod`: `uv run dlthub snowflake info` shows which one. Never make
+  a profile active or set an environment variable to select an environment.
+- **A job** is its name (for example `load_github_actions`) or the last two parts of its job ref
+  (`<module>.<name>`, for example `github_pipeline.load_github_actions`).
 
 ## 1. See the state
 
@@ -40,18 +46,21 @@ uv run dlthub snowflake logs <run id>            # the logs of the job run; -f f
 
 ## 3. Find the cause
 
-Use the status, the error and the end of the log. `docs/ARCHITECTURE.md` § Job runs on Snowflake tasks has the
-table of failure cases.
+Use the status, the error and the end of the log. A job run ends `completed` (it starts the `job.success`
+follow-ups), `failed` (the `job.fail` ones) or `cancelled` (none). `docs/ARCHITECTURE.md` § Job runs on Snowflake
+tasks has the table of these cases.
 
 | What you see | Likely cause | Next |
 |---|---|---|
 | a Python traceback in the job code: source, schema, load errors | the pipeline | **rest-api-pipeline** → `debug-pipeline`, then redeploy |
 | SQL errors in a transformation that ran locally on DuckDB | the SQL dialect | **transformations** → `debug-transformation` |
 | a connect error or "insufficient privileges" on the destination | the data connection | (`setup-snowflake-data-connection`) |
-| a Snowflake load error: `__V_DOUBLE` columns, quoted names, `_DLT_LOAD_ID` cannot be added | loading into Snowflake | the known failures of (`setup-snowflake-destination`) |
+| a Snowflake load error: quoted names, lost grants after a replace, `_DLT_LOAD_ID` cannot be added | loading into Snowflake | the known failures of (`setup-snowflake-destination`) |
+| `__V_DOUBLE` columns, a text column that became a timestamp, too many nested tables | types that dlt took from the first values | (`troubleshoot-pipeline-run`) |
 | a missing config or secret value | the secrets of the profile | `secrets list`, then (`setup-secrets`) and redeploy |
 | a network error to the source host | egress | the external access integration: `egress_hosts`, or an admin |
 | `failed` with no job run in the app, Snowflake task failed | the container failed before the runner started | `job-runs info`, then [snowflake-objects.md](snowflake-objects.md) |
+| `cancelled` without a cancel, and the log ends with `Freshness checks are not supported when the dltHub control plane is not connected` | the job declares `freshness`: Snowflake does not run such a job today | (`deploy-snowflake-workspace`), step 1 |
 | the job run expired, or was stopped at the timeout | the timeout | ask before you raise `execute.timeout` |
 | out of memory, killed | the container size | ask before you raise `require.instance.size` |
 

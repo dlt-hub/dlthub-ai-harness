@@ -4,14 +4,15 @@ Read this at step 4 or step 5 of `setup-snowflake-data-connection`. It is not in
 
 ## What works on Snowflake
 
-- **No credentials**: dlt uses the default Snowflake connection. In a job service that is the connection that
-  Snowflake mounts into the container: the role that owns the Snowflake task. On this machine it is your default
-  connection in `connections.toml`.
-- **`database`, `warehouse` or `role` alone**: they override the default connection. `database` is the tested case
-  (`README.md` § Loading into Snowflake). A `role` override in a job service is not verified: the token of a job
-  service belongs to the role that owns it. Prefer a separate user for another role.
-- **`connection_name`**: never in `prod` or `access`. The container has no `connections.toml` of yours, only the
-  mounted connection.
+- **No credentials**: in a job service, dlt uses the connection that Snowflake mounts into the container: the role
+  that owns the Snowflake task. On this machine dlt takes no connection by itself: a local run names one.
+- **`database`, `warehouse` or `role` alone**: they override the mounted connection. `database` is the tested case
+  (`README.md` § Loading into Snowflake, in a clone of the plugin repository). A `role` override in a job service
+  is not verified: the token of a job service belongs to the role that owns it. Prefer a separate user for another
+  role.
+- **`connection_name`**: in `prod` or `access` only together with `allow_default_connection_fallback = true`
+  (`setup-snowflake-destination`, step 2). The container has no `connections.toml` of yours, only the mounted
+  connection, so the job falls back to that one.
 - **Explicit credentials** (a separate user): the job connects to the account like any client. This is the way to
   load as another role.
 
@@ -65,6 +66,6 @@ those schemas: grant it on future tables in each schema once the schemas exist.
 
 ## Check it
 
-- Before deploy, on this machine: (`setup-profiles`) use case 1, step 6, checks the `prod` credentials.
+- Before deploy, on this machine: (`configure-job-profiles`), step 2, checks the `prod` credentials.
 - After deploy: the first job run on Snowflake (`run <job> -f`). A failure at connect shows the Snowflake error in
   the log: a wrong key, a missing grant, or a network rule.

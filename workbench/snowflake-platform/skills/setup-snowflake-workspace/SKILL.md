@@ -1,6 +1,6 @@
 ---
 name: setup-snowflake-workspace
-description: "Use when the Snowflake side of a workspace needs its setup before a deployment, or a dlthub snowflake command fails on setup: the deploy connection and role, the workspace name, docker, the MCP server with Snowflake tools. Sets up the workspace for the SPCS Context Runner. Not for installing the runner in the account (install-snowflake-runner) or where jobs load data (setup-snowflake-data-connection)."
+description: "Use when the Snowflake side of a workspace needs its setup before a deployment, a dlthub snowflake command fails on setup, or the user asks what runs on Snowflake today: the deploy connection and role, the workspace name, docker, the Snowflake MCP tools, the data residency levels, for a workspace ready for the SPCS Context Runner. Not for where jobs load data (setup-snowflake-data-connection)."
 argument-hint: "[connection-name]"
 ---
 
@@ -9,13 +9,34 @@ argument-hint: "[connection-name]"
 Get one local workspace ready to deploy to Snowflake. At the end, `uv run dlthub snowflake info` shows the
 connection, the role and the workspace schema without errors.
 
-**Reference**: `README.md` § Getting started, step 3 · `uv run dlthub snowflake info --help`
+**Reference**: `uv run dlthub snowflake info --help` · in a clone of the plugin repository
+(`dlthub-on-snowflake-starter`), `README.md` § Getting started, step 3, and `docs/ARCHITECTURE.md` § Data residency
+options and § Limitations
 
 The runner must be installed in the account, and the user's role must be granted (`README.md` § Getting started,
 steps 1–2). Both are admin work: when a step below fails because of them, go to step 6.
 
 **Handed over from another toolkit?** The pipelines or transformation scripts and their destination are in the
 session already: carry them into this setup and the job declaration without discovering them again.
+
+## What runs on Snowflake today
+
+Tell the user this before the setup starts, and never promise more.
+
+- **Only batch jobs.** Notebooks, dashboards, apps and MCP servers do not deploy to Snowflake.
+- **Only the Isolated residency level.** The data residency option of the dltHub app decides what leaves Snowflake
+  and what the workspace gets for it. No setting selects a level: today the app works in the first one only.
+
+| Level | What leaves Snowflake | What you get | Today |
+|---|---|---|---|
+| Isolated: Snowflake only | nothing | cron schedules, follow-up jobs, an explicit job refresh. No intervals, no freshness signals | yes |
+| 1, control plane | the jobs, their triggers and schedules, the job runs with their status | intervals, freshness triggers and constraints, job run observability, alerts, the job DAG | no |
+| 2, observability | the traces of pipeline runs, and the logs as an option | pipeline and dataset observability, lineage, log views, the job inspector agent | no |
+| 3, agentic context | the code and the configs | background agents, ontologies and taxonomies, data links between workspaces | no |
+| 4, dual deployment | access to selected data | jobs on Snowflake and on dltHub compute, data apps, the workspace MCP server | no |
+
+For the jobs of the workspace this means: a job run gets no interval, and a job that declares `freshness` does not
+run. (`deploy-snowflake-workspace`), step 1, has what to check in the jobs.
 
 ## 1. Check the tools
 
@@ -27,7 +48,7 @@ snow --version
 docker info --format '{{.ServerVersion}}'
 ```
 
-- `uv` or `dlthub` missing: follow the workspace setup in the `init-dlthub-workspace` rule.
+- `uv` or `dlthub` missing: set the workspace up as the dltHub workspace rule says, under **setup**.
 - `snow` missing: the user installs the Snowflake CLI (https://docs.snowflake.com/en/developer-guide/snowflake-cli/installation/installation).
 - `docker info` fails: the user starts docker. Deploy cannot build images without it.
 
@@ -66,8 +87,8 @@ If the role or database is not what the admin granted, the user fixes the connec
 
 ## 3. Name the workspace and the connection
 
-Two settings in `.dlt/config.toml`. The workspace name becomes the name of the remote workspace and of the
-workspace schema (`DLTHUB_<NAME>`):
+Two settings in `.dlt/config.toml`. The workspace name becomes the name of the workspace deployment and of
+the workspace schema (`DLTHUB_<NAME>`):
 
 ```toml
 [workspace.settings]
@@ -78,8 +99,9 @@ connection_name = "dlthub"   # else the default Snowflake connection
 ```
 
 - Pick a short name for what the workspace does. Changing it later creates a new workspace schema.
-- If the admin installed the runner with other names than the defaults (pool, warehouse, app, integration), add
-  them under `[snowflake.deploy]` as `README.md` § Getting started, step 2 lists.
+- If the admin installed the runner with other names than the defaults, add them under `[snowflake.deploy]`:
+  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app` (`DLTHUB_APP`) and
+  `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
 
 **STOP**: show the two settings and get a yes before you write them.
 
@@ -89,9 +111,14 @@ connection_name = "dlthub"   # else the default Snowflake connection
 uv run dlthub snowflake info
 ```
 
+A plain command works with the environment of the active profile when that profile is a remote one, then with the
+default environment, `prod`. For another environment, name it: `uv run dlthub snowflake info --environment <name>`.
+The `dlthub snowflake` commands take no `--profile`.
+
 Read both sections:
-- **dltHub**: the environment (`prod`, the default), the profiles with their data access, the remote workspace and
-  the organization. Before the first deploy, the remote workspace has no id yet: that is fine.
+- **dltHub**: the environment that the command worked with, the profiles with their data access, the workspace
+  deployment (`Remote workspace`) and the organization. Before the first deploy, the workspace deployment has no id
+  yet: that is fine.
 - **Snowflake**: the connection, `Role`, `Database`, `Workspace schema`, `Compute pool`, `Jobs warehouse` and the
   external access integration.
 
@@ -102,7 +129,7 @@ names an admin.
 
 The dlt workspace MCP server serves read-only Snowflake tools (`snowflake_info`, `snowflake_list_jobs`,
 `snowflake_list_job_runs`, `snowflake_get_run_logs`, `snowflake_list_secrets`) when it runs with the `snowflake`
-feature. Check:
+feature. Each tool takes an `environment` argument, as the commands take `--environment`. Check:
 
 ```sh
 uv run dlthub ai status
@@ -125,9 +152,9 @@ Errors that name an admin mean the runner is not installed, or the role has no g
 them. Write the user a short message for their admin with:
 - the account and the role from step 2;
 - the command from the error, or `make grant-role CONNECTION=<admin connection> DATABASE=<database> ROLE=<role>`;
-- a pointer to `admin/README.md`.
+- a pointer to `admin/README.md` of the plugin repository.
 
-The admin can run (`install-snowflake-runner`) in their own session.
+The admin can run (`admin-install-spcs-context-runner`) in their own session.
 
 ## Next
 

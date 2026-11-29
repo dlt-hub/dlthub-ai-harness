@@ -1,7 +1,7 @@
 {
   "dependencies": ["init", "local-workspace", "destination-snowflake"],
   "workflow_entry_skill": "prepare-deployment",
-  "agents": {"include": ["cortex"]},
+  "agents": {"include": ["cortex", "claude"]},
   "mcp_features": {
     "dlt-workspace-mcp": [
       "snowflake"

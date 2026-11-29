@@ -1,6 +1,6 @@
 ---
 name: setup-snowflake-data-connection
-description: "Use when the user decides where jobs on Snowflake load and read data: the prod profile, another database, role or user, a read-only access profile, or a job fails on Snowflake credentials. Configures the data connection of the jobs. Not for the deploy connection (setup-snowflake-workspace)."
+description: "Use when the user decides where jobs on Snowflake load and read data: the prod profile, another database, role or user, a read-only access profile, or a job fails on Snowflake credentials, for the data connection of the jobs in each profile of an environment. Not for the deploy connection (setup-snowflake-workspace)."
 argument-hint: "[destination-name] [database]"
 ---
 
@@ -8,10 +8,13 @@ argument-hint: "[destination-name] [database]"
 
 The **data connection** is where and as whom the jobs load and read data. It is not the deploy connection of
 `setup-snowflake-workspace`, though by default the two use the same role. Each profile holds one data connection:
-`prod` for the jobs that write, `access` for the jobs that only read, `dev` for this machine.
+`prod` for the jobs that write, `access` for the jobs that only read, `dev` for this machine. Another environment
+has profiles of its own, `ci-write` and `ci-read` for example (`add-environment-to-snowflake`): the steps below are the
+same with them.
 
-**Reference**: `README.md` § Loading into Snowflake and § Environments · (`setup-profiles`) use cases 1 and 3 ·
-(`setup-secrets`) · https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake
+**Reference**: (`configure-job-profiles`) steps 2 and 3 · (`setup-secrets`) ·
+https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake · in a clone of the plugin repository
+(`dlthub-on-snowflake-starter`), `README.md` § Loading into Snowflake and § Environments
 
 Ask one question per step. Write nothing until step 7.
 
@@ -23,23 +26,23 @@ Read `__deployment__.py` and the job modules it imports. For each job, note:
 
 The pipelines must use a **named destination**, for example `destination="warehouse"`, so each profile can say what
 `warehouse` means. When a pipeline names a destination type (`destination="duckdb"`), propose the change first, as
-(`setup-profiles`) use case 1 says.
+(`configure-job-profiles`), step 2, says.
 
 ## 2. Show the default data connection
 
 On Snowflake, a destination without credentials uses the connection that Snowflake gives the job:
 
-| | In a job on Snowflake | In a local run with `prod` |
+| | In a job on Snowflake | In a local run with `--profile prod` |
 |---|---|---|
 | role | the role that deployed (it owns the Snowflake task) | none: name a connection (below) |
 | database | the database of the workspace schema | the database of that connection |
 | warehouse | the jobs warehouse | the warehouse of that connection |
 
-For local runs with `prod`, name your connection with the fallback (`setup-snowflake-destination`, step 2): the job
-on Snowflake then falls back to its mounted connection.
+For local runs with `--profile prod`, name your connection with the fallback (`setup-snowflake-destination`,
+step 2): the job on Snowflake then falls back to its mounted connection.
 
-Run `uv run dlthub snowflake info` and fill in the real values: `Role`, `Database`, `Workspace schema`,
-`Jobs warehouse`. Then ask: **"The jobs will load into `ANALYTICS` as `DATA_ENGINEER`. Is that where the data should
+Run `uv run dlthub snowflake info`, with `--environment <name>` for another environment than the default, and fill
+in the real values: `Role`, `Database`, `Workspace schema`, `Jobs warehouse`. Then ask: **"The jobs will load into `ANALYTICS` as `DATA_ENGINEER`. Is that where the data should
 go?"**
 
 - **Yes**: the `prod` profile needs only the destination type. Write `.dlt/prod.config.toml`:
@@ -80,22 +83,21 @@ jobs on Snowflake, the grants and the checks.
 
 ## 5. Jobs that only read
 
-Notebooks, agent jobs and batch jobs that declare read access get the `access` profile, not `prod`. Ask: **"Some
-jobs only read. Should they use a role that can only read?"**
+Batch jobs that declare read data access, a report or a check for example, get the `access` profile and not `prod`:
+(`configure-job-profiles`), step 3. Notebooks and dashboards do not deploy to Snowflake. Ask: **"Some jobs only read. Should they use a role that can only read?"**
 
 - **Yes**: put a read-only data connection in `.dlt/access.secrets.toml`, as step 4 does for `prod`. The role needs
   `USAGE` on the database and schemas and `SELECT` on the tables.
 - **No**: until `access` has settings files, those jobs use `prod`. `deploy` warns about each of them.
-
-(`setup-profiles`) use case 3 explains data access in full.
 
 ## 6. Keep local development local
 
 `dev` stays what it is: DuckDB, or the user's own Snowflake connection (`setup-snowflake-destination`, step 2).
 - When `dev` is DuckDB and the workspace has transformations, run (`debug-transformation`, transformations toolkit)
   for the SQL dialect check before the first deploy.
-- A local run with `prod` (`WORKSPACE__PROFILE=prod`) writes into the production data with your local connection.
-  Do it only after the user agrees.
+- A local run with `prod` writes into the production data with your local connection:
+  `uv run dlthub local run <job> --profile prod`. Do it only after the user agrees. Name the profile on the call:
+  never set `WORKSPACE__PROFILE`, and never make `prod` the active profile for it.
 
 ## 7. Show the plan and write
 
@@ -108,9 +110,10 @@ files: .dlt/prod.config.toml (new), .dlt/access.config.toml (new), .dlt/access.s
 ```
 
 After a yes, write the files. Make sure no placeholder is left in the secrets of `prod` or `access` before deploy:
-`uv run dlthub ai secrets list` shows the files and their keys, not the values.
+the `secrets_list` tool with `profile`, or `uv run dlthub ai secrets list --profile prod`, shows the files of a
+profile, and `secrets_view_redacted` their keys without the values.
 
 ## Next
 
-Debug the jobs locally (`define-and-debug-jobs`, `test-local-jobs`), then deploy (`deploy-snowflake-workspace`). The data
+Debug the jobs locally (`define-and-debug-jobs-locally`, `test-jobs-locally`), then deploy (`deploy-snowflake-workspace`). The data
 connection of a job is checked for real at its first job run on Snowflake.

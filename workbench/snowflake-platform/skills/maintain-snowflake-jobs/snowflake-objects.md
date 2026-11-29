@@ -5,7 +5,7 @@ the deploying role: it owns the workspace schema, the Snowflake tasks and the jo
 
 ## What is in the workspace schema
 
-`<database>.DLTHUB_<REMOTE WORKSPACE>`, for example `ANALYTICS.DLTHUB_GITHUB_ACTIONS` (`uv run dlthub snowflake info`
+`<database>.DLTHUB_<WORKSPACE DEPLOYMENT>`, for example `ANALYTICS.DLTHUB_GITHUB_ACTIONS` (`uv run dlthub snowflake info`
 shows it):
 
 | Object | Name | What it does |
@@ -50,7 +50,7 @@ ORDER BY TIMESTAMP;
 only to the owning role, for 30 days.
 
 The log history needs an event table on the account (`SHOW PARAMETERS LIKE 'EVENT_TABLE' IN ACCOUNT`). Without one,
-only the last 100 lines that the app keeps are left after the job service is gone.
+no log line is left after the job service is gone: the dltHub app keeps none.
 
 ## Rules
 
