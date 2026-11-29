@@ -50,7 +50,7 @@ Only continue when **all stated sources are confirmed as Case A or Case B**.
 
 ### 2. Confirm CDM folder name
 
-The folder of a topic may exist already: list `.dlthub/ontology/*/`. When a folder holds a `context.md` for this topic (the business context that a destination toolkit collected before the pipeline was built), or the files of an earlier model of it, reuse its name and say so. Otherwise derive a folder name from the user's stated use cases using the same grain-based naming convention as `dataset_name` in `create-transformation` — what the data mart *is about* (e.g. `person_interactions`, `order_fulfillment`, `event_attendance`). Never use source system names or generic names.
+The folder of a topic may exist already: list `.dlthub/ontology/*/`. When a folder holds a `destination-context.md` for this topic (what the destination knows about the business, collected by a destination toolkit), or the files of an earlier model of it, reuse its name and say so. Otherwise derive a folder name from the user's stated use cases using the same grain-based naming convention as `dataset_name` in `create-transformation` — what the data mart *is about* (e.g. `person_interactions`, `order_fulfillment`, `event_attendance`). Never use source system names or generic names.
 
 Propose the name and confirm with the user:
 
@@ -75,6 +75,20 @@ uv run python -c "import dlt, pathlib; ds = dlt.dataset('<destination>', '<datas
 `<destination>` is the destination as the workspace names it, for example `warehouse` or `bigquery`. The file is named after the dataset; in the steps below, `<pipeline_name>.dbml` means this file. If the printed table list is empty, dlt did not load this dataset: write a script in the system temp dir (never in the workspace) that lists the tables and columns through `ds.ibis()` and writes the same DBML file, then run it from the project root. Confirm the file was written before proceeding.
 
 This produces one DBML file per pipeline. These files are the working artifacts for all subsequent steps — they will be annotated in place as mappings and natural keys are confirmed.
+
+### 3b. Read the destination context
+
+When the destination of the sources has a destination toolkit, that toolkit keeps `.dlthub/ontology/<cdm-name>/destination-context.md`: a frozen state of what the destination knows about the business of this topic (governed terms, the tables that exist, how people join and filter them). No destination toolkit: skip this step.
+
+- **No file yet** → the destination toolkit collects it now, with the user's use cases as its questions.
+- **The file exists** → the destination toolkit checks it for drift first.
+
+Read the file before you ask the user, and ask only what it does not answer:
+- its questions are use cases (step 4);
+- its terms and their synonyms name the concepts and their `references` (step 4). When a term of the file and a name of the user conflict, show both and ask once;
+- its keys and joins are natural key candidates (step 7).
+
+The scope constraint of step 4 still applies: a concept needs columns in the source.
 
 ### 4. Identify core business entities
 
@@ -249,6 +263,14 @@ Anything to correct before we move on?
 ```
 
 Apply any corrections to `taxonomy.json`.
+
+## Update after the destination context changed
+
+A destination toolkit hands over a list of changes of `destination-context.md` when the destination says something else than before. Change only what the list touches, and do not run the steps above again:
+- a term or a synonym that is new or changed → the `description` and the `references` of its concept in `taxonomy.json`;
+- a key or a join that is new or changed → the `natural_key` of the concept and the notes of the DBML files.
+
+Show the user each change and wait for confirmation. Then hand the same list over to `create-ontology`.
 
 ## Output
 

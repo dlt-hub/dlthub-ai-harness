@@ -12,6 +12,12 @@ If either is missing, run `annotate-sources` first.
 
 Read `_name` from `taxonomy.json` to determine `<cdm-name>` — all files in this skill are under that folder.
 
+**Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before step 2. When you change an ontology that exists, let the destination toolkit check the file for drift first. Use it before you ask the user:
+- its keys and joins support the natural key strategy (step 2) and the relationships (step 4);
+- its terms name the attributes (step 3), and its rules are assumptions.
+
+Propose what the file supports and let the user confirm it in one question, in place of an open question. The scope constraint of step 3 still applies.
+
 ### Key concept: natural key
 
 A **natural key** is a column whose value is derived from the real-world domain and is therefore consistent across multiple source systems. For example, `email` appearing in both `contacts` (AC) and `event_guests` (Luma) means a single person can be matched and merged across both sources.
@@ -142,6 +148,10 @@ nodes.SemanticGap
 concept   use_case                       note
 Contract  track subscription billing     no source table found
 ```
+
+## Update after the destination context changed
+
+`annotate-sources` hands over a list of changes of `destination-context.md`. Change only the entities, attributes, relationships and assumptions that the list touches, in `ontology.ison` and in `ontology.md`. Show the user each change and wait for confirmation. Then hand the list over: to `generate-cdm` when a key, a grain or a measure changed, else to `create-transformation`.
 
 ## Output
 

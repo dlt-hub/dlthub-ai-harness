@@ -1,0 +1,10 @@
+{
+  ".eval-workspaces": {
+    "with-rest-api-and-transformations": {
+      "toolkits": [
+        "rest-api-pipeline",
+        "transformations"
+      ]
+    }
+  }
+}

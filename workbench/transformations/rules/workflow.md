@@ -1,18 +1,16 @@
 # Transformations workflow
 
 ## Workflow Entry
-**ALWAYS** start with **Annotate sources** (`annotate-sources`) SKILL — identify pipelines, extract schemas, map tables to canonical concepts, and confirm natural keys before any design work
+**ALWAYS** start with (`annotate-sources`).
 
 ## Core workflow
-1. **Annotate sources** (`annotate-sources`) — verify pipelines exist, extract source schemas, derive canonical concepts from use cases, map tables to concepts, identify cross-source natural keys
-2. **Create ontology** (`create-ontology`) — build the entity graph: one entity per concept, union attributes from all contributing sources, define relationships from natural keys and FKs
-3. **Generate CDM** (`generate-cdm`) — apply Kimball dimensional modeling: classify fact/dimension, define grain, surrogate keys, SCD types, conformed dimensions
-4. **Create transformation** (`create-transformation`) — write SQL-first `@dlt.hub.transformation` functions (with optional ibis) that map source tables to CDM entities
+1. (`annotate-sources`)
+2. (`create-ontology`)
+3. (`generate-cdm`)
+4. (`create-transformation`)
 
 ## Extend and harden
-
-5. **Incremental transformation** (`incremental-transformation`) — switch replace→incremental when data volume grows or transformation runs are scheduled frequently; processes only new/changed rows instead of reprocessing all data
-6. **Debug transformation** (`debug-transformation`) — diagnose SQL dialect incompatibility, fix failing transformations, validate portability across destinations, recover from pipeline state errors
+(`create-incremental-transformation`), (`run-transformations-in-jobs`), (`debug-transformation`)
 
 ## Handover to other toolkits
 

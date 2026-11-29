@@ -29,6 +29,8 @@ Parse `$ARGUMENTS`:
 
 **Destination toolkit** — when the destination has a destination toolkit, it can also build this model in the destination's own way: tables that the destination refreshes on its own, views, a semantic layer. Offer it next to the dlt transformations of this skill, and install it when the user wants it (`dlthub-router`). It reads the same files of `.dlthub/ontology/<cdm-name>/`.
 
+**Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before you write SQL. Take the joins from its keys and joins, and apply its rules as filters, in place of a question to the user. When you change a transformation that exists, let the destination toolkit check the file for drift first.
+
 SQL transformations (the default, step 5) need only `dlthub`. Install an ibis backend only when a transformation uses ibis:
 
 | Destination    | Command                              |
@@ -183,7 +185,7 @@ def dim_person(dataset: dlt.Dataset):
     ...
 ```
 
-> For scheduled or high-volume pipelines, use the `incremental-transformation` skill to switch `replace` → incremental so only new/changed rows are processed on each run.
+> For scheduled or high-volume pipelines, use the `create-incremental-transformation` skill to switch `replace` → incremental so only new/changed rows are processed on each run.
 
 **Cross-source transformations:** use SQL-first where possible by selecting from available datasets in SQL; use ibis connections only when cross-dataset SQL composition is not practical in the current environment.
 
@@ -260,7 +262,7 @@ if __name__ == "__main__":
 ```
 
 - **Take the source dataset from the source pipeline.** Import the source pipeline when a module creates it at the module level. Otherwise create the same pipeline, as above: the same name, destination and dataset name. Either way no local state is needed, so the script runs on a deployment and on another machine, and a deployment can declare `run_<cdm_name>()` as a job without changes.
-- **`<destination>` is the destination the source pipeline loads to**, written the same way (for example the named destination `warehouse` that `setup-profiles` sets up). On DuckDB this matters: a named destination keeps one database file (`<destination name>.duckdb`) for every pipeline, while the plain `duckdb` destination gives each pipeline its own file named after the pipeline. A CDM pipeline whose name equals its dataset then fails with `Ambiguous reference to catalog or schema`.
+- **`<destination>` is the destination the source pipeline loads to**, written the same way (for example the named destination `warehouse` that `configure-job-profiles` sets up). On DuckDB this matters: a named destination keeps one database file (`<destination name>.duckdb`) for every pipeline, while the plain `duckdb` destination gives each pipeline its own file named after the pipeline. A CDM pipeline whose name equals its dataset then fails with `Ambiguous reference to catalog or schema`.
 - **`dlt.attach()` comes last**: it needs the local state of the source pipeline in the active profile, which a deployment and another machine do not have. Use it only for a pipeline that ran earlier in the same job run.
 - With several sources, create one source pipeline per source and pass each `.dataset()` to the transformations that need it.
 
@@ -313,9 +315,14 @@ If all checks pass, ask the user what they'd like to do next:
 ```
 Transformation validated successfully. What would you like to do next?
   1. Explore and visualise the CDM output → data-exploration toolkit
-  2. Deploy and schedule this transformation → the installed platform toolkit
-  3. A semantic layer on the CDM tables → the destination toolkit of the destination, when it has one
+  2. Process only new rows, or run it as a job after its ingestion → create-incremental-transformation, run-transformations-in-jobs
+  3. Deploy and schedule this transformation → the installed platform toolkit
+  4. A semantic layer on the CDM tables → the destination toolkit of the destination, when it has one
 ```
+
+## Update after the destination context changed
+
+`create-ontology` or `generate-cdm` hands over a list of changes of `destination-context.md`. Change only the transformations that read a table, a join or a filter of the list. Show the user each change, wait for confirmation, then run and validate the changed transformations as above. The destination toolkit then brings its own objects on the model in sync.
 
 ## Output
 

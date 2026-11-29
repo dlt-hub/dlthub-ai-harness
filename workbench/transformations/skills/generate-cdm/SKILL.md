@@ -12,6 +12,8 @@ If missing, run `create-ontology` first.
 
 Read `_name` from `.dlthub/ontology/<cdm-name>/taxonomy.json` to determine `<cdm-name>` — all files in this skill are under that folder.
 
+**Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before step 2: the grain of its tables and its metrics say how people already read this data. Propose the grain (step 2) and the measures from it, and let the user confirm.
+
 Reference: DBML format — https://dbml.dbdiagram.io/
 
 ## Steps
@@ -110,6 +112,10 @@ Table fact_event_attendance [note: 'table_type:fact; grain:one row per person pe
 Required `note` fields per table type:
 - **Dimension**: `table_type`, `surrogate_key`, `scd_type`, `conformed`
 - **Fact**: `table_type`, `grain`
+
+## Update after the destination context changed
+
+`create-ontology` hands over a list of changes of `destination-context.md` only when a key, a grain or a measure changed. Change the tables of `CDM.dbml` that the list touches and nothing else. Show the user each change and wait for confirmation. Then hand the list over to `create-transformation`.
 
 ## Output
 
