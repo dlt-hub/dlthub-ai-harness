@@ -132,7 +132,7 @@ Toolkits write their artifacts into a user's workspace only at these locations, 
 | `.dlthub/schemas/export/` | exported dlt schemas (`export_schema_path`), only when the user wants them committed | dlt | committed |
 | `.dlthub/ontology/<name>/` | business knowledge and semantic information of one topic: `destination-context.md`, annotated source DBML, `taxonomy.json`, `ontology.ison`, `ontology.md`, `CDM.dbml`, the semantic views and native tables of any destination | transformations, destination toolkits | committed |
 | `.dlthub/explorations/<name>/` | data exploration plans | data-exploration | committed |
-| `.dlthub/<platform>/` | what one platform toolkit keeps, for example deploy records in `deploy/<environment>/` (`.dlthub/snowflake/`, `.dlthub/platform/`) | that platform toolkit only | committed |
+| `.dlthub/<platform>/` | what one platform toolkit keeps, for example deploy records in `deploy/<environment>/` and the user's Dockerfile of the workspace image in `deploy/Dockerfile` (`.dlthub/snowflake/`, `.dlthub/platform/`) | that platform toolkit only | committed |
 
 Rules for skill authors:
 

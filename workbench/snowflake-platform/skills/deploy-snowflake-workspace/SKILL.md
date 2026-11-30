@@ -38,11 +38,19 @@ The reason is the residency level of the dltHub app: (`setup-snowflake-workspace
 
 The image installs only what `uv.lock` has: a package that a job imports must be in it (`uv add <package>`).
 
+The image builds on `.dlthub/snowflake/deploy/Dockerfile`. The first deploy or dry run creates it from a template,
+and deploy never overwrites it. When a job needs more than Python packages in the image (system packages,
+certificates, an SSH client for a bastion host), change that file and commit it. Keep `FROM ${DLTHUB_BASE_IMAGE}` in
+its last stage, and keep keys out of the image: the job reads them from its secrets. A bastion host on port 22 needs
+an external access integration that allows it (`external_access_integration` in `[snowflake.deploy]`); the default
+one allows only port 443.
+
 ## 2. Check what will deploy
 
 ```sh
-uv run dlthub snowflake deploy --show-manifest   # every job with its type, triggers and profile; needs no connection
-uv run dlthub snowflake deploy --dry-run         # the plan with its warnings, and the SQL in .dlthub/snowflake/deploy/<environment>/
+uv run dlthub snowflake deploy --show-manifest     # every job with its type, triggers and profile; needs no connection
+uv run dlthub snowflake deploy --show-dockerfile   # the Dockerfile of the workspace image; needs no connection
+uv run dlthub snowflake deploy --dry-run           # the plan with its warnings, and the SQL in .dlthub/snowflake/deploy/<environment>/
 ```
 
 The manifest lists the interactive jobs too. The plan of the dry run says which jobs and triggers deploy skips.
