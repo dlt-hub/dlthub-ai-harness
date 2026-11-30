@@ -10,148 +10,17 @@
   },
   "plugins": [
     {
-      "name": "rest-api-pipeline",
-      "source": "./workbench/rest-api-pipeline",
-      "description": "Build dlt pipelines for REST APIs: find a source, scaffold the pipeline, add endpoints and incremental loading, debug it, validate the data and view it in a report.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
+      "name": "dlthub-setup",
+      "source": "./workbench/dlthub-setup",
+      "description": "Start here. Sets up uv, dlt[hub] and the dlthub workspace, then installs the dltHub toolkit for your task with the dlthub CLI.",
+      "version": "0.2.3",
+      "license": "Apache-2.0",
       "category": "data",
-      "tags": ["dlthub", "etl", "data-pipeline", "python"]
-    },
-    {
-      "name": "bootstrap",
-      "source": "./workbench/bootstrap",
-      "description": "Set up the Python environment for a dlthub workspace.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "workspace", "setup"]
-    },
-    {
-      "name": "data-exploration",
-      "source": "./workbench/data-exploration",
-      "description": "Get quick insights from a dlt pipeline: profile its tables, plan charts and assemble a marimo dashboard.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "marimo", "ibis", "data-exploration", "dashboards", "altair"]
-    },
-    {
-      "name": "dlthub-platform",
-      "source": "./workbench/dlthub-platform",
-      "description": "Platform toolkit (dltHub): deploy your dlthub workspace to the dltHub platform, schedule, maintain and debug its jobs, serve notebooks and data apps, and run background agents on them.",
-      "version": "0.5.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "deploy", "platform"]
-    },
-    {
-      "name": "init",
-      "source": "./workbench/init",
-      "description": "Shared rules, the workspace with its profiles and environments, secrets handling, troubleshooting and the workspace MCP server used by the other dlthub toolkits.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "init", "rules", "secrets", "profiles", "mcp"]
-    },
-    {
-      "name": "local-workspace",
-      "source": "./workbench/local-workspace",
-      "description": "Prepare a workspace for deployment, declare, run, debug and test dlt jobs on this machine. Platform toolkits depend on it.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "jobs", "local", "testing", "deployment"]
-    },
-    {
-      "name": "transformations",
-      "source": "./workbench/transformations",
-      "description": "Turn raw dlt pipeline data into a Canonical Data Model: annotate sources, build an ontology, design a Kimball-style model, write @dlt.hub.transformation functions, make them incremental and run them in jobs.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "transformation", "cdm", "kimball", "ibis", "dimensional-modeling"]
-    },
-    {
-      "name": "sql-database-pipeline",
-      "source": "./workbench/sql-database-pipeline",
-      "description": "Load tables from any SQLAlchemy-supported database into a destination with dlt, and tune performance with the available backends.",
-      "version": "0.3.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "etl", "data-pipeline", "python", "sql", "database"]
-    },
-    {
-      "name": "data-quality",
-      "source": "./workbench/data-quality",
-      "description": "Develop data quality checks and metrics on the data of a dlt pipeline, run them after every load, and debug a failed check down to its rows and the load that brought them.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "data-quality", "validation", "checks", "metrics"]
-    },
-    {
-      "name": "filesystem-pipeline",
-      "source": "./workbench/filesystem-pipeline",
-      "description": "Load CSV, Parquet, JSONL or custom files from local disk, S3, GCS, Azure or SFTP into a destination with dlt.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "filesystem", "s3", "gcs", "azure", "sftp", "csv", "parquet", "jsonl"]
-    },
-    {
-      "name": "quick-start",
-      "source": "./workbench/quick-start",
-      "description": "A guided path from ingestion to visualization, transformation and deployment in 3-5 prompts.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "quick-start", "onboarding", "demo", "router"]
-    },
-    {
-      "name": "one-shot",
-      "source": "./workbench/one-shot",
-      "description": "Try dltHub end to end: deploy a sample pipeline to the dltHub platform in one go after uvx dlthub-start. Requires dltHub Platform.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "pipeline", "one-shot", "data-pipeline", "python"]
-    },
-    {
-      "name": "dlthub-init-skills",
-      "source": "./workbench/dlthub-init-skills",
-      "description": "Build a minimal custom REST API pipeline and deploy it to the dltHub platform after running uvx dlthub-init. Requires dltHub Platform.",
-      "version": "0.2.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "init", "pipeline", "deploy", "rest-api"]
-    },
-    {
-      "name": "performance",
-      "source": "./workbench/performance",
-      "description": "Find the slow stage of a dlt pipeline (extract, normalize or load) and tune parallelism, workers, buffers, file rotation and batching.",
-      "version": "0.3.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "performance", "optimization", "parallelism", "throughput", "memory"]
-    },
-    {
-      "name": "destination-snowflake",
-      "source": "./workbench/destination-snowflake",
-      "description": "Destination toolkit (Snowflake): connect to Snowflake and load into it, migrate tables that another tool created, keep a frozen state of the business and semantic context that the account has and check it for drift, and build semantic views and dynamic tables from the ontology and the CDM. Hands Snowflake internals to Cortex Code.",
-      "version": "0.1.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "snowflake", "destination", "connection", "semantic-view", "dynamic-table", "ontology", "cortex"]
-    },
-    {
-      "name": "snowflake-platform",
-      "source": "./workbench/snowflake-platform",
-      "description": "Platform toolkit (Snowflake): deploy, run and maintain dlt jobs on Snowflake with the SPCS Context Runner: the runner install, the deploy and data connections of the jobs, environments, job runs, logs and the dltHub control plane.",
-      "version": "0.3.0",
-      "license": "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE",
-      "category": "data",
-      "tags": ["dlthub", "snowflake", "spcs", "deployment", "cortex", "cortex-code"]
+      "tags": [
+        "dlthub",
+        "workspace",
+        "setup"
+      ]
     }
   ]
 }

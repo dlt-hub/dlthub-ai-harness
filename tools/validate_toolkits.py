@@ -36,9 +36,9 @@ AI_DIR = "workbench"
 
 # the toolkit index lives in the router skill, which `init` installs for every agent
 _ROUTER_SKILL = "workbench/init/skills/dlthub-router/SKILL.md"
-# `init` is the base itself, `local-workspace` adds to its rules and `bootstrap` only scaffolds the
-# environment, so none of them has a workflow rule
-_NON_WORKFLOW_TOOLKITS = {"init", "local-workspace", "bootstrap"}
+# `init` is the base itself, `local-workspace` adds to its rules and `dlthub-setup` is the launcher
+# that installs the others, so none of them has a workflow rule
+_NON_WORKFLOW_TOOLKITS = {"init", "local-workspace", "dlthub-setup"}
 # an index row: "<intent text> → <toolkit> | <entry skill>", captures the toolkit
 _INDEX_ENTRY = re.compile(r"→\s*([a-z][\w-]*)\s*\|")
 _INDEX_HEADER = "toolkit"
@@ -95,7 +95,11 @@ _RETIRED_PATHS = (
 MAX_DESCRIPTION_CHARS = 1024
 
 _EXPECTED_AUTHOR = "ScaleVector GmbH"
+# The directory checks the publisher name against the GitHub org.
+_AUTHORS = {"dlthub-setup": "dltHub"}
 _EXPECTED_LICENSE = "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE"
+# Plugins under an open-source license, each with its own LICENSE file.
+_OPEN_SOURCE_LICENSES = {"dlthub-setup": "Apache-2.0"}
 
 # argument-hint tokens use the [bracket] convention: "[pipeline-name] [query]"
 _ARGUMENT_HINT_TOKEN = re.compile(r"^\[[\w-]+\]$")
@@ -1208,18 +1212,22 @@ def validate(
 
             author = pjson.get("author", {})
             author_name = author.get("name", "") if isinstance(author, dict) else ""
-            if author_name != _EXPECTED_AUTHOR:
+            expected_author = _AUTHORS.get(pname, _EXPECTED_AUTHOR)
+            if author_name != expected_author:
                 errors.append(
                     f"[{pname}] plugin.json author.name '{author_name}' "
-                    f"!= expected '{_EXPECTED_AUTHOR}'"
+                    f"!= expected '{expected_author}'"
                 )
 
             license_val = pjson.get("license", "")
-            if license_val != _EXPECTED_LICENSE:
+            expected_license = _OPEN_SOURCE_LICENSES.get(pname, _EXPECTED_LICENSE)
+            if license_val != expected_license:
                 errors.append(
                     f"[{pname}] plugin.json license '{license_val}' "
-                    f"!= expected '{_EXPECTED_LICENSE}'"
+                    f"!= expected '{expected_license}'"
                 )
+            if pname in _OPEN_SOURCE_LICENSES and not (plugin_dir / "LICENSE").is_file():
+                errors.append(f"[{pname}] open-source plugin has no LICENSE file")
 
             # `toolkit list` shows plugin.json, the Claude marketplace shows marketplace.json
             for label in (PLATFORM_LABEL, DESTINATION_LABEL):
