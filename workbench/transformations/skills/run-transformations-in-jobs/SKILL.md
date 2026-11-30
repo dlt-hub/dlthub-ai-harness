@@ -93,19 +93,34 @@ So after a failure you fix the job that failed. The jobs behind it catch up by t
 
 ## 4. Block bad data
 
-Run the checks of a step in its job, after `pipeline.run`, and raise when one fails:
+Declare the checks of a step on its transformation, and run them in its job after `pipeline.run`, with
+`raise_on_failed_checks=True`:
 
 ```python
+from dlt.hub import data_quality as dq
+
+
+@dq.with_checks(
+    dq.checks.is_primary_key("id"),
+    dq.checks.case("estimated_cost >= 0", name="cost_not_negative"),
+)
+@dlt.hub.transformation(name="costed_jobs", write_disposition="append", primary_key="id")
+def costed_jobs(dataset: dlt.Dataset) -> Any: ...
+
+
 def transform_actions_costs() -> None:
     costs_pipeline.run(costed_jobs(ingest_pipeline.dataset()))
-    # a failed check fails the job run: the rollup waits until this job is fresh again
-    check_costed_jobs(costs_pipeline.dataset())
+    # a failed check raises: the rollup waits until this job is fresh again
+    print(dq.run(costs_pipeline, raise_on_failed_checks=True))
 ```
 
-- The job run fails, the job is not fresh, and every job behind it waits.
+- `dq.run` reads the declared checks from the schema of the pipeline. A check for this job only goes into
+  `checks={"<table>": [...]}` of the same call.
+- A failed check raises `DataQualityChecksFailed`. The job run fails, the job is not fresh, and every job behind
+  it waits.
 - **The data of the failed job run stays at the destination.** The check stops the jobs behind it, it does not
   roll back. The next job run of the failed job gets the failed window again, together with the new one.
-- The checks themselves are the work of the **data-quality** toolkit: `run-data-quality` has the call that raises.
+- Which checks to declare, and how to read a failed one, is the work of the **data-quality** toolkit.
 
 ## 5. Refresh and backfill the chain
 
