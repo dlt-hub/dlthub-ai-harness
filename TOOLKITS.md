@@ -6,7 +6,7 @@ How the dltHub AI Harness organizes toolkits and how `dlthub ai toolkit` install
 
 ```
 .claude-plugin/
-  marketplace.json          # registry of all plugins (for Claude marketplace)
+  marketplace.json          # Claude Code marketplace: only the dlthub-setup launcher; dlt reads toolkits from workbench/
 workbench/
   init/                     # shared foundation toolkit
     .claude-plugin/
@@ -30,8 +30,7 @@ workbench/
     .claudeignore
   dlthub-setup/             # launcher: the marketplace entry point
     .claude-plugin/
-      plugin.json
-      toolkit.json          # {"listed": false}, no dependencies
+      plugin.json           # no toolkit.json: the plugin directories reject it
     skills/
       setup-dlthub-workspace/
         SKILL.md
@@ -98,7 +97,7 @@ dlthub-specific metadata goes in `.claude-plugin/toolkit.json` alongside `plugin
 
 A **platform toolkit** deploys and runs a workspace on one platform: `dlthub-platform` for the dltHub platform, `snowflake-platform` for Snowflake. Platform toolkits are pluggable, so every other toolkit is agnostic to them:
 
-- **The label.** A platform toolkit starts its description with `Platform toolkit (<platform>):`, in both `plugin.json` and `marketplace.json`. `dlthub ai toolkit list` shows it, so an agent can tell which toolkits deploy and where. The label is reserved for platform toolkits.
+- **The label.** A platform toolkit starts its description with `Platform toolkit (<platform>):`, in `plugin.json`. `dlthub ai toolkit list` shows it, so an agent can tell which toolkits deploy and where. The label is reserved for platform toolkits.
 - **Toolkits that require a platform.** A toolkit that works only with one platform but is not its platform toolkit (`one-shot` and `dlthub-init-skills`, guided first deploys to the dltHub platform) ends its description with `Requires <platform> Platform.`, for example `Requires dltHub Platform.`. It may name its platform, like a platform toolkit, and the router and the generic toolkits do not name it.
 - **Visibility.** A platform toolkit, and a toolkit that requires a platform, names the agents it is made for in `agents` (`snowflake-platform` is for Cortex Code, the dltHub ones are for every other agent). Its MCP tools come through `mcp_features` on `dlt-workspace-mcp`, never a second server.
 - **Dependencies point one way.** A platform toolkit depends on `init` and `local-workspace` (jobs, deployments, local debug runs, the `prod` profile), and on the destination toolkit of its platform when there is one (`snowflake-platform` → `destination-snowflake`). It may name the generic toolkits in its handovers. No other toolkit depends on a platform toolkit.
@@ -112,7 +111,7 @@ A **platform toolkit** deploys and runs a workspace on one platform: `dlthub-pla
 
 A **destination toolkit** carries what one destination needs, beyond what dlt does for every destination: the connection, loading into it, and the ecosystem around it, such as the business context the destination already has, the semantic layer, and the destination's own ways to build a model (for example dynamic tables on Snowflake). The first is `destination-snowflake`. Platform toolkits are about deployments, jobs and observability; destination toolkits are about the destination and its data:
 
-- **The label.** A destination toolkit starts its description with `Destination toolkit (<destination>):`, in both `plugin.json` and `marketplace.json`. The label is reserved for destination toolkits.
+- **The label.** A destination toolkit starts its description with `Destination toolkit (<destination>):`, in `plugin.json`. The label is reserved for destination toolkits.
 - **Visibility.** Every agent sees a destination toolkit. What only some agents can use is a component with its own `agents` in `components`: in `destination-snowflake`, the handover to Cortex Code (`delegate-to-cortex-code`) is for every agent but `cortex`.
 - **Dependencies point one way.** A destination toolkit depends on `init`. Only a platform toolkit depends on a destination toolkit, its own destination's. A destination toolkit never depends on or names a platform toolkit: it hands jobs and deployment to "the installed platform toolkit".
 - **Generic toolkits name no destination toolkit.** At each hook point they ask for "the destination toolkit" of the destination, and send a missing one to `dlthub-router`. The hook points: where a destination is chosen or configured (pipeline creation, `setup-secrets`, `setup-profiles`, `configure-job-profiles`, the production destination in `prepare-deployment`), where a load fails on the destination (the debug skills), where the data of a new pipeline may exist already (`find-source`), and where a model is built (`annotate-sources`, `create-ontology`, `generate-cdm`, `create-transformation`, `create-incremental-transformation`), so that the destination context, semantic layers and the destination's own tables plug into the transformations toolkit.

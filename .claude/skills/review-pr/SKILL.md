@@ -44,7 +44,7 @@ gh pr diff PR_ID
 
 ```sh
 make lint                                              # validator, tests, ruff, mypy, installs for every agent
-python3 .github/scripts/version_check.py origin/<baseRefName>   # a changed toolkit bumps plugin.json and marketplace.json
+python3 .github/scripts/version_check.py origin/<baseRefName>   # a changed toolkit bumps plugin.json (the launcher also marketplace.json)
 gh pr checks PR_ID
 ```
 

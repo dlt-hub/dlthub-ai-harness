@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the plugin marketplace and the skills, commands, rules and agents of each toolkit.
+"""Validate the toolkits under workbench/ (skills, commands, rules, agents) and the marketplace.
 
 Usage: python tools/validate_toolkits.py [toolkit-name]
 """
@@ -100,6 +100,10 @@ _AUTHORS = {"dlthub-setup": "dltHub"}
 _EXPECTED_LICENSE = "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE"
 # Plugins under an open-source license, each with its own LICENSE file.
 _OPEN_SOURCE_LICENSES = {"dlthub-setup": "Apache-2.0"}
+# The Claude Code marketplace lists only the launcher. dlt reads every toolkit from workbench/,
+# and `npx skills add` offers the skills of the plugins that the marketplace lists.
+_MARKETPLACE = ".claude-plugin/marketplace.json"
+_MARKETPLACE_PLUGINS = {"dlthub-setup"}
 
 # argument-hint tokens use the [bracket] convention: "[pipeline-name] [query]"
 _ARGUMENT_HINT_TOKEN = re.compile(r"^\[[\w-]+\]$")
@@ -736,7 +740,7 @@ def validate_workflow(
     pname: str,
     plugin_dir: Path,
     component_names: set[str],
-    marketplace_names: set[str],
+    toolkit_names: set[str],
     errors: list[str],
     warnings: list[str],
 ) -> None:
@@ -769,10 +773,10 @@ def validate_workflow(
         for ref in sorted(handover_refs):
             if ref == pname:
                 warnings.append(f"[{pname}] workflow.md handover references itself")
-            elif ref not in marketplace_names:
+            elif ref not in toolkit_names:
                 errors.append(
                     f"[{pname}] workflow.md handover references '{ref}' "
-                    f"but no such toolkit in marketplace"
+                    f"but no such toolkit in {AI_DIR}/"
                 )
 
 
@@ -799,7 +803,7 @@ def root_doc_refs(plugin_dir: Path, root: Path) -> list[tuple[str, str]]:
 def validate_toolkit_content(
     pname: str,
     plugin_dir: Path,
-    marketplace_names: set[str],
+    toolkit_names: set[str],
     inventory: dict[str, dict],
     errors: list[str],
     warnings: list[str],
@@ -824,7 +828,7 @@ def validate_toolkit_content(
         pname,
         plugin_dir,
         skill_names | agent_names | dependency_names,
-        marketplace_names,
+        toolkit_names,
         errors,
         warnings,
     )
@@ -940,7 +944,7 @@ def _validate_rules(pname: str, plugin_dir: Path, errors: list[str]) -> None:
 
 def validate_index_drift(
     root: Path,
-    marketplace_names: set[str],
+    toolkit_names: set[str],
     inventory: dict[str, dict],
     errors: list[str],
 ) -> None:
@@ -957,7 +961,7 @@ def validate_index_drift(
     destination = {name for name, tk in inventory.items() if tk["destination"]}
     expected = {
         name
-        for name in marketplace_names
+        for name in toolkit_names
         if name in inventory
         and name not in _NON_WORKFLOW_TOOLKITS
         and name not in on_platform
@@ -985,7 +989,7 @@ def validate_index_drift(
     for name in sorted(indexed - expected - on_platform - destination):
         errors.append(
             f"[init] dlthub-router index lists '{name}' "
-            "which is not a listed workflow toolkit in marketplace.json"
+            f"which is not a listed workflow toolkit in {AI_DIR}/"
         )
     if platform and not any(_PLATFORM_ROW.search(line) for line in lines):
         errors.append(
@@ -1157,6 +1161,36 @@ def validate_capability_coverage(
             errors.append(f"[{name}] workflow.md does not reference '{missing}'")
 
 
+def validate_marketplace(root: Path, toolkit_names: set[str], errors: list[str]) -> None:
+    """Check that the Claude Code marketplace lists exactly the launcher, at its folder and version."""
+    path = root / _MARKETPLACE
+    if not path.exists():
+        errors.append(f"Missing {_MARKETPLACE}")
+        return
+    entries = {e.get("name", "<unnamed>"): e for e in json.loads(path.read_text()).get("plugins", [])}
+    for name in sorted(set(entries) - _MARKETPLACE_PLUGINS):
+        errors.append(
+            f"[{name}] is listed in {_MARKETPLACE}, which lists only"
+            f" {', '.join(sorted(_MARKETPLACE_PLUGINS))}: dlt installs every toolkit from {AI_DIR}/"
+        )
+    for name in sorted(_MARKETPLACE_PLUGINS - set(entries)):
+        errors.append(f"[{name}] is missing from {_MARKETPLACE}")
+    for name in sorted(set(entries) & _MARKETPLACE_PLUGINS):
+        entry = entries[name]
+        if entry.get("source") != f"./{AI_DIR}/{name}":
+            errors.append(f"[{name}] marketplace source must be './{AI_DIR}/{name}'")
+        if name not in toolkit_names:
+            errors.append(f"[{name}] is listed in {_MARKETPLACE} but has no folder in {AI_DIR}/")
+            continue
+        pjson_path = root / AI_DIR / name / ".claude-plugin" / "plugin.json"
+        version = json.loads(pjson_path.read_text()).get("version") if pjson_path.exists() else None
+        if entry.get("version") != version:
+            errors.append(
+                f"[{name}] marketplace version {entry.get('version')} != plugin.json version"
+                f" {version}"
+            )
+
+
 def validate(
     root: Path, only: str | None = None
 ) -> tuple[list[str], list[str], dict[str, set[str]]]:
@@ -1164,39 +1198,16 @@ def validate(
     errors: list[str] = []
     warnings: list[str] = []
 
-    marketplace_path = root / ".claude-plugin" / "marketplace.json"
-    if not marketplace_path.exists():
-        errors.append(f"Missing {marketplace_path.relative_to(root)}")
-        return errors, warnings, {}
-
-    marketplace = json.loads(marketplace_path.read_text())
-    marketplace_names = {e.get("name") for e in marketplace.get("plugins", [])}
-
+    # dlt reads every toolkit from its folder under workbench/
     inventory = build_component_inventory(root)
+    toolkit_names = set(inventory)
 
     all_skills: dict[str, set[str]] = {}
 
-    for entry in marketplace.get("plugins", []):
-        pname = entry.get("name", "<unnamed>")
-        source = entry.get("source", "")
-        plugin_dir = root / source
+    for pname in sorted(toolkit_names):
+        plugin_dir = root / AI_DIR / pname
 
         if only and pname != only:
-            continue
-
-        source_path = Path(source)
-        clean = str(source_path).lstrip("./")
-        if not clean.startswith("workbench/"):
-            errors.append(f"[{pname}] source '{source}' must be under ./workbench/")
-
-        if Path(source).name != pname:
-            errors.append(
-                f"[{pname}] source last segment '{Path(source).name}' "
-                f"must match plugin name '{pname}'"
-            )
-
-        if not plugin_dir.is_dir():
-            errors.append(f"[{pname}] directory not found: {source}")
             continue
 
         pjson_path = plugin_dir / ".claude-plugin" / "plugin.json"
@@ -1207,7 +1218,7 @@ def validate(
             if pjson.get("name") != pname:
                 errors.append(
                     f"[{pname}] plugin.json name '{pjson.get('name')}' "
-                    f"!= marketplace name '{pname}'"
+                    f"!= directory name '{pname}'"
                 )
 
             author = pjson.get("author", {})
@@ -1229,35 +1240,16 @@ def validate(
             if pname in _OPEN_SOURCE_LICENSES and not (plugin_dir / "LICENSE").is_file():
                 errors.append(f"[{pname}] open-source plugin has no LICENSE file")
 
-            # `toolkit list` shows plugin.json, the Claude marketplace shows marketplace.json
-            for label in (PLATFORM_LABEL, DESTINATION_LABEL):
-                in_plugin = pjson.get("description", "").startswith(label)
-                if in_plugin != entry.get("description", "").startswith(label):
-                    errors.append(
-                        f"[{pname}] '{label}' must start the description in both"
-                        " plugin.json and marketplace.json, or in neither"
-                    )
-
         all_skills[pname] = validate_toolkit_content(
-            pname, plugin_dir, marketplace_names, inventory, errors, warnings
+            pname, plugin_dir, toolkit_names, inventory, errors, warnings
         )
 
     if only and only not in all_skills:
-        errors.append(f"Toolkit '{only}' not found in marketplace.json")
+        errors.append(f"Toolkit '{only}' not found in {AI_DIR}/")
 
     if not only:
-        ai_dir = root / AI_DIR
-        if ai_dir.is_dir():
-            for d in sorted(ai_dir.iterdir()):
-                if not d.is_dir() or d.name.startswith("."):
-                    continue
-                if d.name not in marketplace_names:
-                    errors.append(
-                        f"[{d.name}] directory exists in {AI_DIR}/ "
-                        f"but is not listed in marketplace.json"
-                    )
-
-        validate_index_drift(root, marketplace_names, inventory, errors)
+        validate_marketplace(root, toolkit_names, errors)
+        validate_index_drift(root, toolkit_names, inventory, errors)
         validate_capability_coverage(root, inventory, errors)
         validate_platform_agnostic(root, inventory, errors)
         validate_destination_agnostic(root, inventory, errors)

@@ -92,7 +92,7 @@ Check `README.md`, `CLAUDE.md`, and `EVALS.md` in the repo root for content that
 - **Skill/command tables** — do skill names, step numbers, and descriptions match the actual SKILL.md frontmatter and workflow?
 - **CLI examples** — do `dlthub ai` commands shown in the docs match the current CLI interface? Run `dlthub ai --help` and `dlthub ai toolkit --help` to verify.
 - **Architecture diagrams** — do mermaid diagrams reflect the current toolkit set and their relationships?
-- **Marketplace references** — does the marketplace.json content (names, descriptions, tags) match what README/CLAUDE.md say?
+- **Marketplace references** — does marketplace.json list only `dlthub-setup`, and do README/CLAUDE.md describe it that way (toolkits install with the dlthub CLI, never as plugins)?
 - **EVALS.md** — do the documented tools, directory structure, config format, and CLI examples match the actual scripts in `tools/` and skill files in `.claude/skills/`? Check that `create_eval_workspace.py`, `run_trigger_eval.py`, `list_skill_descriptions.py` usage examples are accurate.
 
 ### How to fix

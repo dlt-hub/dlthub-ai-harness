@@ -137,8 +137,8 @@ def test_platform_toolkit_depends_on_and_names_its_destination_toolkit(tmp_path:
     assert agnostic_errors(tmp_path) == []
 
 
-def test_label_in_plugin_and_marketplace() -> None:
-    """The shipped destination toolkit carries the label in both descriptions."""
-    errors, _, _ = V.validate(REPO_ROOT, "destination-snowflake")
+def test_label_in_plugin_json() -> None:
+    """The shipped destination toolkit carries the label in plugin.json, which `toolkit list` shows."""
+    inventory = V.build_component_inventory(REPO_ROOT)
 
-    assert not [e for e in errors if V.DESTINATION_LABEL in e]
+    assert inventory["destination-snowflake"]["destination_name"] == "Snowflake"

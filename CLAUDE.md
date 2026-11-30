@@ -5,8 +5,8 @@ A collection of **toolkits** (compatible with Claude Code plugins) for data engi
 ## Structure
 
 ```
-.claude-plugin/marketplace.json    # Marketplace catalog listing all toolkits
-workbench/                                # All toolkits live here
+.claude-plugin/marketplace.json    # Claude Code marketplace: lists only the dlthub-setup launcher
+workbench/                                # All toolkits live here; dlt installs them from here
   <toolkit-name>/                  # One directory per toolkit
     .claude-plugin/plugin.json     # Plugin manifest (strict Claude schema, name must match directory)
     .claude-plugin/toolkit.json    # dlthub-specific metadata: dependencies, listed, agents, mcp_features (optional)
@@ -20,7 +20,7 @@ workbench/                                # All toolkits live here
   *-platform/                      # Platform toolkits: deploy and run on one platform (see TOOLKITS.md)
   destination-*/                   # Destination toolkits: connect, load and model on one destination (see TOOLKITS.md)
 tools/                             # Dev tooling
-  validate_toolkits.py             # Marketplace & plugin consistency checker
+  validate_toolkits.py             # Toolkit & marketplace consistency checker
   extract_refs.py                  # Extract component map & external URLs from a toolkit
   create_eval_workspace.py         # Build trigger eval workspaces (see EVALS.md)
   run_trigger_eval.py              # Run trigger evals
@@ -32,7 +32,7 @@ Makefile                           # make validate-toolkits
 
 ## Toolkit conventions
 
-Every toolkit under `workbench/` must be listed in `marketplace.json`.
+A toolkit is a folder under `workbench/`: `dlthub ai toolkit list` and `install` read it from there. The Claude Code marketplace (`.claude-plugin/marketplace.json`) lists only `dlthub-setup`, the launcher that installs the other toolkits with the dlthub CLI: never add a toolkit to it.
 
 A toolkit is a Claude Code plugin. It can contain:
 
@@ -112,12 +112,12 @@ All toolkits are Claude plugins. To create a toolkit, use the installed `plugin-
 ## Validation & Maintenance
 
 ### Quick check
-Run after any change to skills, rules, commands, or marketplace.json:
+Run after any change to skills, rules, commands, or plugin.json:
 ```
 make validate-toolkits
 ```
 Checks:
-- marketplace and `plugin.json` names
+- `plugin.json` names, and a marketplace that lists only the launcher at its folder and version
 - skill frontmatter
 - rule format
 - command files

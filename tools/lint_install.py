@@ -15,7 +15,6 @@ from pathlib import Path
 
 AGENTS = ["claude", "cursor", "codex", "cortex"]
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 AI_DIR = REPO_ROOT / "workbench"
 # where each agent reads the MCP server from, relative to the project or to $SNOWFLAKE_HOME
 MCP_CONFIGS = {
@@ -27,8 +26,8 @@ MCP_CONFIGS = {
 
 
 def get_toolkit_names() -> list[str]:
-    data = json.loads(MARKETPLACE.read_text())
-    return [p["name"] for p in data["plugins"]]
+    """Every toolkit folder, as dlt finds them; the marketplace lists only the launcher."""
+    return sorted(path.parents[1].name for path in AI_DIR.glob("*/.claude-plugin/plugin.json"))
 
 
 def toolkit_meta(name: str) -> dict:

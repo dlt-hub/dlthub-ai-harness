@@ -1,4 +1,6 @@
-"""Fail if a toolkit changed vs BASE without a version bump in plugin.json and marketplace.json.
+"""Fail if a toolkit changed vs BASE without a version bump in its plugin.json.
+
+The marketplace lists only the launcher: a toolkit it lists bumps its marketplace entry too.
 
 Usage: version_check.py BASE_REF   (compares BASE_REF...HEAD, i.e. against the merge base)
 """
@@ -29,7 +31,8 @@ def main(base):
         pj = f"workbench/{t}/.claude-plugin/plugin.json"
         old_p, new_p = show(base, pj), show("HEAD", pj)
         head_mkt_version = mkt_version(head_mkt, t)
-        if new_p is not None and new_p.get("version") != head_mkt_version:
+        # only a toolkit that the marketplace lists has a second version to keep equal
+        if new_p is not None and head_mkt_version is not None and new_p.get("version") != head_mkt_version:
             errors.append(f"Toolkit '{t}': version in {pj} is {new_p.get('version')} but marketplace.json "
                           f"has {head_mkt_version}. Make them equal.")
         if old_p is None or new_p is None:
@@ -38,8 +41,8 @@ def main(base):
             (pj, old_p.get("version"), new_p.get("version")),
             (f".claude-plugin/marketplace.json (entry '{t}')", mkt_version(base_mkt, t), head_mkt_version),
         ]:
-            if old is None:
-                continue  # entry did not exist on base
+            if old is None or new is None:
+                continue  # entry did not exist on base, or the marketplace no longer lists it
             if semver(old) is None:
                 errors.append(f"Toolkit '{t}': base version in {label} is '{old}', not X.Y.Z. Fix it on base.")
             elif semver(new) is None or semver(new) <= semver(old):

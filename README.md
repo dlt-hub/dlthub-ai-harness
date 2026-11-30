@@ -35,7 +35,7 @@ The harness gives your coding assistant **toolkits**. Each toolkit holds a guide
 
 A **Toolkit** contains skills, commands, rules, agents, and an MCP server — tied together by a **workflow** that tells the assistant which skill to run at each step and how to use the MCP server.
 
-All toolkits depend on `init` for shared rules, secrets handling, and the MCP server. When using the `dlthub ai` CLI, `init` is installed automatically as a dependency. When using the Claude marketplace, install the `init` plugin separately.
+All toolkits depend on `init` for shared rules, secrets handling, and the MCP server. When using the `dlthub ai` CLI, `init` is installed automatically as a dependency. The Claude Code marketplace offers only `dlthub-setup`, which installs `init` and the toolkits with the `dlthub` CLI.
 
 ![dltHub AI Harness](images/ai_workbench.png)
 
@@ -197,33 +197,24 @@ Install only the `dlthub-setup` plugin from the marketplace. Start a Claude Code
 
 Then say what you want to build, for example *"load data from the Stripe API"*. The `setup-dlthub-workspace` skill installs `uv` and `dlt[hub]`, then installs `init` and the toolkit for your task with the `dlthub` CLI. Every toolkit then comes from one channel, so you do not get two copies.
 
-**Toolkit plugins (deprecated).** The marketplace still lists each toolkit as a plugin, so current users keep getting updates. Do not install them together with `dlthub-setup`: the `dlthub` CLI does not see plugins and installs a second copy.
-
-```
-/plugin install init@dlthub-ai-harness --scope project
-/plugin install quick-start@dlthub-ai-harness --scope project
-/plugin install rest-api-pipeline@dlthub-ai-harness --scope project
-/plugin install sql-database-pipeline@dlthub-ai-harness --scope project
-/plugin install filesystem-pipeline@dlthub-ai-harness --scope project
-/plugin install dlthub-platform@dlthub-ai-harness --scope project
-/plugin install data-exploration@dlthub-ai-harness --scope project
-/plugin install transformations@dlthub-ai-harness --scope project
-/plugin install data-quality@dlthub-ai-harness --scope project
-/plugin install performance@dlthub-ai-harness --scope project
-```
-
 A new plugin becomes active after `/reload-plugins` or in a new session.
 
-**Moving from the `dlthub-ai-workbench` marketplace.** The marketplace was renamed to `dlthub-ai-harness`. If you added it under its old name, your plugins keep working: an update keeps the old local name. But the `@dlthub-ai-harness` commands in this README do not find the marketplace, and teammates who add it now get the new name. To match, remove the marketplace, which also uninstalls its plugins. Then add it again and reinstall `init`, which every toolkit depends on, and the toolkits you use:
+**Toolkit plugins (removed).** The marketplace no longer lists the toolkits as plugins: a toolkit plugin you installed from it gets no more updates. Uninstall it, and install `dlthub-setup`, which installs the toolkits with the `dlthub` CLI. A plugin next to a CLI install is a second copy, because the CLI does not see plugins.
+
+```
+/plugin uninstall <toolkit>@dlthub-ai-harness
+/plugin install dlthub-setup@dlthub-ai-harness --scope project
+```
+
+**Moving from the `dlthub-ai-workbench` marketplace.** The marketplace was renamed to `dlthub-ai-harness`. Remove it under its old name, which also uninstalls its plugins, then add it again and install `dlthub-setup`:
 
 ```
 /plugin marketplace remove dlthub-ai-workbench
 /plugin marketplace add dlt-hub/dlthub-ai-harness
-/plugin install init@dlthub-ai-harness --scope project
-/plugin install <toolkit>@dlthub-ai-harness --scope project
+/plugin install dlthub-setup@dlthub-ai-harness --scope project
 ```
 
-If your project commits `.claude/settings.json`, change each `<toolkit>@dlthub-ai-workbench` key under `enabledPlugins` to `<toolkit>@dlthub-ai-harness`. An old key does not load the plugin and shows no error.
+If your project commits `.claude/settings.json`, remove each `<toolkit>@dlthub-ai-workbench` key under `enabledPlugins`. An old key does not load the plugin and shows no error.
 
 **Other hosts (maintainers).** `tools/generate_catalogs.py` makes the `dlthub-setup` catalogs for Cursor and Codex from the Claude files. Do not edit generated files. Edit the source and run `uv run python tools/generate_catalogs.py`. CI fails when they differ.
 

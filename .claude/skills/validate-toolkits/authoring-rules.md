@@ -63,7 +63,7 @@ below): report its findings and check the rest by reading. Each rule lists mista
 ## Platform toolkits
 
 9. **Labels, and generic toolkits name no platform.** A platform toolkit's description starts with
-   `Platform toolkit (<platform>):` (plugin.json and marketplace.json). A toolkit that works only with one platform
+   `Platform toolkit (<platform>):` (plugin.json). A toolkit that works only with one platform
    ends with `Requires <platform> Platform.`. Generic toolkits never name a platform, its toolkits or skills, never
    run prefixed platform commands (`dlthub deploy`), never install `dlt[hub]` or `dlthub-client`, and write
    `deploy`, `job run`, `job logs` without a prefix. No toolkit depends on a platform toolkit.
