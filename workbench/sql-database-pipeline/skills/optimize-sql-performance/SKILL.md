@@ -40,7 +40,7 @@ Match the symptom to a lever. They **compose** — apply every one that fits; ju
 
 **Faster backend** — the single biggest lever for row-transfer speed:
 
-**Size the table first.** Get row count and average row width (`SELECT count(*)`, a sampled `avg(length(...))` or table stats). Compare it with the RAM of the runner. The dltHub platform default instance has a few GiB and no spill to disk. Out of RAM, a job is killed (exit 137), stalls (exit 247) or hangs until `execute.timeout`.
+**Size the table first.** Get row count and average row width (`SELECT count(*)`, a sampled `avg(length(...))` or table stats). Compare it with the RAM of the runner. The default instance of a platform runner has a few GiB and no spill to disk. Out of RAM, a job is killed (exit 137), stalls (exit 247) or hangs until `execute.timeout`.
 
 | backend | use when | trade-offs |
 |---|---|---|
@@ -112,7 +112,7 @@ For **orchestrated / decomposed** parallel runs (e.g. Airflow `parallel-isolated
 
 - Re-run and compare per-table time in `pipeline.last_trace` against step 1.
 - **Errors under bigger chunks / higher concurrency** → use `debug-sql-database-pipeline`.
-- **Memory-bound on the dltHub platform?** Use every pipeline-side fix first: backend, `chunk_size`, fewer columns/rows, sliced backfill, buffers and rotation (`optimize-performance`). A bigger instance is the last resort and needs the user's explicit approval (`optimize-performance`, Step 4). It costs more on every run, and a job that holds the whole table in memory fails on the next tier too.
+- **Memory-bound on a platform runner?** Use every pipeline-side fix first: backend, `chunk_size`, fewer columns/rows, sliced backfill, buffers and rotation (`optimize-performance`). A bigger instance is the last resort and needs the user's explicit approval (`optimize-performance`, Step 4). It costs more on every run, and a job that holds the whole table in memory fails on the next tier too.
 - **Stop or repeat — check in, don't loop autonomously.** Report the before/after to the user, then:
   - **Stop** when it meets the user's goal (fast enough / fits memory), the last lever gave **no meaningful improvement** (diminishing returns), or you've hit an external ceiling (source DB throughput, network bandwidth) that tuning can't move.
   - **Repeat** with the next matching lever, one at a time. "Fast enough" is the user's call — a minor improvement may already be enough, so confirm before another round rather than chasing micro-gains.

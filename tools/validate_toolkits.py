@@ -1162,12 +1162,14 @@ def validate_capability_coverage(
 
 
 def validate_marketplace(root: Path, toolkit_names: set[str], errors: list[str]) -> None:
-    """Check that the Claude Code marketplace lists exactly the launcher, at its folder and version."""
+    """Check that the Claude Code marketplace lists exactly the launcher, at its folder and
+    version."""
     path = root / _MARKETPLACE
     if not path.exists():
         errors.append(f"Missing {_MARKETPLACE}")
         return
-    entries = {e.get("name", "<unnamed>"): e for e in json.loads(path.read_text()).get("plugins", [])}
+    plugins = json.loads(path.read_text()).get("plugins", [])
+    entries = {e.get("name", "<unnamed>"): e for e in plugins}
     for name in sorted(set(entries) - _MARKETPLACE_PLUGINS):
         errors.append(
             f"[{name}] is listed in {_MARKETPLACE}, which lists only"
@@ -1217,8 +1219,7 @@ def validate(
             pjson = json.loads(pjson_path.read_text())
             if pjson.get("name") != pname:
                 errors.append(
-                    f"[{pname}] plugin.json name '{pjson.get('name')}' "
-                    f"!= directory name '{pname}'"
+                    f"[{pname}] plugin.json name '{pjson.get('name')}' != directory name '{pname}'"
                 )
 
             author = pjson.get("author", {})
