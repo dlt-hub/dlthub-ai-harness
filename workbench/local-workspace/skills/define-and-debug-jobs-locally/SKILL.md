@@ -66,10 +66,10 @@ The docs have the [trigger types](https://dlthub.com/docs/hub/pipeline-operation
 [intervals](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#scheduler-driven-intervals) and
 [freshness checks](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#freshness-checks).
 
-Tags (`expose={"tags": [...]}`) are selectors, not dependencies: `job trigger "tag:ingest"` starts every job
-that carries the tag at once, a producer and its consumer alike, so the consumer can run before the producer has
-loaded. Chain a consumer on its producer with a follow-up trigger (`producer.success`) and give the tag to the
-producer only, or to jobs that do not depend on each other.
+Tags (`expose={"tags": [...]}`) are selectors, not dependencies: a trigger of the selector `tag:ingest` starts
+every job that carries the tag at once, a producer and its consumer alike, so the consumer can run before the
+producer has loaded. Chain a consumer on its producer with a follow-up trigger (`producer.success`) and give the
+tag to the producer only, or to jobs that do not depend on each other.
 
 ## 3. Turn on auto-refresh
 

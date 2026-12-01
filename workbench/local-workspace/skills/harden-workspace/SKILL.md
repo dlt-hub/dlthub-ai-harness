@@ -1,6 +1,6 @@
 ---
 name: harden-workspace
-description: "Use when the user wants to harden a workspace before or after a deployment, for who can see production data through notebooks, dashboards and MCP servers, a strict environment, the read profile of interactive jobs, and the dependencies that each job gets."
+description: "Use when the user wants to harden a workspace before or after a deployment: strict access on prod, who can see production data through notebooks, dashboards and MCP servers, dev dependencies or dependency groups that a job should not install, for a strict environment, the read profile of interactive jobs and the dependencies that each job gets. Not for which profile one job runs with (configure-job-profiles)."
 ---
 
 # Harden a workspace

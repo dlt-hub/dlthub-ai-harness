@@ -1,6 +1,6 @@
 ---
 name: prepare-deployment
-description: "Use when the user wants to deploy or schedule pipelines, jobs or notebooks, run a job remotely or in production, or check that the workspace is ready for a first deployment, for the readiness check before a platform toolkit deploys: jobs in __deployment__.py, a local debug run of each job, production-safe scripts, the prod profile and its credentials, a production destination such as MotherDuck."
+description: "Use when the user wants to deploy or schedule pipelines, jobs or notebooks, run a job remotely or in production, or check that the workspace is ready for a first deployment, for the readiness check before a platform toolkit deploys, with the production destination, such as MotherDuck, and the prod profile. Not for declaring or debugging a job (define-and-debug-jobs-locally)."
 ---
 
 # Prepare a deployment
