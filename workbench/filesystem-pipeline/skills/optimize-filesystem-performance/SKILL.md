@@ -1,6 +1,6 @@
 ---
 name: optimize-filesystem-performance
-description: "Use when reading files is slow or runs out of memory: many files, large Parquet or CSV files, a broad glob. Speeds it up with a faster reader, chunked streaming, parallel reads and a narrower glob. Not for skipping files already loaded (add-incremental-loading)."
+description: "Use when reading files is slow or runs out of memory: many files, large Parquet or CSV files, a broad glob, for faster, lighter reads with a faster reader, chunked streaming, parallel reads and a narrower glob. Not for skipping files already loaded (add-incremental-loading), or for tuning the normalize and load stages (optimize-performance)."
 argument-hint: "[pipeline-name] [symptom]"
 ---
 

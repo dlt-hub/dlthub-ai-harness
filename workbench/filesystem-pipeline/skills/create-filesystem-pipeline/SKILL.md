@@ -1,6 +1,6 @@
 ---
 name: create-filesystem-pipeline
-description: "Use when the user wants to load files (CSV, Parquet, JSONL or custom) from local disk, S3, GCS, Azure Blob or SFTP into a destination. Creates the dlt filesystem pipeline with the bucket, credentials, file glob and reader. Not for REST APIs or databases."
+description: "Use when the user wants to load files (CSV, Parquet, JSONL or custom) from local disk, S3, GCS, Azure Blob or SFTP into a destination, for a working dlt filesystem pipeline with its bucket, credentials, file glob and reader."
 argument-hint: "[destination]"
 ---
 

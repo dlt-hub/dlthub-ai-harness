@@ -1,6 +1,6 @@
 ---
 name: add-incremental-loading
-description: "Use when a working filesystem pipeline should load only new or changed files on each run, deduplicate updated records with merge, or move from replace to incremental. Adds incremental loading on file modification dates and record timestamps. Not for speed (optimize-filesystem-performance)."
+description: "Use when a working filesystem pipeline should load only new or changed files on each run, deduplicate updated records with merge, or move from replace to incremental, for runs that pick up only new files and changed records, by file modification date or record timestamp. Not for speed (optimize-filesystem-performance)."
 ---
 
 # Add incremental loading to a filesystem pipeline
