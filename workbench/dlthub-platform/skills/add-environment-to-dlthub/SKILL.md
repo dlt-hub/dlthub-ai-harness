@@ -1,6 +1,6 @@
 ---
 name: add-environment-to-dlthub
-description: "Use when a workspace on the dltHub platform should deploy there once more: a staging, test or ci environment next to prod with a workspace deployment of its own, or a deploy to it stops with 'To connect or create a workspace', for a second environment that is connected and deployed. Not for an environment without a deployment (setup-environment) or the default one (setup-remote-workspace)."
+description: "Use when a workspace on the dltHub platform should deploy there once more: connect or deploy a staging, test or ci environment next to prod with a workspace deployment of its own, its variables are missing there, or a deploy to it stops with 'To connect or create a workspace', for a second environment that is connected and deployed. Not for declaring an environment and its profiles (setup-environment) or the default environment (setup-remote-workspace)."
 argument-hint: "[environment]"
 ---
 

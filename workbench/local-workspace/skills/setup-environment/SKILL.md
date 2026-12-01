@@ -1,6 +1,6 @@
 ---
 name: setup-environment
-description: "Use when the user wants a second workspace deployment: a staging, test or ci environment next to prod, asks which environments exist or where a command deploys, other jobs or settings in one environment, or a remote run in another environment, for an environment with its profiles and jobs. Not for the profiles of one environment (setup-profiles) or the profile of a job (configure-job-profiles)."
+description: "Use when the user wants to declare or add a staging, test or ci environment next to prod in .dlt/.workspace, asks which environments exist or where a command deploys, other jobs, settings or a deployment module in one environment, a remote run in another one, or an environment 'is strict about access and has no profile with this data access', for an environment and its profiles declared on this machine. Not for connecting or deploying it (the installed platform toolkit), the profiles of one environment (setup-profiles) or the profile of a job (configure-job-profiles)."
 ---
 
 # Set up an environment
@@ -80,8 +80,8 @@ Done when the manifest has the jobs and the profiles that you expect.
 ## 7. Remote run or read with another environment
 
 A command that deploys or works with the remote workspace, its jobs, job runs and logs, takes `--environment <name>`
-after the command: `deploy --environment <name>`, `run <job> --environment <name>`. An MCP tool that works with the
-remote workspace takes the `environment` argument. Without it, dlt takes the environment of the active profile when
+after the command: `deploy --environment <name>`, `job run <job> --environment <name>`. An MCP tool that works
+with the remote workspace takes the `environment` argument. Without it, dlt takes the environment of the active profile when
 that profile is a remote one, then the default environment.
 
 - Name the environment on each call, and leave the active profile as it is.
