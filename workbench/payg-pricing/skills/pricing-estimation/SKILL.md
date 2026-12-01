@@ -1,6 +1,6 @@
 ---
 name: pricing-estimation
-description: "Estimate what a dltHub workspace will cost per month on pay-as-you-go (PAYG) pricing, from the jobs the customer deployed in their trial workspace: how often each job runs, how long its runs take and which instance size it uses. Use when the user asks what their pipelines or jobs will cost, how much dltHub will cost per month, what their bill or spend will be, how many runtime hours they use, or wants a PAYG estimate, a cost range, ways to lower the cost, or a shareable cost report for their manager or team. Do NOT use to change a job's schedule, instance size or timeout (deploy-workspace), or to make a slow job faster (performance toolkit, optimize-performance)."
+description: "Use when the user asks what their dltHub pipelines or jobs will cost per month on pay-as-you-go (PAYG), their bill, spend or runtime hours, or wants a cost range, ways to lower the cost or a cost report to share with a manager or team, for a monthly PAYG estimate from the jobs of a trial workspace. Not for a job's instance size or timeout (size-job-instance) or a slow job (optimize-performance)."
 ---
 
 # Pricing estimation (PAYG)
@@ -132,7 +132,7 @@ Then add, in a sentence or two:
 - For making runs faster, hand over to the **performance** toolkit (`optimize-performance`);
   install it if absent: `uv run dlthub --non-interactive ai toolkit install performance`.
 - **Only propose.** Never change a schedule, instance size or timeout yourself — those spend
-  budget on every run and need the user's explicit yes (see the `job-resources` rule of
+  budget on every run and need the user's explicit yes (see `size-job-instance` of
   **dlthub-platform**).
 - **Caveats**
   - Trial data volumes may differ from production.

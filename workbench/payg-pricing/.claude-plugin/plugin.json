@@ -1,7 +1,7 @@
 {
   "name": "payg-pricing",
-  "description": "Estimate the monthly pay-as-you-go cost of a dltHub workspace from its deployed jobs: cadence, run durations and instance size. For PAYG customers. Requires dlt[hub].",
-  "version": "0.1.0",
+  "description": "Estimate the monthly pay-as-you-go cost of a dltHub workspace from its deployed jobs: cadence, run durations and instance size. For PAYG customers. Requires dltHub Platform.",
+  "version": "0.1.1",
   "author": {
     "name": "ScaleVector GmbH"
   },
