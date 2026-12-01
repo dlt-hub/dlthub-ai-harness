@@ -108,6 +108,7 @@ Put links to the authoritative docs (for example, the dlt docs) in each skill, c
 
 ## Repo rules
 - Commits and PRs follow `.claude/rules/git-github.md`: one-line Conventional Commits, no footers, commit only when asked (`/commit`).
+- Branches: work goes to `devel` and releases to `production`. `master` stays the locked GitHub default for dlt older than 1.33.0: never target it.
 - Python in `tools/`, `tests/`, `.github/scripts/` and toolkit scripts follows `.claude/rules/heresy.md`.
 
 ## New Toolkit

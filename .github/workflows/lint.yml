@@ -2,7 +2,7 @@ name: Lint toolkits
 
 on:
   pull_request:
-    branches: [master, devel]
+    branches: [devel, production, master]
 
 jobs:
   lint:

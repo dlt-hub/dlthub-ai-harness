@@ -165,7 +165,7 @@ dlthub ai init              [--agent] [--overwrite] [--location] [--branch]
 
 `list` only shows toolkits with `"listed": true` (or absent, which defaults to true). Unlisted toolkits can still be installed by name. `list`, `info` and `install` show only what the agent sees (`agents`, `components`); `--see-all` shows and installs everything.
 
-`--branch` does not work as of dlt 1.31.0. The sparse clone is a `--depth=1` of the default branch, so the named ref is never fetched and the checkout fails with `pathspec '<branch>' did not match any file(s)`. The failure handler then deletes `~/.dlt/repos/<repo>`, so the next install re-clones from scratch. To install a toolkit from a branch, clone it yourself and pass `--location`:
+dlt 1.33.0 and later install from the `production` branch, and `--branch <name>` installs from another branch. Older dlt installs from the default branch, `master`, and its `--branch` does not work (checked on 1.31.0). The sparse clone is a `--depth=1` of the default branch, so the named ref is never fetched and the checkout fails with `pathspec '<branch>' did not match any file(s)`. The failure handler then deletes `~/.dlt/repos/<repo>`, so the next install re-clones from scratch. On older dlt, to install a toolkit from a branch, clone it yourself and pass `--location`:
 
 ```bash
 git clone --depth 1 --branch <branch> https://github.com/dlt-hub/dlthub-ai-harness.git /tmp/harness
