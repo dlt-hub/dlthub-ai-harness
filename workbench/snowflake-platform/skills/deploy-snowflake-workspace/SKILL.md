@@ -28,8 +28,8 @@ Check the jobs against the limits before anything deploys, and tell the user whi
 
 | In the workspace | On Snowflake today |
 |---|---|
-| a notebook, a dashboard, an app, an MCP server | not deployed: deploy skips it with `interactive job skipped` |
-| a job that declares `freshness` | it deploys, and the runner refuses to start it. The job run is `cancelled`, and no follow-up starts. Ask the user: a follow-up trigger on its upstream (`job.success`) in place of the constraint, or leave the job out |
+| a notebook, a dashboard, an app, an MCP server | not deployed: deploy skips it with `<job>: the job is interactive. Deploy skips it` |
+| a job that declares `freshness` | deploy stops and deploys nothing: ``data residency `isolated` does not support freshness``. Ask the user: a follow-up trigger on its upstream (`job.success`) in place of the constraint, or leave the job out |
 | a job that reads the interval of the scheduler | a job run gets no interval. A job can take one from its Snowflake task: see `dlthub_snowflake.current.task_interval` |
 | a trigger other than `every`, `schedule`, `job.success` and `job.fail`, for example `tag` or `webhook` | deploy skips the trigger with `has no Snowflake equivalent`. The job deploys and starts only by hand |
 | an agent job | not tested on Snowflake: tell the user before you deploy one |

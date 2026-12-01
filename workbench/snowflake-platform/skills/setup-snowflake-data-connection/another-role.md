@@ -67,5 +67,5 @@ those schemas: grant it on future tables in each schema once the schemas exist.
 ## Check it
 
 - Before deploy, on this machine: (`configure-job-profiles`), step 2, checks the `prod` credentials.
-- After deploy: the first job run on Snowflake (`run <job> -f`). A failure at connect shows the Snowflake error in
+- After deploy: the first job run on Snowflake (`uv run dlthub snowflake run <job> -f`). A failure at connect shows the Snowflake error in
   the log: a wrong key, a missing grant, or a network rule.

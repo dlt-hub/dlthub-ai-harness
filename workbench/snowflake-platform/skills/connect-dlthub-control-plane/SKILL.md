@@ -56,9 +56,9 @@ another one. What each level gives the jobs is in (`setup-snowflake-workspace`),
 This version of the app is a **mock**:
 - it works in the **isolated** option (Snowflake only), without a real trusted link;
 - it is connected to a placeholder organization and keeps the job runs in this account only;
-- a job run gets no interval, so a job that declares `freshness` does not run: the runner logs
-  `Freshness checks are not supported when the dltHub control plane is not connected`, and the job run is
-  `cancelled` (`deploy-snowflake-workspace`, step 1);
+- a job run gets no interval, so a job that declares `freshness` does not run: deploy refuses it, and a runner
+  that gets one logs `dlt cannot check freshness when the dltHub control plane is not connected` and the job run
+  is `cancelled` (`deploy-snowflake-workspace`, step 1);
 - the run authorization is not signed, and the app sends no billing events.
 
 Do not log in to the dltHub platform to work around it, and do not promise features of a later version.

@@ -60,7 +60,7 @@ tasks has the table of these cases.
 | a missing config or secret value | the secrets of the profile | `secrets list`, then (`setup-secrets`) and redeploy |
 | a network error to the source host | egress | the external access integration: `egress_hosts`, or an admin |
 | `failed` with no job run in the app, Snowflake task failed | the container failed before the runner started | `job-runs info`, then [snowflake-objects.md](snowflake-objects.md) |
-| `cancelled` without a cancel, and the log ends with `Freshness checks are not supported when the dltHub control plane is not connected` | the job declares `freshness`: Snowflake does not run such a job today | (`deploy-snowflake-workspace`), step 1 |
+| `cancelled` without a cancel, and the log ends with `dlt cannot check freshness when the dltHub control plane is not connected` | the job declares `freshness`: Snowflake does not run such a job today | (`deploy-snowflake-workspace`), step 1 |
 | the job run expired, or was stopped at the timeout | the timeout | ask before you raise `execute.timeout` |
 | out of memory, killed | the container size | ask before you raise `require.instance.size` |
 
@@ -83,7 +83,7 @@ uv run dlthub snowflake trigger <job>         # starts a deployed job, deploys n
   `job pause every:*`. Run `trigger --dry-run` or `job cancel --dry-run` to see the matches first.
 - A deploy keeps a paused job paused unless its schedule changed.
 - After a code fix: deploy again (`deploy-snowflake-workspace`, steps 2–4), then follow one job run with
-  `run <job> -f`.
+  `uv run dlthub snowflake run <job> -f`.
 
 ## 5. Secrets
 
