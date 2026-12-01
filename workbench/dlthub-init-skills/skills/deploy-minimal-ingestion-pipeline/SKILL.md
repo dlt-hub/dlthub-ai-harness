@@ -1,6 +1,6 @@
 ---
 name: deploy-minimal-ingestion-pipeline
-description: "Use when the user finished onboarding and wants to build and deploy a first pipeline of their own on dltHub: 'I've finished onboarding, now what?', 'help me build and deploy a minimal pipeline'. Builds a minimal REST API pipeline and deploys it end to end."
+description: "Use when the user finished onboarding and wants to build and deploy a first pipeline of their own on dltHub: 'I've finished onboarding, now what?', 'help me build and deploy a minimal pipeline', for a minimal REST API pipeline that runs on dltHub. Not for deploying a pipeline the user already has (prepare-deployment)."
 argument-hint: "[source-name]"
 ---
 
@@ -27,10 +27,10 @@ Build a minimal single-endpoint REST API pipeline and get it running on dltHub P
 
 These are the mistakes an agent makes without this skill. Avoid them:
 
-- ❌ **Reading any `*.secrets.toml` file directly** — this is NEVER allowed. Reading `.dlt/secrets.toml`, `.dlt/dev.secrets.toml`, or `.dlt/prod.secrets.toml` with the Read tool dumps credential values (API keys, tokens, private keys) into the conversation context. Use `secrets_view_redacted` with `path=` instead — it shows `***` for all values.
-- ❌ **Writing any `*.secrets.toml` file directly** — this is NEVER allowed. Never use the Write or Edit tool on any `*.secrets.toml` file. Use `secrets_update_fragment` with `path=` to write credential structure, and leave values empty (`""`) for the user to fill in.
+- ❌ **Reading any `*.secrets.toml` file directly** — this is NEVER allowed. Opening `.dlt/secrets.toml`, `.dlt/dev.secrets.toml`, or `.dlt/prod.secrets.toml` dumps credential values (API keys, tokens, private keys) into the conversation context. Use `secrets_view_redacted` with `path=` instead — it shows `***` for all values.
+- ❌ **Writing any `*.secrets.toml` file directly** — this is NEVER allowed. Never write or edit any `*.secrets.toml` file yourself. Use `secrets_update_fragment` with `path=` to write credential structure, and leave values empty (`""`) for the user to fill in.
 - ❌ **`@dlt.resource` or a plain function** — not recognized as a platform job. Always use `@run.pipeline`.
-- ❌ **`destination_type` written via `secrets_update_fragment`** — the MCP secrets tool normalizes `destination_type` to `type`, which the cloud runtime does not recognize. Always write `destination_type` directly to the profile config file (`.dlt/dev.config.toml` or `.dlt/prod.config.toml`) using the Edit tool.
+- ❌ **`destination_type` written via `secrets_update_fragment`** — the MCP secrets tool normalizes `destination_type` to `type`, which the cloud runtime does not recognize. Always write `destination_type` directly to the profile config file (`.dlt/dev.config.toml` or `.dlt/prod.config.toml`) with a file edit.
 - ❌ **Running `python <source>_pipeline.py` directly** — always use `uv run dlthub local run --profile dev --non-interactive load_<source>` instead. Running the file directly bypasses the dltHub job system and won't behave the same as a platform run.
 - ❌ **Running `uvx dlthub-init` as a bash command** — running it from within this session would interfere with the new workspace's AI assistance setup. Always tell the user to run it themselves in a separate terminal.
 
@@ -141,7 +141,7 @@ Rules:
 
 ## Step 4 — Handle source credentials
 
-**Never read or write `.dlt/secrets.toml` directly with Read/Write/Edit tools.**
+**Never read or write `.dlt/secrets.toml` directly.**
 
 Skip if the API is public.
 
@@ -223,7 +223,9 @@ BigQuery, Snowflake, Redshift, Databricks, MotherDuck, Postgres, MS SQL, ClickHo
 
 We support more destinations — if theirs isn't listed, ask them and consult the **Supported Destinations** reference table at the bottom of this skill.
 
-**Stop and wait** for the answer, then install the destination package:
+**Stop and wait** for the answer. When the destination has a destination toolkit, use it for the connection and the destination's own setup, and offer it when it is not installed (`dlthub-router`).
+
+Then install the destination package:
 
 | Destination | Package |
 |---|---|
@@ -251,7 +253,7 @@ Add to `.dlt/prod.config.toml`:
 destination_type = "bigquery"  # use the destination name from the Supported Destinations table below
 ```
 
-Then write **only the credentials** to `.dlt/prod.secrets.toml` using `secrets_update_fragment` with `path=".dlt/prod.secrets.toml"`. **Never use Write/Edit/Read on this file directly.**
+Then write **only the credentials** to `.dlt/prod.secrets.toml` using `secrets_update_fragment` with `path=".dlt/prod.secrets.toml"`. **Never read, write or edit this file directly.**
 
 Use the credential skeleton for the chosen destination:
 

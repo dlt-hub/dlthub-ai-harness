@@ -1,6 +1,6 @@
 ---
 name: deploy-run-sample-pipeline
-description: "Use when the user finished uvx dlthub-start and wants to deploy the onboarding pipeline: 'deploy the pipeline', 'deploy the pre-built pipeline', 'do the onboarding task', 'finish onboarding'. Deploys and runs the pre-shipped Jaffle Shop sample on dltHub and opens the dataset browser."
+description: "Use when the user finished uvx dlthub-start and wants to deploy the onboarding pipeline: 'deploy the pipeline', 'deploy the pre-built pipeline', 'do the onboarding task', 'finish onboarding', for the pre-shipped Jaffle Shop sample running on dltHub and open in the dataset browser. Not for a pipeline of the user's own (prepare-deployment)."
 argument-hint: ""
 ---
 
@@ -109,6 +109,6 @@ Then explain the following steps in order:
    - **Ask the user for the target directory and stop and wait for their answer before running anything.**
    - The command may print a prompt about creating a virtual environment after listing the created files — this is part of the normal scaffolding process. If files were listed, scaffolding succeeded; do not re-run. Only re-run if no files were listed at all.
 
-2. Once scaffolding is done, tell the user: **"Please close this Claude Code session now and open a new one from within the new project directory."** Do not continue assisting in this session — it is scoped to the `one-shot` project and does not have the new project's toolkit, MCP servers, or skills loaded. Any further help here will be missing the agentic capabilities the new project needs.
+2. Once scaffolding is done, tell the user: **"Please close this session of your coding agent now and open a new one from within the new project directory."** Do not continue assisting in this session — it is scoped to the `one-shot` project and does not have the new project's toolkit, MCP servers, or skills loaded. Any further help here will be missing the agentic capabilities the new project needs.
 
 3. In the new session, they should tell the agent: `"Help me build and deploy a minimal pipeline"` — that will guide them through creating a custom source and destination in under 5 minutes.
