@@ -1,6 +1,6 @@
 ---
 name: optimize-performance
-description: "Use when a dlt pipeline is slow, takes too long, runs out of memory or uses too much RAM, and the user wants it faster or lighter: parallelism, workers, buffers, file rotation. Finds the slow stage (extract, normalize, load), tunes it, and decides whether a deployed job needs a bigger runner. For tuning specific to the source, use the optimize skill of the pipeline toolkit."
+description: "Use when a dlt pipeline is slow, takes too long, runs out of memory or uses too much RAM in its extract, normalize or load stage: workers, parallelism, buffers, file rotation, a bigger runner for a deployed job, for the slow stage found and tuned one lever at a time. Not for source levers: a SQL backend (optimize-sql-performance), REST concurrency (optimize-rest-api-performance), file readers (optimize-filesystem-performance)."
 argument-hint: "[pipeline-name] [symptom]"
 ---
 
@@ -14,7 +14,7 @@ Parse `$ARGUMENTS`:
 - `pipeline-name` (optional): the dlt pipeline. If omitted, infer from session context; if ambiguous, ask and stop.
 - `symptom` (optional): what's wrong — "slow extract", "OOM during normalize", "load takes hours", etc.
 
-**Handed over from another toolkit or skill?** The pipeline, the symptom and the tuning already applied are in the session: confirm them in one line and start Step 1 with them.
+**Handed over from another toolkit or skill?** The pipeline, the symptom and the tuning already applied are in the session: confirm them in one line and start Step 1 with them. Source levers that a pipeline optimize skill applied stay: tune the stages on top of them, and do not undo them.
 
 > Source-specific knobs (DB backends/`chunk_size`, REST async/concurrency, file format/readers) live in a separate pipeline toolkit — see [Source-specific tuning](#source-specific-tuning-separate-toolkits) for the toolkit to install. Apply those **in addition** to the stage levers here.
 >
@@ -29,9 +29,9 @@ Always measure before changing anything. Enable progress logging and read the pe
 progress = "log"     # or PROGRESS=log, or dlt.pipeline(..., progress="log")
 ```
 
-**Install `psutil` first** (`pip install psutil` or `uv add psutil`) — then `progress="log"` adds a `Memory usage: … MB (…%) | CPU usage: …%` line per stage; without it dlt warns once (`psutil dependency is not installed and memory stats will not be available`) and omits that line. It's one interface across macOS/Windows/Linux, so the same profiling runs in dev and prod.
+**Install `psutil` first** (`uv add psutil`) — then `progress="log"` adds a `Memory usage: … MB (…%) | CPU usage: …%` line per stage; without it dlt warns once (`psutil dependency is not installed and memory stats will not be available`) and omits that line. It's one interface across macOS/Windows/Linux, so the same profiling runs in dev and prod.
 
-Read durations from `pipeline.last_trace` or via the calling pipeline toolkit's debug skill (trace + load packages; `debug-pipeline` in rest-api-pipeline, `debug-sql-database-pipeline` in sql-database-pipeline — use it only if that toolkit is installed, otherwise read `last_trace` directly). Benchmark on a real machine — shared or resource-constrained environments give unreliable numbers.
+Read durations from `pipeline.last_trace` or via the debug skill of the pipeline toolkit (trace + load packages; `debug-pipeline` in rest-api-pipeline, `debug-sql-database-pipeline` in sql-database-pipeline). When no debug skill for the source is installed, use `troubleshoot-pipeline-run`. Benchmark on a real machine — shared or resource-constrained environments give unreliable numbers.
 
 **See where the rows and files went** (dlt 1.32+; on older versions read `pipeline.last_trace`):
 
@@ -115,7 +115,7 @@ With `progress="log"` on, tie a RAM spike to its stage: extract spiking = pullin
 #### Tracking memory (dev vs production)
 The `progress="log"` line reports **main-process RSS**, which is complete for the default serial run but undercounts once `[normalize] workers > 1` (the process pool runs in child processes).
 
-> **It is a floor, not a peak — it is sampled at progress ticks, not continuously.** A spike *inside* a stage (parsing a whole payload, materializing a dataframe) happens between two log lines and never appears. In practice it understates the true peak by **2–3×**, and the gap is worst exactly where it matters — in a stage that allocates in bursts, such as load. **Never conclude "memory is fine" from this line**, and never size an instance down on the strength of it; only an OOM kill, or a peak you sample yourself (the runner exposes no cgroup peak counter — see below), gives you the real high-water mark.
+> **It is a floor, not a peak — it is sampled at progress ticks, not continuously.** A spike *inside* a stage (parsing a whole payload, materializing a dataframe) happens between two log lines and never appears. In practice it understates the true peak by **2–3×**, and the gap is worst exactly where it matters — in a stage that allocates in bursts, such as load. **Never conclude "memory is fine" from this line**, and never size an instance down on the strength of it; only an OOM kill, the cgroup peak counter, or — when the runner exposes no peak counter — a peak you sample yourself (see below) gives you the real high-water mark.
 
 > **The percentage is not your process's share** — dlt prints `rss` for the current process but takes the percentage from `psutil.virtual_memory().percent`, i.e. **system-wide** memory in use, so on a busy laptop an alarming percentage can sit next to a few-hundred-MB process. Never read it as "how close am I to the limit".
 >
