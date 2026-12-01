@@ -10,12 +10,9 @@ This guide is for the dltHub team only. We do not accept outside contributions t
 
 ## Versions
 
-Claude Code updates a user's plugin only when `version` goes up. If a PR changes any file under `workbench/<toolkit>/`, bump the semver in both:
+The dlthub CLI and Claude Code update a toolkit only when `version` goes up. If a PR changes any file under `workbench/<toolkit>/`, bump the semver in `workbench/<toolkit>/.claude-plugin/plugin.json`.
 
-- `workbench/<toolkit>/.claude-plugin/plugin.json`
-- the matching entry in `.claude-plugin/marketplace.json`
-
-The two versions must be equal. The `Version check` workflow fails the PR (naming the toolkit) if they differ, or if either is not higher than on the base branch. Check locally with `python3 .github/scripts/version_check.py origin/devel`.
+The marketplace (`.claude-plugin/marketplace.json`) lists only the launcher, `dlthub-setup`. A change to the launcher bumps its marketplace entry too, to the same version. The `Version check` workflow fails the PR (naming the toolkit) if a version is not higher than on the base branch, or if the launcher's two versions differ. Check locally with `python3 .github/scripts/version_check.py origin/devel`.
 
 ## Release flow
 
@@ -38,13 +35,13 @@ Users get the latest commit on `master`, not the tag. The tag marks the release 
 
 | Channel | Reads from | How users get the update |
 |---|---|---|
-| Claude Code | `master` (default branch) | Auto-update is off for third-party marketplaces. Users run `/plugin marketplace update dlthub-ai-harness`, then `/plugin update <toolkit>`, or turn on auto-update in `/plugin` > **Marketplaces**. A toolkit updates only if its `version` changed. |
-| `dlthub ai` CLI | `master` | Users run the install or update command again. |
+| Claude Code | `master` (default branch) | The marketplace lists only `dlthub-setup`. Auto-update is off for third-party marketplaces: users run `/plugin marketplace update dlthub-ai-harness`, then `/plugin update dlthub-setup`, or turn on auto-update in `/plugin` > **Marketplaces**. It updates only if its `version` changed. |
+| `dlthub ai` CLI | `master` | Every toolkit, read from `workbench/`. Users run the install or update command again. |
 | Cursor | the repo, after a re-index | We request a re-index (checklist). |
 | OpenAI / Codex directory | the ZIP we upload | We upload a new ZIP, which OpenAI reviews again. |
-| skills.sh | `master` (default branch) | Users run `npx skills add` again. |
+| skills.sh | `master` (default branch) | `npx skills add` offers the skills of the plugins that the marketplace lists, so only `setup-dlthub-workspace`; the dev skills under `.claude/skills/` are `metadata.internal`. Users run `npx skills add` again. |
 
-So a merge to `master` is the release, and a toolkit without a version bump does not reach Claude Code users.
+So a merge to `master` is the release, and a toolkit without a version bump does not reach its users.
 
 To stay on one release, a user can add the marketplace at its tag, for example:
 
@@ -54,7 +51,7 @@ To stay on one release, a user can add the marketplace at its tag, for example:
 
 ## Release checklist
 
-- [ ] Version check is green; every changed toolkit has a bumped version in `plugin.json` and `marketplace.json`
+- [ ] Version check is green; every changed toolkit has a bumped version in `plugin.json` (the launcher also in `marketplace.json`)
 - [ ] Tag `vX.Y.Z` pushed
 - [ ] GitHub release exists with notes
 - [ ] Request a Cursor re-index

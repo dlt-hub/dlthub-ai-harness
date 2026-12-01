@@ -1,0 +1,108 @@
+[
+  {
+    "query": "log me in to dlthub and connect this project to a new workspace called ingest",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub deploy says: To connect or create a workspace, run one of the commands below. what now?",
+    "should_trigger": true
+  },
+  {
+    "query": "I am not logged in to the platform I think, can you check and get me connected",
+    "should_trigger": true
+  },
+  {
+    "query": "uv run dlthub deploy fails with invalid choice: 'deploy', the command is not there",
+    "should_trigger": true
+  },
+  {
+    "query": "you do not seem to have the dlthub_ tools for jobs and logs, how do I switch them on?",
+    "should_trigger": true
+  },
+  {
+    "query": "connect this repo to the existing remote workspace engineering in our company organization",
+    "should_trigger": true
+  },
+  {
+    "query": "is this workspace connected to dltHub already, and to which remote workspace?",
+    "should_trigger": true
+  },
+  {
+    "query": "I belong to three organizations, the connect command just prints a list of Select and Create lines",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy my github pipeline so it runs every night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "I changed the load job, redeploy it to prod and run it once",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "deploy-workspace"
+      }
+    }
+  },
+  {
+    "query": "connect a staging environment on the platform next to prod",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "add-environment-to-dlthub"
+      }
+    }
+  },
+  {
+    "query": "add the github token of the prod profile to the secrets",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-secrets"
+      }
+    }
+  },
+  {
+    "query": "which profile is active right now?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "pause all schedules in prod until monday",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "the nightly job failed on the platform, show me why",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-workspace-deployment"
+      }
+    }
+  },
+  {
+    "query": "create a pipeline that loads github issues into duckdb",
+    "should_trigger": false
+  }
+]

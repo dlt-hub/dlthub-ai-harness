@@ -1,6 +1,6 @@
 ---
 name: create-sql-database-pipeline
-description: Create a dlt pipeline from a SQL database source (postgres, mysql, mssql, oracle, sqlite, or any SQLAlchemy-supported database). Use when the user wants to load tables from a relational database to a destination like DuckDB, BigQuery, or Snowflake. Not for REST APIs or file sources.
+description: "Use when the tables to load from a SQL database are known and the user wants the dlt sql_database pipeline written: credentials, a backend (sqlalchemy, pyarrow, pandas, connectorx), rows filtered or columns masked before the load, a test load into DuckDB, BigQuery or Snowflake, for a pipeline that loads its first tables. Not for exploring the database to pick tables (find-sql-database-source)."
 argument-hint: "[database-url-or-description] [destination]"
 ---
 
@@ -38,9 +38,9 @@ uv run dlthub --non-interactive pipeline init sql_database <destination>
 
 Note: `--non-interactive` is a global flag on `dlthub` and may appear at any position in the command. Always pass it to prevent prompts that block execution.
 
-If the command fails with `invalid choice: 'pipeline'`, the dlthub workspace is not initialized. Run `uv run dlthub init` and follow its instructions — most importantly run `uv sync` to pull required dependencies — then retry.
+If the command fails with `invalid choice: 'pipeline'`, the dlthub workspace is not initialized. Run `uvx dlthub-init@latest` and follow its instructions — most importantly run `uv sync` to pull required dependencies — then retry.
 
-This creates:
+This creates, in the project root (the user may move the pipeline script anywhere in the workspace later):
 - `sql_database_pipeline.py` — working example
 - `.dlt/secrets.toml` — credentials template
 - `.dlt/config.toml` — pipeline config
@@ -66,12 +66,12 @@ Different databases need different SQLAlchemy dialect + driver packages:
 | PostgreSQL | `postgresql+psycopg2` | `psycopg2-binary` |
 | MySQL / MariaDB | `mysql+pymysql` | `pymysql` |
 | MS SQL Server | `mssql+pyodbc` | `pyodbc` |
-| Oracle | `oracle+cx_oracle` | `cx_Oracle` |
+| Oracle | `oracle+oracledb` | `oracledb` (thin mode, needs SQLAlchemy 2.0+) |
 | SQLite | `sqlite` | _(built-in)_ |
 
 Install the driver + sql_database extras if missing:
 ```
-uv add "dlt[hub,sql_database]" <driver-package>
+uv add "dlt[sql_database]" <driver-package>
 ```
 
 ### 5. Read generated files
@@ -189,14 +189,19 @@ If the user needs to transform data before or during loading, introduce the righ
 
 - **Transform rows after extraction** — `add_map` on a resource:
   ```python
+  import hashlib
+
+  SALT = "<constant salt>"
+
   def pseudonymize(row):
-      row["email"] = hash(row["email"])
+      # hashlib gives the same hash on every run; Python's hash() changes per process
+      row["email"] = hashlib.sha256((row["email"] + SALT).encode()).hexdigest()
       return row
 
   source.orders.add_map(pseudonymize)
   ```
 
-Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/usage
+Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/usage, https://dlthub.com/docs/general-usage/customising-pipelines/pseudonymizing_columns
 
 If no transformation is needed, skip this step.
 
@@ -211,7 +216,7 @@ Edit `.dlt/config.toml` directly:
 ```toml
 # .dlt/config.toml
 [sources.sql_database]
-table_name = "<table>"
+table_names = ["<table>"]
 ```
 
 **Secrets** (credentials): **never** read or write `secrets.toml` directly.
@@ -229,11 +234,13 @@ password = "<password>"
 database = "<database>"
 ```
 
-A connection string is also accepted:
+A connection string is also accepted, as `credentials` directly under `[sources.sql_database]`:
 ```toml
-[sources.sql_database.credentials]
+[sources.sql_database]
 credentials = "<dialect+driver>://user:password@host:port/database"
 ```
+
+Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/setup
 
 **ALWAYS Get Feedback** before running for the first time. Show a summary of the files you changed or created, and confirm the user has filled in credentials.
 
@@ -251,7 +258,7 @@ Expected output shows extract/normalize/load steps with row counts and timing fr
 Common first-run errors:
 - `ConfigFieldMissingException` — a credentials field is missing or misnamed in secrets.toml
 - `OperationalError` / `Can't connect` — wrong host/port/credentials or DB unreachable
-- `ModuleNotFoundError: No module named 'sqlalchemy'` — run `uv add "dlt[hub,sql_database]"`
+- `ModuleNotFoundError: No module named 'sqlalchemy'` — run `uv add "dlt[sql_database]"`
 - `MissingDependencyException: numpy required` — the pyarrow backend also needs numpy: `uv add numpy`
 
 ### 11. Suggest backend after a successful test run
@@ -281,4 +288,4 @@ Re-run the test to confirm the backend works before moving on.
 - **Pipeline errors or 0 rows** → use `debug-sql-database-pipeline` to inspect traces and load packages
 - **Want more tables** → use `add-table` to add resources to the pipeline
 - **Ready to explore data** → hand over to **data-exploration** toolkit
-- **Ready to deploy** → hand over to **dlthub-platform** toolkit
+- **Ready to deploy** → use `prepare-deployment`

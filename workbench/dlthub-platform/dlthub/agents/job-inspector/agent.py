@@ -1,5 +1,5 @@
-"""Hooks for the job-inspector agent job: `validate_output` links run ids and job refs in the
-summary."""
+"""Hooks for the job-inspector agent job: `validate_output` links the workspace entities that the
+summary names."""
 
 from typing import Any, Dict
 

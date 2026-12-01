@@ -1,6 +1,6 @@
 ---
 name: find-source
-description: Find a dlt source for a given API or data provider. Use when the user asks about a source, wants to find a connector, or asks to implement a pipeline for a specific data source.
+description: "Use when the user wants to load data from an API, a SaaS app or another data provider (Stripe, GitHub, HubSpot, Salesforce), asks whether a dlt source or connector exists for it, or wants to start a new ingestion pipeline, for the source that fits the data: a verified source or a planned REST API source. Not for adding or updating a verified source by name (create-and-update-verified-source)."
 argument-hint: "[source-name] [context]"
 ---
 
@@ -11,6 +11,10 @@ Locate the best dlt source for what the user wants to extract data from.
 Parse `$ARGUMENTS`:
 - `source-name` (required): what the user wants to extract data from (e.g., "alpaca markets", "stripe", "postgres", "csv files", "rest api")
 - everything after that: additional context, i.e. which data the user wants to ingest. In case the user does not specify, ask them which data they want to ingest.
+
+**Handed over from another toolkit or skill?** What that workflow found is in the session already, for example the source, the data the user wants and the destination. Do not ask for it again: confirm it in one line and continue.
+
+**The destination has a destination toolkit?** Once the user has said which data they want, and before any pipeline code, let that toolkit collect the destination context. It finds copies of the data that the destination holds already, and it tells you which fields and how much history the user's questions need from the source.
 
 ## Steps
 
@@ -28,9 +32,10 @@ If it matches a core source, skip to **step 5** and report the core source match
 
 If the request looks like a specific API/service name, run:
 ```
-dlthub --non-interactive pipeline init --list-sources
+uv run dlthub --non-interactive pipeline init --list-sources
 ```
 Search the output (case-insensitive) for the source name. If found:
+- **A hit marked `[installed ...]` is in the workspace already.** Do not add it again: `create-and-update-verified-source` checks for a newer version and updates it.
 - **Read its docs page** to check that the source has the data the user needs, then ask the user explicitly. The page is `https://dlthub.com/docs/dlt-ecosystem/verified-sources/<source>.md`. A few pages are named differently from the source: if the URL returns 404, find the source in the index, `https://dlthub.com/docs/dlt-ecosystem/verified-sources.md`.
 - Skip to **step 5**.
 
@@ -95,13 +100,9 @@ After that continue workflow in `create-rest-api-pipeline` skill
 ### 8. Verified source path
 
 Only when the user picked a verified source in step 5. Do NOT use `create-rest-api-pipeline`:
-1. **Confirm the destination**, then scaffold from the project root:
-   ```
-   uv run dlthub --non-interactive pipeline init <source> <destination>
-   ```
-   It copies the source code into `<source>/`, adds an example script `<source>_pipeline.py`, and writes config and secret placeholders. Install the dependencies it reports.
-2. **Read the docs page in full before you write or change the pipeline, and follow it like a skill.** Its setup, credentials, resources and arguments are your instructions. `<source>/README.md` links it in its first lines; add `.md` to the URL for the markdown version. Without the link, find the page as in step 2.
-3. **Read `<source>/README.md`.** In a versioned source, **Maintenance & Troubleshooting** (**Operations** in older versions) lists known limits, quirks and their workarounds, and the **Changelog** says what changed in each version.
-4. **Trim `<source>_pipeline.py`** to the resources the user asked for. Do not edit the code in `<source>/`: local changes block later updates of the source.
-5. **Credentials** → `setup-secrets`. Write placeholders only; the user fills in the values.
-6. **Get feedback** on the files you changed, then run it with `debug-pipeline` (it has a section on verified sources), then `validate-data`.
+1. **Confirm the destination**. When it has a destination toolkit, use it for the connection, and offer it when it
+   is not installed (`dlthub-router`).
+2. **Add the source** with `create-and-update-verified-source`: it scaffolds the source with
+   `dlthub pipeline init`, has you read the docs page and the maintenance notes of the source, trims the example
+   script and sets up the credentials.
+3. **Get feedback** on the files you changed, then run it with `debug-pipeline`, then `validate-data`.

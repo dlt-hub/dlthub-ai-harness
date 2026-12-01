@@ -1,6 +1,6 @@
 ---
 name: create-rest-api-pipeline
-description: Create a dlt REST API pipeline. Use for the rest_api core source, or any generic REST/HTTP API source. Not for sql_database or filesystem sources.
+description: "Use when the user wants the dlt pipeline code for a REST or HTTP API written with the rest_api source: base URL, endpoints, authentication, pagination, a first load, for a pipeline script, with its credentials, that loads the first endpoint. Not for a verified source (create-and-update-verified-source)."
 argument-hint: "[dlthub-pipeline-init-command]"
 ---
 
@@ -25,9 +25,11 @@ Run `ls -la` to see the current state before scaffolding.
 
 Run the provided `dlthub pipeline init` command with the global `--non-interactive` flag in the active venv (e.g. `uv run dlthub --non-interactive pipeline init rest_api duckdb`).
 
-If the command fails with `invalid choice: 'pipeline'`, the dlthub workspace is not initialized. Run `uv run dlthub init` and follow its instructions — most importantly run `uv sync` to pull required dependencies — then retry.
+The last argument is the destination. When it has a destination toolkit, use it for the connection, and offer it when it is not installed (`dlthub-router`).
 
-Depending on the source type, this creates:
+If the command fails with `invalid choice: 'pipeline'`, the dlthub workspace is not initialized. Run `uvx dlthub-init@latest` and follow its instructions — most importantly run `uv sync` to pull required dependencies — then retry.
+
+Depending on the source type, this creates the files below in the project root. The user may move the pipeline script anywhere in the workspace later:
 
 **Core source** (`dlthub pipeline init rest_api duckdb`):
 - `rest_api_pipeline.py` (or similar) — full working example with RESTAPIConfig, pagination, incremental loading

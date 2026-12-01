@@ -1,17 +1,27 @@
 ---
 name: validate-toolkits
-description: Validate toolkit components and project docs — check external doc URLs, cross-references between skills/commands/rules, and verify README.md and CLAUDE.md are in sync with actual toolkit state. Use when the user asks to validate, review, or check toolkit quality.
-argument-hint: <toolkit-path>
+description: "Use when the user asks to validate, review or check toolkits, or a PR review needs the toolkits it touches checked: external doc URLs, cross-references, the authoring rules (rules, skill descriptions, artifact locations, platform and destination toolkits, renames), and README.md and CLAUDE.md in sync with the toolkits. Checks one or more toolkits and fixes what can be fixed."
+argument-hint: "[toolkit-path ...]"
 metadata:
   internal: true
 ---
 
 # Validate toolkit components
 
-Deep-validate a toolkit's markdown files: external references, cross-references, and component accuracy.
+Deep-validate the markdown files of one or more toolkits: external references, cross-references, the authoring
+rules and component accuracy.
 
 Parse `$ARGUMENTS`:
-- `toolkit-path` (optional): path to toolkit directory (e.g. `workbench/rest-api-pipeline`). If omitted, validate all toolkits under `workbench/`.
+- `toolkit-path` (optional, repeatable): path to a toolkit directory (e.g. `workbench/rest-api-pipeline`). If omitted, validate all toolkits under `workbench/`.
+
+## 0. Run the mechanical checks
+
+```
+make validate-toolkits
+```
+
+It checks names, frontmatter, workflow refs, index coverage, artifact locations, platform toolkits and description
+length. Keep its errors and warnings for the toolkits under review: they go into the report.
 
 ## 1. Build component map
 
@@ -60,9 +70,17 @@ For each cross-reference found:
 4. If a match is found, **fix the reference** in the source file.
 5. If no match can be found, mark as ERROR.
 
-### c. Fix the file
+### c. Check the authoring rules
 
-Apply any fixes (broken URLs, renamed references) immediately before moving to the next file.
+Check the file against [authoring-rules.md](authoring-rules.md): the rules for `rules/*.md`, skill descriptions,
+artifact locations, code paths, platform toolkits and renames. Some rules span files (overlapping triggers in an
+install set, a platform skill repeating local-workspace): check those once per toolkit, after its files. A rule
+that a human must decide (where a line belongs, how to reword a description) is a WARNING with a proposal, not a
+fix.
+
+### d. Fix the file
+
+Apply any fixes (broken URLs, renamed references, stale skill names) immediately before moving to the next file.
 
 ## 3. Validate project docs against current state
 
@@ -74,7 +92,7 @@ Check `README.md`, `CLAUDE.md`, and `EVALS.md` in the repo root for content that
 - **Skill/command tables** — do skill names, step numbers, and descriptions match the actual SKILL.md frontmatter and workflow?
 - **CLI examples** — do `dlthub ai` commands shown in the docs match the current CLI interface? Run `dlthub ai --help` and `dlthub ai toolkit --help` to verify.
 - **Architecture diagrams** — do mermaid diagrams reflect the current toolkit set and their relationships?
-- **Marketplace references** — does the marketplace.json content (names, descriptions, tags) match what README/CLAUDE.md say?
+- **Marketplace references** — does marketplace.json list only `dlthub-setup`, and do README/CLAUDE.md describe it that way (toolkits install with the dlthub CLI, never as plugins)?
 - **EVALS.md** — do the documented tools, directory structure, config format, and CLI examples match the actual scripts in `tools/` and skill files in `.claude/skills/`? Check that `create_eval_workspace.py`, `run_trigger_eval.py`, `list_skill_descriptions.py` usage examples are accurate.
 
 ### How to fix
@@ -100,6 +118,9 @@ FIXED:
 
 ERRORS:
   <file>: <description of unresolvable reference>
+
+RULES:
+  <file>: rule <n> (<name>): <the line or description that breaks it> → <proposed change>
 
 WARNINGS:
   <file>: <description of questionable content>

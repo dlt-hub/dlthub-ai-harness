@@ -1,24 +1,26 @@
 ---
 name: generate-cdm
-description: Generate a Canonical Data Model (CDM) in DBML using Kimball dimensional modeling. Use after create-ontology to produce the implementation-ready CDM schema.
+description: "Use when the user wants a dimensional model of their data: facts and dimensions, grain, surrogate keys, slowly changing dimensions, Kimball, for a Canonical Data Model (CDM) in DBML, built from the ontology."
 ---
 
 # Generate CDM
 
 Translate the ontology into an implementation-ready Canonical Data Model using Kimball dimensional modeling.
 
-**Requires** `.schema/<cdm-name>/ontology.ison` from `create-ontology`.
+**Requires** `.dlthub/ontology/<cdm-name>/ontology.ison` from `create-ontology`.
 If missing, run `create-ontology` first.
 
-Read `_name` from `.schema/<cdm-name>/taxonomy.json` to determine `<cdm-name>` — all files in this skill are under that folder.
+Read `_name` from `.dlthub/ontology/<cdm-name>/taxonomy.json` to determine `<cdm-name>` — all files in this skill are under that folder.
 
-Reference: DBML format — https://dbml.dbdiagram.io/
+**Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before step 2: the grain of its tables and its metrics say how people already read this data. Propose the grain (step 2) and the measures from it, and let the user confirm.
+
+Reference: DBML format — https://dbml.dbdiagram.io/docs/
 
 ## Steps
 
 ### 1. Classify entities as fact or dimension
 
-Read `.schema/<cdm-name>/ontology.ison`. For each entity, apply Kimball classification:
+Read `.dlthub/ontology/<cdm-name>/ontology.ison`. For each entity, apply Kimball classification:
 
 | Signals | Classification |
 |---|---|
@@ -85,7 +87,7 @@ If a new collapse is warranted, confirm with the user before merging the tables.
 
 ### 6. Write CDM
 
-Write `.schema/<cdm-name>/CDM.dbml` using DBML syntax. Encode metadata in `Table` notes:
+Write `.dlthub/ontology/<cdm-name>/CDM.dbml` using DBML syntax. Encode metadata in `Table` notes:
 
 ```dbml
 Table dim_person [note: 'table_type:dimension; surrogate_key:person_sk; scd_type:1; conformed:true'] {
@@ -111,16 +113,20 @@ Required `note` fields per table type:
 - **Dimension**: `table_type`, `surrogate_key`, `scd_type`, `conformed`
 - **Fact**: `table_type`, `grain`
 
+## Update after the destination context changed
+
+`create-ontology` hands over a list of changes of `destination-context.md` only when a key, a grain or a measure changed. Change the tables of `CDM.dbml` that the list touches and nothing else. Show the user each change and wait for confirmation. Then hand the list over to `create-transformation`.
+
 ## Output
 
-- `.schema/<cdm-name>/CDM.dbml` — implementation-ready CDM schema
+- `.dlthub/ontology/<cdm-name>/CDM.dbml` — implementation-ready CDM schema
 
-After writing the file, explicitly ask the user to open and review `.schema/<cdm-name>/CDM.dbml` before continuing:
+After writing the file, explicitly ask the user to open and review `.dlthub/ontology/<cdm-name>/CDM.dbml` before continuing:
 
 ```
-Please review `.schema/<cdm-name>/CDM.dbml` — it contains the full data model with all tables, columns, and relationships.
+Please review `.dlthub/ontology/<cdm-name>/CDM.dbml` — it contains the full data model with all tables, columns, and relationships.
 
 Let me know if anything looks wrong or needs changing before we move on.
 ```
 
-Wait for explicit confirmation before handing over to `create-transformation` skill.
+Wait for explicit confirmation before handing over to `create-transformation` skill. It also offers the destination toolkit of the destination, which can build the model in the destination's own way.

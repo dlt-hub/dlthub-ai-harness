@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the plugin marketplace and the skills, commands, rules and agents of each toolkit.
+"""Validate the toolkits under workbench/ (skills, commands, rules, agents) and the marketplace.
 
 Usage: python tools/validate_toolkits.py [toolkit-name]
 """
@@ -29,25 +29,67 @@ from dlt._workspace.deployment.exceptions import InvalidJobSchema
 from dlt._workspace.deployment.reflection import ENTITY_TYPE_KEY, entity_properties
 from dlt._workspace.deployment.typing import THubEntityType
 from dlt._workspace.cli.dlthub.ai.agents import COMPONENT_MARKERS, DLTHUB_AGENTS_DIR
-from dlt._workspace.cli.formatters import parse_frontmatter
+from dlt._workspace.cli.markdown import MarkdownDocument
 from dlt.common.typing import get_args
 
 AI_DIR = "workbench"
 
-# the intent index lives in the rule (Claude, Cursor) and in AGENTS.md (Codex)
-_INDEX_FILES = (
-    "workbench/init/rules/dlthub-workspace.md",
-    "workbench/init/AGENTS.md",
-)
-# `init` is the base and `dlthub-setup` is the launcher, so neither is in the index
-_NON_WORKFLOW_TOOLKITS = {"init", "dlthub-setup"}
-# an index row: "<intent text> → <toolkit> | <install> | <entry skill>", captures the toolkit
-_INDEX_ENTRY = re.compile(r"→\s*([a-z][\w-]*)\s*\|")
-
-# the router indexes the background agents, which the intent index omits
+# the toolkit index lives in the router skill, which `init` installs for every agent
 _ROUTER_SKILL = "workbench/init/skills/dlthub-router/SKILL.md"
-# a router agent row: "<capability> → <toolkit>:<agent> | <install> | <declare>".
-_ROUTER_AGENT_ENTRY = re.compile(r"→\s*([a-z][\w-]*:[a-z][\w-]*)\s*\|")
+# `init` is the base itself, `local-workspace` adds to its rules and `dlthub-setup` is the launcher
+# that installs the others, so none of them has a workflow rule
+_NON_WORKFLOW_TOOLKITS = {"init", "local-workspace", "dlthub-setup"}
+# an index row: "<intent text> → <toolkit> | <entry skill>", captures the toolkit
+_INDEX_ENTRY = re.compile(r"→\s*([a-z][\w-]*)\s*\|")
+_INDEX_HEADER = "toolkit"
+# the one row that sends deploy intents to the platform toolkit that fits, so init names none
+_PLATFORM_ROW = re.compile(r"→\s*a platform toolkit\s*\|")
+# the one row that sends the intents of a destination to its destination toolkit
+_DESTINATION_ROW = re.compile(r"→\s*a destination toolkit\s*\|")
+
+# a destination toolkit starts its description with this and its destination:
+# "Destination toolkit (Snowflake):"
+DESTINATION_LABEL = "Destination toolkit"
+_DESTINATION_NAME = re.compile(r"^Destination toolkit \(([^)]+)\):")
+
+# a platform toolkit starts its description with this, which `dlthub ai toolkit list` shows
+PLATFORM_LABEL = "Platform toolkit"
+# a toolkit for one platform only says so in its description: "Requires dltHub Platform."
+REQUIRES_PLATFORM = re.compile(r"\bRequires \w+ Platform\b")
+# platform text that a toolkit for any platform must not contain
+_PLATFORM_TEXT = (
+    (re.compile(r"dltHub (platform|runtime)\b", re.IGNORECASE), "names the dltHub platform"),
+    (
+        re.compile(
+            r"\bdlthub\s+(?:--non-interactive\s+)?"
+            r"(deploy|job|run|login|logout|serve|show|workspace\s+(?:list|connect|info))\b"
+        ),
+        "runs a platform command; write it without the prefix (`deploy`, `job run`)",
+    ),
+    (
+        re.compile(r"\b(?:uv add|uv pip install|pip install)\b[^\n`]*(dlt\[hub|dlthub-client)"),
+        "installs `dlt[hub]` or `dlthub-client`, which only a platform toolkit adds",
+    ),
+)
+_SCANNED_SUFFIXES = (".md", ".json", ".py")
+
+# the artifact locations of a workspace (TOOLKITS.md, "Artifact locations")
+_DLTHUB_DIRS = {"schemas", "ontology", "explorations", "<platform>"}
+# a platform folder belongs to one platform toolkit
+_PLATFORM_DIRS = {"snowflake": "snowflake-platform", "platform": "dlthub-platform"}
+_DLTHUB_PATH = re.compile(r"\.dlthub/([^/\s`'\")\]]+)")
+_RETIRED_PATHS = (
+    (re.compile(r"(?<![\w-])\.schema/"), "`.schema/` (use `.dlthub/ontology/<name>/`)"),
+    (
+        re.compile(r"(?<!\.dlthub/)\bschemas/(import|export)\b"),
+        "`schemas/import|export` (use `.dlthub/schemas/`)",
+    ),
+    (
+        re.compile(r"\.dlthub/ontology/snowflake\b"),
+        "`.dlthub/ontology/snowflake` (use the topic folder)",
+    ),
+    (re.compile(r"\btools/get_"), "a throwaway script in `tools/` (use the system temp dir)"),
+)
 
 # Codex drops a skill with a longer description
 MAX_DESCRIPTION_CHARS = 1024
@@ -58,6 +100,10 @@ _AUTHORS = {"dlthub-setup": "dltHub"}
 _EXPECTED_LICENSE = "https://github.com/dlt-hub/dlthub-ai-harness/blob/master/LICENSE"
 # Plugins under an open-source license, each with its own LICENSE file.
 _OPEN_SOURCE_LICENSES = {"dlthub-setup": "Apache-2.0"}
+# The Claude Code marketplace lists only the launcher. dlt reads every toolkit from workbench/,
+# and `npx skills add` offers the skills of the plugins that the marketplace lists.
+_MARKETPLACE = ".claude-plugin/marketplace.json"
+_MARKETPLACE_PLUGINS = {"dlthub-setup"}
 
 # argument-hint tokens use the [bracket] convention: "[pipeline-name] [query]"
 _ARGUMENT_HINT_TOKEN = re.compile(r"^\[[\w-]+\]$")
@@ -105,7 +151,7 @@ def frontmatter_of(path: Path, label: str, pname: str, errors: list[str]) -> dic
 def split_frontmatter(path: Path) -> tuple[dict, str]:
     """Split a markdown file into (frontmatter, body), `({}, text)` when it has no frontmatter."""
     # the same parser `load_agent_spec` uses; raises yaml.YAMLError on invalid frontmatter
-    return parse_frontmatter(path.read_text(encoding="utf-8"))
+    return MarkdownDocument(path.read_text(encoding="utf-8")).split_frontmatter()
 
 
 def build_component_inventory(root: Path) -> dict[str, dict]:
@@ -126,19 +172,38 @@ def build_component_inventory(root: Path) -> dict[str, dict]:
                 p.name for p in skills_dir.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
             }
 
-        dependencies: list[str] = []
         tkjson = tk_dir / ".claude-plugin" / "toolkit.json"
-        if tkjson.is_file():
-            dependencies = list(json.loads(tkjson.read_text()).get("dependencies", []))
+        meta = json.loads(tkjson.read_text()) if tkjson.is_file() else {}
+        pjson = tk_dir / ".claude-plugin" / "plugin.json"
+        plugin = json.loads(pjson.read_text()) if pjson.is_file() else {}
+        description = plugin.get("description", "")
 
         inventory[tk_dir.name] = {
             "skills": skills,
             "rules": _stems(tk_dir / "rules"),
             "agents": _agent_names(tk_dir / _AGENTS_PATH),
             "commands": _stems(tk_dir / "commands"),
-            "dependencies": dependencies,
+            "dependencies": list(meta.get("dependencies", [])),
+            "listed": meta.get("listed", True) is not False,
+            "platform": description.startswith(PLATFORM_LABEL),
+            "requires_platform": bool(REQUIRES_PLATFORM.search(description)),
+            "destination": description.startswith(DESTINATION_LABEL),
+            "destination_name": (m.group(1) if (m := _DESTINATION_NAME.match(description)) else ""),
         }
     return inventory
+
+
+def _dependency_closure(name: str, inventory: dict[str, dict]) -> set[str]:
+    """Every toolkit that installing `name` installs too."""
+    seen: set[str] = set()
+    pending = list(inventory.get(name, {}).get("dependencies", []))
+    while pending:
+        dep = pending.pop()
+        if dep in seen or dep not in inventory:
+            continue
+        seen.add(dep)
+        pending += inventory[dep]["dependencies"]
+    return seen
 
 
 def _agent_names(directory: Path) -> set[str]:
@@ -155,8 +220,18 @@ def _stems(directory: Path) -> set[str]:
     return {p.stem for p in directory.glob("*.md")}
 
 
-def _check_ref(ref: object, kind: str, pname: str, inventory: dict[str, dict]) -> str | None:
-    """Resolve a `<toolkit>:<name>` component ref. Returns an error message or None."""
+def _check_ref(
+    ref: object,
+    kind: str,
+    pname: str,
+    inventory: dict[str, dict],
+    optional: list[str] | None = None,
+) -> str | None:
+    """Resolve a `<toolkit>:<name>` component ref. Returns an error message or None.
+
+    With `optional`, a ref to a toolkit that is not a declared dependency is noted there rather
+    than failing, and must still resolve in the repo.
+    """
     if not isinstance(ref, str):
         return f"{kind} ref must be a string, got {type(ref).__name__}"
     match = _AGENT_REF.match(ref.strip())
@@ -169,10 +244,13 @@ def _check_ref(ref: object, kind: str, pname: str, inventory: dict[str, dict]) -
         return f"{kind} ref '{ref}' points to unknown toolkit '{toolkit}'"
     # a toolkit that is not a declared dependency may not be installed
     if toolkit != pname and toolkit not in inventory[pname]["dependencies"]:
-        return (
+        msg = (
             f"{kind} ref '{ref}' points to '{toolkit}' "
             f"which is not a declared dependency of '{pname}'"
         )
+        if optional is None:
+            return msg
+        optional.append(f"{msg}; it loads only where '{toolkit}' is installed")
     if name not in inventory[toolkit][kind]:
         return f"{kind} ref '{ref}' does not resolve to a {kind[:-1]} in toolkit '{toolkit}'"
     return None
@@ -242,9 +320,14 @@ def validate_agents(
 
         _validate_agent_body(pname, rel, fm, body, errors, warnings)
         for kind, refs in (("skills", fm.get("skills")), ("rules", fm.get("rules"))):
+            # a skill loads on demand and a run skips one whose toolkit is not installed; a
+            # rule is inlined into every turn, so it comes with the toolkit or not at all
+            optional: list[str] | None = [] if kind == "skills" else None
             for ref in refs or []:
-                if msg := _check_ref(ref, kind, pname, inventory):
+                if msg := _check_ref(ref, kind, pname, inventory, optional):
                     errors.append(f"[{pname}] {rel} {msg}")
+            for note in optional or []:
+                warnings.append(f"[{pname}] {rel} {note}")
         _validate_entity_types(pname, rel, fm, errors, warnings)
         _validate_output(pname, rel, fm, errors, warnings)
         _validate_schema_types(pname, rel, fm, errors, warnings)
@@ -523,12 +606,21 @@ SELF_SERVING_GROUPS = frozenset(group for group, axes in GROUP_AXES.items() if n
 def _validate_tools_access(
     pname: str, rel: str, fm: dict, errors: list[str], warnings: list[str]
 ) -> None:
-    """Check that a declared feature group has an `access` axis that can serve it."""
+    """Check that a declared feature group has an `access` axis that can serve it.
+
+    A group that lacks only `data` is a warning: data access is the deployment's to grant, and
+    the group serves its tools once it does.
+    """
     groups = [g for g in (fm.get("tools") or []) if g not in SELF_SERVING_GROUPS]
     access = fm.get("access") or {}
     for group in [g for g in groups if g in GROUP_AXES]:
         missing = [axis for axis in GROUP_AXES[group] if not access.get(axis)]
-        if missing:
+        if missing == ["data"]:
+            warnings.append(
+                f"[{pname}] {rel} tools lists {group} but access grants no data; its tools"
+                " are served only where a deployment grants data: read"
+            )
+        elif missing:
             errors.append(
                 f"[{pname}] {rel} tools lists {group} but access grants no"
                 f" {' and no '.join(missing)}; none of its tools are served"
@@ -648,7 +740,7 @@ def validate_workflow(
     pname: str,
     plugin_dir: Path,
     component_names: set[str],
-    marketplace_names: set[str],
+    toolkit_names: set[str],
     errors: list[str],
     warnings: list[str],
 ) -> None:
@@ -674,21 +766,17 @@ def validate_workflow(
                 f"[{pname}] workflow.md missing required section: '## {required.title()}'"
             )
 
-    if _WORKFLOW_HANDOVER_SECTION not in sections:
-        warnings.append(
-            f"[{pname}] workflow.md missing section: '## {_WORKFLOW_HANDOVER_SECTION.title()}'"
-        )
-
+    # handovers are optional: only context the next toolkit expects gets a bullet (CLAUDE.md)
     handover_text = sections.get(_WORKFLOW_HANDOVER_SECTION, "")
     if handover_text:
         handover_refs = set(_WORKFLOW_HANDOVER_REF.findall(handover_text))
         for ref in sorted(handover_refs):
             if ref == pname:
                 warnings.append(f"[{pname}] workflow.md handover references itself")
-            elif ref not in marketplace_names:
+            elif ref not in toolkit_names:
                 errors.append(
                     f"[{pname}] workflow.md handover references '{ref}' "
-                    f"but no such toolkit in marketplace"
+                    f"but no such toolkit in {AI_DIR}/"
                 )
 
 
@@ -715,7 +803,7 @@ def root_doc_refs(plugin_dir: Path, root: Path) -> list[tuple[str, str]]:
 def validate_toolkit_content(
     pname: str,
     plugin_dir: Path,
-    marketplace_names: set[str],
+    toolkit_names: set[str],
     inventory: dict[str, dict],
     errors: list[str],
     warnings: list[str],
@@ -730,8 +818,19 @@ def validate_toolkit_content(
     _validate_commands(pname, plugin_dir, errors, warnings)
     _validate_rules(pname, plugin_dir, errors)
     agent_names = validate_agents(pname, plugin_dir, inventory, errors, warnings)
+    # a workflow may name the skills of its dependencies, which are installed with it
+    dependency_names = {
+        name
+        for dep in _dependency_closure(pname, inventory)
+        for name in inventory[dep]["skills"] | inventory[dep]["agents"]
+    }
     validate_workflow(
-        pname, plugin_dir, skill_names | agent_names, marketplace_names, errors, warnings
+        pname,
+        plugin_dir,
+        skill_names | agent_names | dependency_names,
+        toolkit_names,
+        errors,
+        warnings,
     )
     return skill_names
 
@@ -843,43 +942,202 @@ def _validate_rules(pname: str, plugin_dir: Path, errors: list[str]) -> None:
             )
 
 
-def _unlisted_toolkits(root: Path) -> set[str]:
-    """Toolkits whose toolkit.json sets `"listed": false`."""
-    return {
-        path.parents[1].name
-        for path in (root / AI_DIR).glob("*/.claude-plugin/toolkit.json")
-        if json.loads(path.read_text(encoding="utf-8")).get("listed", True) is False
-    }
-
-
 def validate_index_drift(
     root: Path,
-    marketplace_names: set[str],
+    toolkit_names: set[str],
+    inventory: dict[str, dict],
     errors: list[str],
 ) -> None:
-    """Check that each intent index lists exactly the marketplace's listed workflow toolkits."""
-    # every workspace loads the index; an unlisted toolkit is installed by name only
-    expected = marketplace_names - _NON_WORKFLOW_TOOLKITS - _unlisted_toolkits(root)
+    """Check that the router indexes each listed workflow toolkit for any platform and any
+    destination, has the platform and destination toolkit rows, and names every destination of a
+    destination toolkit in its description."""
+    router = root / _ROUTER_SKILL
+    if not router.exists():
+        errors.append(f"router skill not found: {_ROUTER_SKILL}")
+        return
 
-    for rel in _INDEX_FILES:
-        path = root / rel
-        if not path.exists():
-            errors.append(f"index file not found: {rel}")
-            continue
-
-        indexed = {
-            m.group(1)
-            for line in path.read_text().splitlines()
-            # data rows carry an install command; this skips the column header
-            if "ai toolkit" in line and (m := _INDEX_ENTRY.search(line))
-        }
-        for name in sorted(expected - indexed):
-            errors.append(f"{rel} intent index is missing workflow toolkit '{name}'")
-        for name in sorted(indexed - expected):
+    platform = {name for name, tk in inventory.items() if tk["platform"]}
+    on_platform = _on_a_platform(inventory)
+    destination = {name for name, tk in inventory.items() if tk["destination"]}
+    expected = {
+        name
+        for name in toolkit_names
+        if name in inventory
+        and name not in _NON_WORKFLOW_TOOLKITS
+        and name not in on_platform
+        and name not in destination
+        and inventory[name]["listed"]
+    }
+    lines = router.read_text().splitlines()
+    indexed = {
+        m.group(1)
+        for line in lines
+        if (m := _INDEX_ENTRY.search(line)) and m.group(1) != _INDEX_HEADER
+    }
+    for name in sorted(expected - indexed):
+        errors.append(f"[init] dlthub-router index is missing workflow toolkit '{name}'")
+    for name in sorted((indexed - expected) & on_platform):
+        errors.append(
+            f"[init] dlthub-router index lists '{name}', which belongs to a platform; init names"
+            " no platform, the platform toolkit row covers it"
+        )
+    for name in sorted((indexed - expected) & destination):
+        errors.append(
+            f"[init] dlthub-router index lists '{name}', which is a destination toolkit; the"
+            " destination toolkit row covers it"
+        )
+    for name in sorted(indexed - expected - on_platform - destination):
+        errors.append(
+            f"[init] dlthub-router index lists '{name}' "
+            f"which is not a listed workflow toolkit in {AI_DIR}/"
+        )
+    if platform and not any(_PLATFORM_ROW.search(line) for line in lines):
+        errors.append(
+            "[init] dlthub-router index has no '→ a platform toolkit |' row, so no deploy intent"
+            " reaches a platform toolkit"
+        )
+    if destination and not any(_DESTINATION_ROW.search(line) for line in lines):
+        errors.append(
+            "[init] dlthub-router index has no '→ a destination toolkit |' row, so no destination"
+            " intent reaches a destination toolkit"
+        )
+    # the router reacts to the destination the user names
+    router_description = str(split_frontmatter(router)[0].get("description", "")).lower()
+    for name in sorted(destination):
+        dest_name = inventory[name]["destination_name"]
+        if not dest_name:
             errors.append(
-                f"{rel} intent index lists '{name}' "
-                f"which is not a workflow toolkit in marketplace.json"
+                f"[{name}] description must start with '{DESTINATION_LABEL} (<destination>):'"
             )
+        elif dest_name.lower() not in router_description:
+            errors.append(
+                f"[init] dlthub-router description does not name '{dest_name}', the destination"
+                f" of '{name}', so the router does not react to it"
+            )
+
+
+def _on_a_platform(inventory: dict[str, dict]) -> set[str]:
+    """Platform toolkits and the toolkits that require a platform."""
+    return {name for name, tk in inventory.items() if tk["platform"] or tk["requires_platform"]}
+
+
+def validate_platform_agnostic(root: Path, inventory: dict[str, dict], errors: list[str]) -> None:
+    """Check that a toolkit for any platform neither depends on nor names a platform toolkit, a
+    toolkit for one platform, or their components."""
+    platform = _on_a_platform(inventory)
+    generic_components = {
+        component
+        for name, tk in inventory.items()
+        if name not in platform
+        for component in tk["skills"] | tk["agents"]
+    }
+    platform_components = {
+        component
+        for name in platform
+        for component in inventory[name]["skills"] | inventory[name]["agents"]
+    }
+    # a platform toolkit may ship a skill under a name a generic toolkit also uses
+    platform_names = platform | (platform_components - generic_components)
+    alternatives = "|".join(map(re.escape, sorted(platform_names)))
+    name_pattern = re.compile(rf"(?<![\w-])({alternatives})(?![\w-])") if platform_names else None
+
+    for name, tk in sorted(inventory.items()):
+        if name in platform:
+            continue
+        for dep in sorted(set(tk["dependencies"]) & platform):
+            errors.append(f"[{name}] depends on '{dep}', which belongs to a platform")
+        for path in sorted((root / AI_DIR / name).rglob("*")):
+            # the dependencies in toolkit.json are checked above
+            if path.suffix not in _SCANNED_SUFFIXES or not path.is_file():
+                continue
+            if path.name == "toolkit.json":
+                continue
+            rel = path.relative_to(root / AI_DIR / name)
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if name_pattern and (m := name_pattern.search(line)):
+                    errors.append(
+                        f"[{name}] {rel}:{lineno} names '{m.group(1)}', which belongs to a"
+                        " platform; hand over to the installed platform toolkit instead"
+                    )
+                for pattern, reason in _PLATFORM_TEXT:
+                    if pattern.search(line):
+                        errors.append(f"[{name}] {rel}:{lineno} {reason}")
+
+
+def validate_destination_agnostic(
+    root: Path, inventory: dict[str, dict], errors: list[str]
+) -> None:
+    """Check that only a platform toolkit depends on a destination toolkit, and that a toolkit
+    names a destination toolkit or its components only when it is that toolkit or depends on it.
+    Generic toolkits ask for the destination toolkit of a destination instead."""
+    destination = {name for name, tk in inventory.items() if tk["destination"]}
+    if not destination:
+        return
+    shared = {
+        component
+        for name, tk in inventory.items()
+        if name not in destination
+        for component in tk["skills"] | tk["agents"]
+    }
+    owned: dict[str, str] = {name: name for name in destination}
+    for name in destination:
+        for component in inventory[name]["skills"] | inventory[name]["agents"]:
+            if component not in shared:
+                owned[component] = name
+    alternatives = "|".join(map(re.escape, sorted(owned)))
+    name_pattern = re.compile(rf"(?<![\w-])({alternatives})(?![\w-])")
+
+    for name, tk in sorted(inventory.items()):
+        if name in destination:
+            continue
+        if not tk["platform"]:
+            for dep in sorted(set(tk["dependencies"]) & destination):
+                errors.append(
+                    f"[{name}] depends on '{dep}', a destination toolkit; only a platform toolkit"
+                    " may depend on one"
+                )
+        reachable = _dependency_closure(name, inventory)
+        for path in sorted((root / AI_DIR / name).rglob("*")):
+            if path.suffix not in _SCANNED_SUFFIXES or not path.is_file():
+                continue
+            if path.name == "toolkit.json":
+                continue
+            rel = path.relative_to(root / AI_DIR / name)
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for m in name_pattern.finditer(line):
+                    if owned[m.group(1)] not in reachable:
+                        errors.append(
+                            f"[{name}] {rel}:{lineno} names '{m.group(1)}', which belongs to the"
+                            f" destination toolkit '{owned[m.group(1)]}'; ask for the destination"
+                            " toolkit of the destination instead"
+                        )
+
+
+def validate_artifact_locations(root: Path, inventory: dict[str, dict], errors: list[str]) -> None:
+    """Check that toolkit files name only the artifact locations, a platform folder only in its own
+    toolkit, and no retired location."""
+    for name in sorted(inventory):
+        for path in sorted((root / AI_DIR / name).rglob("*")):
+            if path.suffix not in _SCANNED_SUFFIXES or not path.is_file():
+                continue
+            rel = path.relative_to(root / AI_DIR / name)
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for m in _DLTHUB_PATH.finditer(line):
+                    folder = m.group(1)
+                    owner = _PLATFORM_DIRS.get(folder)
+                    if owner is not None and owner != name:
+                        errors.append(
+                            f"[{name}] {rel}:{lineno} names `.dlthub/{folder}/`, which belongs to"
+                            f" {owner}"
+                        )
+                    elif owner is None and folder not in _DLTHUB_DIRS:
+                        errors.append(
+                            f"[{name}] {rel}:{lineno} names `.dlthub/{folder}/`, which is not an"
+                            " artifact location (TOOLKITS.md, Artifact locations)"
+                        )
+                for pattern, retired in _RETIRED_PATHS:
+                    if pattern.search(line):
+                        errors.append(f"[{name}] {rel}:{lineno} names retired location {retired}")
 
 
 def validate_capability_coverage(
@@ -887,30 +1145,11 @@ def validate_capability_coverage(
     inventory: dict[str, dict],
     errors: list[str],
 ) -> None:
-    """Check that the router indexes every agent and each workflow.md every skill and agent."""
-    router = root / _ROUTER_SKILL
-    if not router.exists():
-        errors.append(f"router skill not found: {_ROUTER_SKILL}")
-        return
-
-    routed = {
-        m.group(1)
-        for line in router.read_text().splitlines()
-        # data rows carry an install command; this skips the column header
-        if "ai toolkit" in line and (m := _ROUTER_AGENT_ENTRY.search(line))
-    }
-    shipped = {
-        f"{name}:{agent}"
-        for name, components in inventory.items()
-        for agent in components["agents"]
-    }
-    for ref in sorted(shipped - routed):
-        errors.append(f"[init] dlthub-router agent index is missing '{ref}'")
-    for ref in sorted(routed - shipped):
-        errors.append(f"[init] dlthub-router agent index lists '{ref}' which no toolkit ships")
-
+    """Check that each workflow.md references every skill and agent of its toolkit."""
     for name, components in sorted(inventory.items()):
-        if name in _NON_WORKFLOW_TOOLKITS:
+        # a destination toolkit has no workflow rule: other toolkits call its skills at their own
+        # steps, as "the destination toolkit"
+        if name in _NON_WORKFLOW_TOOLKITS or components["destination"]:
             continue
         workflow = root / AI_DIR / name / "rules" / "workflow.md"
         if not workflow.exists():
@@ -922,6 +1161,38 @@ def validate_capability_coverage(
             errors.append(f"[{name}] workflow.md does not reference '{missing}'")
 
 
+def validate_marketplace(root: Path, toolkit_names: set[str], errors: list[str]) -> None:
+    """Check that the Claude Code marketplace lists exactly the launcher, at its folder and
+    version."""
+    path = root / _MARKETPLACE
+    if not path.exists():
+        errors.append(f"Missing {_MARKETPLACE}")
+        return
+    plugins = json.loads(path.read_text()).get("plugins", [])
+    entries = {e.get("name", "<unnamed>"): e for e in plugins}
+    for name in sorted(set(entries) - _MARKETPLACE_PLUGINS):
+        errors.append(
+            f"[{name}] is listed in {_MARKETPLACE}, which lists only"
+            f" {', '.join(sorted(_MARKETPLACE_PLUGINS))}: dlt installs every toolkit from {AI_DIR}/"
+        )
+    for name in sorted(_MARKETPLACE_PLUGINS - set(entries)):
+        errors.append(f"[{name}] is missing from {_MARKETPLACE}")
+    for name in sorted(set(entries) & _MARKETPLACE_PLUGINS):
+        entry = entries[name]
+        if entry.get("source") != f"./{AI_DIR}/{name}":
+            errors.append(f"[{name}] marketplace source must be './{AI_DIR}/{name}'")
+        if name not in toolkit_names:
+            errors.append(f"[{name}] is listed in {_MARKETPLACE} but has no folder in {AI_DIR}/")
+            continue
+        pjson_path = root / AI_DIR / name / ".claude-plugin" / "plugin.json"
+        version = json.loads(pjson_path.read_text()).get("version") if pjson_path.exists() else None
+        if entry.get("version") != version:
+            errors.append(
+                f"[{name}] marketplace version {entry.get('version')} != plugin.json version"
+                f" {version}"
+            )
+
+
 def validate(
     root: Path, only: str | None = None
 ) -> tuple[list[str], list[str], dict[str, set[str]]]:
@@ -929,39 +1200,16 @@ def validate(
     errors: list[str] = []
     warnings: list[str] = []
 
-    marketplace_path = root / ".claude-plugin" / "marketplace.json"
-    if not marketplace_path.exists():
-        errors.append(f"Missing {marketplace_path.relative_to(root)}")
-        return errors, warnings, {}
-
-    marketplace = json.loads(marketplace_path.read_text())
-    marketplace_names = {e.get("name") for e in marketplace.get("plugins", [])}
-
+    # dlt reads every toolkit from its folder under workbench/
     inventory = build_component_inventory(root)
+    toolkit_names = set(inventory)
 
     all_skills: dict[str, set[str]] = {}
 
-    for entry in marketplace.get("plugins", []):
-        pname = entry.get("name", "<unnamed>")
-        source = entry.get("source", "")
-        plugin_dir = root / source
+    for pname in sorted(toolkit_names):
+        plugin_dir = root / AI_DIR / pname
 
         if only and pname != only:
-            continue
-
-        source_path = Path(source)
-        clean = str(source_path).lstrip("./")
-        if not clean.startswith("workbench/"):
-            errors.append(f"[{pname}] source '{source}' must be under ./workbench/")
-
-        if Path(source).name != pname:
-            errors.append(
-                f"[{pname}] source last segment '{Path(source).name}' "
-                f"must match plugin name '{pname}'"
-            )
-
-        if not plugin_dir.is_dir():
-            errors.append(f"[{pname}] directory not found: {source}")
             continue
 
         pjson_path = plugin_dir / ".claude-plugin" / "plugin.json"
@@ -971,8 +1219,7 @@ def validate(
             pjson = json.loads(pjson_path.read_text())
             if pjson.get("name") != pname:
                 errors.append(
-                    f"[{pname}] plugin.json name '{pjson.get('name')}' "
-                    f"!= marketplace name '{pname}'"
+                    f"[{pname}] plugin.json name '{pjson.get('name')}' != directory name '{pname}'"
                 )
 
             author = pjson.get("author", {})
@@ -995,26 +1242,19 @@ def validate(
                 errors.append(f"[{pname}] open-source plugin has no LICENSE file")
 
         all_skills[pname] = validate_toolkit_content(
-            pname, plugin_dir, marketplace_names, inventory, errors, warnings
+            pname, plugin_dir, toolkit_names, inventory, errors, warnings
         )
 
     if only and only not in all_skills:
-        errors.append(f"Toolkit '{only}' not found in marketplace.json")
+        errors.append(f"Toolkit '{only}' not found in {AI_DIR}/")
 
     if not only:
-        ai_dir = root / AI_DIR
-        if ai_dir.is_dir():
-            for d in sorted(ai_dir.iterdir()):
-                if not d.is_dir() or d.name.startswith("."):
-                    continue
-                if d.name not in marketplace_names:
-                    errors.append(
-                        f"[{d.name}] directory exists in {AI_DIR}/ "
-                        f"but is not listed in marketplace.json"
-                    )
-
-        validate_index_drift(root, marketplace_names, errors)
+        validate_marketplace(root, toolkit_names, errors)
+        validate_index_drift(root, toolkit_names, inventory, errors)
         validate_capability_coverage(root, inventory, errors)
+        validate_platform_agnostic(root, inventory, errors)
+        validate_destination_agnostic(root, inventory, errors)
+        validate_artifact_locations(root, inventory, errors)
 
     return errors, warnings, all_skills
 

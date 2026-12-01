@@ -1,6 +1,6 @@
 ---
 name: find-sql-database-source
-description: Find and explore a SQL database source for a dlt pipeline. Use when the user wants to load data from a relational database (postgres, mysql, mssql, oracle, sqlite, or any SQLAlchemy-supported database), mentions a database connection, wants to discover available tables, or asks to build a pipeline from a SQL source.
+description: "Use when the user wants to load data from a relational database (Postgres, MySQL, MSSQL, Oracle, SQLite or any SQLAlchemy database), mentions a database connection string, or wants to see which schemas and tables it holds before building a pipeline, for the first tables to load, the destination and the backend."
 argument-hint: "[database-url-or-description] [destination]"
 ---
 
@@ -12,18 +12,7 @@ Parse `$ARGUMENTS`:
 - `database` (required): description or connection URL of the source database (e.g. "postgres on localhost", "Rfam MySQL at rfam.org", a connection string, or just the DB type)
 - `destination` (optional, default `duckdb`): where to load data
 
-## Incoming context check
-
-**Before running any steps**, check whether the pipeline already exists in this session:
-
-- **Arriving from `dlthub-platform`** (e.g. the user was deploying and needs to fix the pipeline first) — pipeline name, destination, and loaded tables are already known. **Skip this skill entirely** and go directly to the relevant fix skill:
-  - Pipeline errors or connection issues → `debug-sql-database-pipeline`
-  - Column type / schema fixes → `validate-sql-database-data`; removing limits or adding incremental loading → `adjust-table`
-  - Adding more tables → `add-table`
-
-- **Arriving mid-session** with a pipeline already scaffolded — if a `*_pipeline.py` file exists and the user just wants to extend or fix it, skip steps 1–4 and go straight to step 5 to confirm tables and destination.
-
-Only run the full discovery flow (steps 1–6) when starting fresh with no existing pipeline.
+**Handed over from another toolkit or skill?** What that workflow found is in the session already, for example the database, the tables and the destination. Do not ask for it again: confirm it in one line and continue. When the pipeline exists and only needs a fix or more tables, skip discovery and use the skill for it: `debug-sql-database-pipeline`, `validate-sql-database-data`, `adjust-table` or `add-table`.
 
 ## Steps
 
@@ -36,7 +25,7 @@ Map the user's description to a SQLAlchemy dialect + driver:
 | PostgreSQL | `postgresql+psycopg2` | `psycopg2-binary` |
 | MySQL / MariaDB | `mysql+pymysql` | `pymysql` |
 | MS SQL Server | `mssql+pyodbc` | `pyodbc` |
-| Oracle | `oracle+cx_oracle` | `cx_Oracle` |
+| Oracle | `oracle+oracledb` | `oracledb` (thin mode, needs SQLAlchemy 2.0+) |
 | SQLite | `sqlite` | _(built-in)_ |
 
 If unclear, ask the user which database engine they are using.
@@ -50,24 +39,21 @@ Before assuming `sql_database` is the right tool, check what the user actually n
 | User intent                                                                | Source | Docs |
 |----------------------------------------------------------------------------| --- | --- |
 | Postgres CDC (change data capture) / logical replication                   | `pg_replication` (verified, free) | https://dlthub.com/docs/dlt-ecosystem/verified-sources/pg_replication.md |
-| MS SQL Server / Change Tracking, managed or hosted, need advanced features | `ms_sql` (hub) | https://dlthub.com/docs/hub/ingestion/ms-sql.md |
+| MS SQL Server Change Tracking (inserts, updates and deletes)              | `dlthub.sources.mssql` (in the `dlthub` package) | https://dlthub.com/docs/hub/ingestion/ms-sql.md |
 | _add more as discovered: check dlthub and verified sources_                | | |
 
-> **Note:** Sources from the dlthub require the `hub` extra: `uv add "dlt[hub]"`.
+> **Note:** Sources from the dlthub require the `dlthub` package: `uv add dlthub`.
 
 Tell the user which source fits and the install/init command. Do not continue with `sql_database` for these cases — the wrong source will produce incorrect or incomplete results.
 
-**Also search the dlthub** for the specific database type — community and ecosystem sources are not listed by `dlthub pipeline init --list-sources`:
-```
-https://dlthub.com/docs/hub
-```
+**Also search with the `search_dlthub_sources` MCP tool** for the database type — community and ecosystem sources are not listed by `dlthub pipeline init --list-sources`. It is a full-text search: pass only essential keywords (e.g. "mssql change tracking").
 
 **Then run** to check verified sources for any SaaS product built on top of the database (e.g. `salesforce`, `hubspot`):
 ```
 uv run dlthub --non-interactive pipeline init --list-sources
 ```
 
-If a maintained connector exists, inform the user — it is almost always better than building from scratch.
+If a maintained connector exists, inform the user — it is almost always better than building from scratch. A source marked `[installed ...]` is in the workspace already: do not add it again, `create-and-update-verified-source` checks for a newer version and updates it.
 
 ### 3. Set up credentials
 
@@ -77,7 +63,7 @@ Use the **`setup-secrets`** skill to configure credentials. It will write the co
 
 ### 4. Explore available tables
 
-Once credentials are configured, connect and list tables using a quick Python snippet:
+Once credentials are configured, connect and list tables using a quick Python snippet. Write it to a file in the system temp dir, not in the workspace, and run it from the project root (`uv run python <temp dir>/explore_db.py`):
 
 ```python
 from sqlalchemy import create_engine, inspect
@@ -97,7 +83,8 @@ Run this so the user can see what's available. If the database is not yet reacha
 Ask the user — **do not proceed until all five questions are answered**:
 
 1. **Which table(s)** to load first (start with one for the initial pipeline)
-2. **Destination** if not provided (default: `duckdb`)
+2. **Destination** if not provided (default: `duckdb`). When it has a destination toolkit, use it for the connection,
+   and offer it when it is not installed (`dlthub-router`).
 3. **Do you need dlt normalization?** dlt normalizes schema, coerces types, and standardizes column names. Skip it if you want data loaded as-is. **Wait for an explicit yes/no before continuing.**
 4. **Do you need to transform data before or during loading?** (e.g. filter rows, pseudonymize values, apply business logic) **Wait for an explicit yes/no before continuing.**
 5. **What reflection level do you need?** Controls how much schema metadata is read from the database:

@@ -1,0 +1,108 @@
+[
+  {
+    "query": "add a staging environment to this workspace so we can review changes before they reach prod",
+    "should_trigger": true
+  },
+  {
+    "query": "which environments does this workspace have, and where does a deploy go when I name none?",
+    "should_trigger": true
+  },
+  {
+    "query": "I want CI to deploy to an environment of its own with small data and its own credentials",
+    "should_trigger": true
+  },
+  {
+    "query": "the nightly report job should deploy to prod only, not to staging",
+    "should_trigger": true
+  },
+  {
+    "query": "give the staging environment a deployment module of its own",
+    "should_trigger": true
+  },
+  {
+    "query": "the staging manifest fails: Environment `staging` is strict about access and has no profile with this data access",
+    "should_trigger": true
+  },
+  {
+    "query": "run the load job in the staging environment instead of prod",
+    "should_trigger": true
+  },
+  {
+    "query": "switch to the tests profile and show me the trace of the last run",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "which profile is active right now?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "setup-profiles"
+      }
+    }
+  },
+  {
+    "query": "my notebook should read production data with read-only credentials",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "configure-job-profiles"
+      }
+    }
+  },
+  {
+    "query": "use duckdb on my machine and snowflake in production for the same pipeline",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "configure-job-profiles"
+      }
+    }
+  },
+  {
+    "query": "write pytest tests for my jobs on the tests profile",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "test-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "make prod strict so that notebooks stop reading with the write credentials",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "harden-workspace"
+      }
+    }
+  },
+  {
+    "query": "deploy my workspace so the pipeline runs every night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-local-workspace": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "add the snowflake password of the prod profile to the secrets",
+    "should_trigger": false
+  },
+  {
+    "query": "create a pipeline that loads github issues into duckdb",
+    "should_trigger": false
+  }
+]

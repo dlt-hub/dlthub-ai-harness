@@ -1,0 +1,10 @@
+{
+  ".eval-workspaces": {
+    "with-rest-api-and-snowflake": {
+      "toolkits": [
+        "rest-api-pipeline",
+        "destination-snowflake"
+      ]
+    }
+  }
+}

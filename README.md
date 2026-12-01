@@ -35,7 +35,7 @@ The harness gives your coding assistant **toolkits**. Each toolkit holds a guide
 
 A **Toolkit** contains skills, commands, rules, agents, and an MCP server — tied together by a **workflow** that tells the assistant which skill to run at each step and how to use the MCP server.
 
-All toolkits depend on `init` for shared rules, secrets handling, and the MCP server. When using the `dlthub ai` CLI, `init` is installed automatically as a dependency. When using the Claude marketplace, install the `init` plugin separately.
+All toolkits depend on `init` for shared rules, secrets handling, and the MCP server. When using the `dlthub ai` CLI, `init` is installed automatically as a dependency. The Claude Code marketplace offers only `dlthub-setup`, which installs `init` and the toolkits with the `dlthub` CLI.
 
 ![dltHub AI Harness](images/ai_workbench.png)
 
@@ -56,7 +56,7 @@ All toolkits depend on `init` for shared rules, secrets handling, and the MCP se
 
 Two MCP servers give the agent context during the workflow. You do not copy and paste output.
 
-**dlt-workspace-mcp** (local, installed by `dlthub ai init`) exposes: data inspection tools (`list_tables`, `preview_table`, `execute_sql_query`, `get_row_counts`, `get_table_schema`, `export_schema`, `get_local_pipeline_state`), secrets tools (`secrets_view_redacted`, `secrets_update_fragment`), and toolkit discovery (`list_toolkits`, `toolkit_info`).
+**dlt-workspace-mcp** (local, installed by `dlthub ai init`) exposes: data inspection tools (`list_tables`, `preview_table`, `execute_sql_query`, `get_row_counts`, `get_table_schema`, `export_schema`, `get_local_pipeline_state`), secrets tools (`secrets_view_redacted`, `secrets_update_fragment`), and toolkit discovery (`list_toolkits`, `toolkit_info`). With `dlthub-platform` installed, it also serves the `dlthub_*` tools of the dltHub platform, in the groups `dlthub.jobs` (jobs and job runs), `dlthub.logs`, `dlthub.config` (variables and configuration files), `dlthub.telemetry` (pipeline runs, traces, pipelines and datasets) and `dlthub.restore_pipeline` (a deployed pipeline restored locally).
 
 **[dltHub context](https://dlthub.com/context)** (remote) provides `search_dlthub_sources` — used by the `find-source` skill to search 9,700+ REST API source definitions and return verified connectors with reference links before writing code.
 
@@ -65,12 +65,14 @@ Two MCP servers give the agent context during the workflow. You do not copy and 
 | Toolkit | Phase | Workflow entry | What it does                                                                                                              | Example prompts | Availability |
 |---------|-------|---------------|---------------------------------------------------------------------------------------------------------------------------|---------------|--------------|
 | `quick-start` | Setup | `quick-start` | Guided end-to-end run from data to dashboard in 3–5 prompts; routes to the right entry skill based on a chosen depth      | *"Use quick-start to take me through the full workflow with the GitHub API"* | Run `/quick-start:quick-start` |
-| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Installs `uv` and `dlt[hub]` (`uvx dlthub-init@0.3.0`), then `init` (`dlthub ai init`) and the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor and Codex | *"Load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace` |
+| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Sets up the workspace with `uvx --prerelease allow dlthub-init@latest` (dlt, the `init` toolkit, the dependencies), then installs the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor and Codex | *"Set up dlthub"* or *"Use dlt to load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace -- <task>` |
 | `rest-api-pipeline` | Build | `find-source` | Scaffold, debug, and validate REST API ingestion pipelines                                                                | *"Use find-source to load data from the Stripe API into DuckDB"* | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/find-source` |
 | `sql-database-pipeline` | Build | `find-sql-database-source` | Scaffold, debug, and validate SQL database ingestion pipelines                                                            | *"Use find-sql-database-source to load tables from my Postgres database into DuckDB"* | Run `/find-sql-database-source` |
 | `filesystem-pipeline` | Build | `create-filesystem-pipeline` | Load files (CSV, Parquet, JSONL, or custom) from local disk, S3, GCS, Azure, or SFTP into a destination                   | *"Use create-filesystem-pipeline to load my S3 CSV files into DuckDB"* | [Sign up](https://auth.dlthub.com/sign-up) |
 | `data-exploration` | Explore | `explore-data` | Query loaded data and create marimo dashboards                                                                            | *"Use explore-data to explore my Stripe pipeline and create a dashboard"* | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/explore-data` |
-| `dlthub-platform` | Run | `setup-runtime` | Deploy pipelines to the dltHub Platform                                        | *"Use setup-runtime to deploy my pipeline to dltHub"* | [Sign up](https://auth.dlthub.com/sign-up) |
+| `dlthub-platform` | Run | `prepare-deployment` | Platform toolkit: deploy pipelines to the dltHub Platform, debug deployed jobs, run background agents | *"Deploy my pipeline to dltHub"* | [Sign up](https://auth.dlthub.com/sign-up) |
+| `snowflake-platform` | Run | `prepare-deployment` | Platform toolkit for Cortex Code: deploy and run jobs on Snowflake with the SPCS Context Runner | *"Deploy my GitHub pipeline to Snowflake"* | Cortex Code only |
+| `destination-snowflake` | Build | `setup-snowflake-destination` | Destination toolkit: connect to and load into Snowflake, migrate existing tables to dlt, keep the business context that the account has and check it for drift, build semantic views and dynamic tables from the CDM; hands Snowflake internals to Cortex Code | *"Load my Stripe data into Snowflake"* | Every agent |
 | `transformations` | Transform | `annotate-sources` | Design a Canonical Data Model (CDM) and write dlthub transformation functions from existing pipelines                        | *"Use annotate-sources to start building a CDM from my HubSpot and Luma pipelines"* | [Sign up](https://auth.dlthub.com/sign-up) |
 | `data-quality` | Build | `setup-data-quality` | Define, run, and review data quality checks and metrics on dlt pipeline data                                              | *"Use setup-data-quality to add validation checks to my Stripe pipeline"* | [Sign up](https://auth.dlthub.com/sign-up) |
 | `performance` | Build | `optimize-performance` | Tune a slow or memory-heavy pipeline — diagnose the bottleneck stage and apply parallelism, workers, buffers, and batching | *"Use optimize-performance to speed up my Postgres pipeline"* | [Sign up](https://auth.dlthub.com/sign-up) |
@@ -99,18 +101,21 @@ uvx dlthub-init@latest          # set up AI support in the current directory
 > **Note:** All `dlthub ai` commands below use `uv run dlthub ...` syntax. If you have `dlthub` installed globally or in an active virtual environment, you can omit `uv run` and call `dlthub` directly. We recommend using uv.
 
 ```bash
-uv init
-uv add "dlt[hub]"
+# create the workspace, add its dependencies and set up AI support for your coding assistant
+uvx --from dlt@latest dlthub init --agent
 
 # then run `uv sync` as the output says
-uv run dlthub init
 
-# Set up AI support (auto-detects your coding assistant)
+# In an existing workspace, set up AI support (auto-detects your coding assistant)
 uv run dlthub ai init
 
 # If multiple coding assistants are detected, specify one explicitly:
-uv run dlthub ai init --agent <agent>  # <agent>: claude | cursor | codex
+uv run dlthub ai init --agent <agent>  # <agent>: claude | cursor | codex | cortex
 ```
+
+Every toolkit works locally. Deploying is the job of a **platform toolkit**, one per platform: `dlthub-platform` for the dltHub Platform, `snowflake-platform` for Snowflake. The router installs the one that fits, and `dlthub ai toolkit list` marks them `Platform toolkit`.
+
+What one destination needs beyond dlt (its connection, its semantic layer, its own tables) is a **destination toolkit**: `destination-snowflake` for Snowflake. The router offers it when you name the destination, and `dlthub ai toolkit list` marks it `Destination toolkit`.
 
 
 `dlthub ai init` detects your coding assistant from environment variables and config files, then installs skills, rules, and the MCP server in the correct locations for that tool.
@@ -161,6 +166,7 @@ uv run dlthub ai toolkit install quick-start
 uv run dlthub ai toolkit install rest-api-pipeline
 uv run dlthub ai toolkit install sql-database-pipeline
 uv run dlthub ai toolkit install filesystem-pipeline
+uv run dlthub ai toolkit install destination-snowflake
 uv run dlthub ai toolkit install dlthub-platform
 uv run dlthub ai toolkit install data-exploration
 uv run dlthub ai toolkit install transformations
@@ -189,35 +195,26 @@ Install only the `dlthub-setup` plugin from the marketplace. Start a Claude Code
 /plugin install dlthub-setup@dlthub-ai-harness --scope project
 ```
 
-Then say what you want to build, for example *"load data from the Stripe API"*. The `setup-dlthub-workspace` skill installs `uv` and `dlt[hub]`, then installs `init` and the toolkit for your task with the `dlthub` CLI. Every toolkit then comes from one channel, so you do not get two copies.
-
-**Toolkit plugins (deprecated).** The marketplace still lists each toolkit as a plugin, so current users keep getting updates. Do not install them together with `dlthub-setup`: the `dlthub` CLI does not see plugins and installs a second copy.
-
-```
-/plugin install init@dlthub-ai-harness --scope project
-/plugin install quick-start@dlthub-ai-harness --scope project
-/plugin install rest-api-pipeline@dlthub-ai-harness --scope project
-/plugin install sql-database-pipeline@dlthub-ai-harness --scope project
-/plugin install filesystem-pipeline@dlthub-ai-harness --scope project
-/plugin install dlthub-platform@dlthub-ai-harness --scope project
-/plugin install data-exploration@dlthub-ai-harness --scope project
-/plugin install transformations@dlthub-ai-harness --scope project
-/plugin install data-quality@dlthub-ai-harness --scope project
-/plugin install performance@dlthub-ai-harness --scope project
-```
+Then say what you want to do with dlt, for example *"use dlt to load data from the Stripe API"*. The `setup-dlthub-workspace` skill sets up the workspace with `dlthub-init`, which installs dlt and the `init` toolkit, then installs the toolkit for your task with the `dlthub` CLI. Every toolkit then comes from one channel, so you do not get two copies.
 
 A new plugin becomes active after `/reload-plugins` or in a new session.
 
-**Moving from the `dlthub-ai-workbench` marketplace.** The marketplace was renamed to `dlthub-ai-harness`. If you added it under its old name, your plugins keep working: an update keeps the old local name. But the `@dlthub-ai-harness` commands in this README do not find the marketplace, and teammates who add it now get the new name. To match, remove the marketplace, which also uninstalls its plugins. Then add it again and reinstall `init`, which every toolkit depends on, and the toolkits you use:
+**Toolkit plugins (removed).** The marketplace no longer lists the toolkits as plugins: a toolkit plugin you installed from it gets no more updates. Uninstall it, and install `dlthub-setup`, which installs the toolkits with the `dlthub` CLI. A plugin next to a CLI install is a second copy, because the CLI does not see plugins.
+
+```
+/plugin uninstall <toolkit>@dlthub-ai-harness
+/plugin install dlthub-setup@dlthub-ai-harness --scope project
+```
+
+**Moving from the `dlthub-ai-workbench` marketplace.** The marketplace was renamed to `dlthub-ai-harness`. Remove it under its old name, which also uninstalls its plugins, then add it again and install `dlthub-setup`:
 
 ```
 /plugin marketplace remove dlthub-ai-workbench
 /plugin marketplace add dlt-hub/dlthub-ai-harness
-/plugin install init@dlthub-ai-harness --scope project
-/plugin install <toolkit>@dlthub-ai-harness --scope project
+/plugin install dlthub-setup@dlthub-ai-harness --scope project
 ```
 
-If your project commits `.claude/settings.json`, change each `<toolkit>@dlthub-ai-workbench` key under `enabledPlugins` to `<toolkit>@dlthub-ai-harness`. An old key does not load the plugin and shows no error.
+If your project commits `.claude/settings.json`, remove each `<toolkit>@dlthub-ai-workbench` key under `enabledPlugins`. An old key does not load the plugin and shows no error.
 
 **Other hosts (maintainers).** `tools/generate_catalogs.py` makes the `dlthub-setup` catalogs for Cursor and Codex from the Claude files. Do not edit generated files. Edit the source and run `uv run python tools/generate_catalogs.py`. CI fails when they differ.
 
@@ -238,7 +235,7 @@ GENERATED (do not edit)
 
 ## The `dlthub ai` CLI
 
-The `dlthub ai` subcommand is the bridge between the harness and your coding assistant. `dlthub ai init` installs project rules, a secrets skill and ignore files. It also configures the dlt MCP server for your agent. `dlthub ai toolkit install` copies additional toolkit components (skills, rules, commands) into the right locations for your assistant.
+The `dlthub ai` subcommand is the bridge between the harness and your coding assistant. `dlthub ai init` installs the `init` toolkit and `local-workspace`, which `init` depends on: the shared rules and skills, ignore files and the dlt MCP server config for your agent. `dlthub ai toolkit install` copies additional toolkit components (skills, rules, commands) into the right locations for your assistant.
 
 **Toolkit management** — copies skills, rules, commands, and MCP config from the harness into your project's agent config directory (`.claude/`, `.cursor/`, `.agents/`, etc.):
 
@@ -247,7 +244,8 @@ uv run dlthub ai status                        # show dlt version, agent, instal
 uv run dlthub ai toolkit list                  # list available toolkits from the harness
 uv run dlthub ai toolkit info <name>           # show a toolkit's skills, commands, and workflow
 uv run dlthub ai toolkit install <name>        # install a toolkit for the detected agent
-uv run dlthub ai toolkit install <name> --agent <agent>  # <agent>: claude | cursor | codex  - override agent detection
+uv run dlthub ai toolkit install <name> --agent <agent>  # <agent>: claude | cursor | codex | cortex  - override agent detection
+uv run dlthub ai rules                         # print the rules your agent gets when a session starts
 ```
 
 **Secrets management** — dlt stores credentials in TOML files; these commands let the assistant inspect and update them without reading raw secret values:

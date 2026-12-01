@@ -1,6 +1,6 @@
 ---
 name: debug-sql-database-pipeline
-description: Debug and inspect a dlt SQL database pipeline after running it. Use after a pipeline run (success or failure) to inspect traces, load packages, schema, and diagnose errors like connection failures, missing credentials, driver issues, or failed load jobs.
+description: "Use when a SQL database pipeline run failed or loaded the wrong data: failed load jobs, connection refused, a driver or SQLAlchemy dialect error, wrong database credentials, a table that arrived empty, for the cause found from the trace and the database connection, and its fix."
 argument-hint: "[pipeline-name] [issue]"
 ---
 
@@ -46,7 +46,7 @@ uv run python <source>_pipeline.py
 |---|---|
 | `ConfigFieldMissingException` | A credentials field is missing or misnamed in `secrets.toml` — check the section name and field names exactly |
 | `OperationalError` / `Can't connect` | Wrong host, port, or credentials; DB not reachable from this network |
-| `ModuleNotFoundError: No module named 'sqlalchemy'` | Run `uv add "dlt[hub,sql_database]"` |
+| `ModuleNotFoundError: No module named 'sqlalchemy'` | Run `uv add "dlt[sql_database]"` |
 | `ModuleNotFoundError: No module named 'pymysql'` | Install the dialect driver, e.g. `uv add pymysql` |
 | `MissingDependencyException: numpy required` | The pyarrow backend also needs numpy: `uv add numpy` |
 | `NoSuchTableError` | Table name or schema is wrong — check spelling and schema parameter |
@@ -99,11 +99,7 @@ Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/configu
 
 ### Incremental loading stops picking up new data
 
-Inspect pipeline state to check the stored cursor value:
-```
-uv run dlthub -v local pipeline info <pipeline_name>
-```
-Look for `last_value` in the resource state — verify it updates between runs. Also check logs for `"Bind incremental on <resource_name>"` to confirm the incremental param was bound.
+Check the logs for `"Bind incremental on <resource_name>"` to confirm the incremental was bound to the table. The stored cursor, the filter metrics and a missing cursor column are in `incremental-loading.md` of `troubleshoot-pipeline-run`.
 Ref: https://dlthub.com/docs/general-usage/incremental/troubleshooting.md
 
 
@@ -127,7 +123,7 @@ uv run dlthub local pipeline load-package <pipeline_name> <load_id> job <pattern
 ```
 Shows package state, per-job details (table, file type, size, timing), and **error messages for failed jobs**, including jobs pending a retry. With `-v` also shows the tables and columns created at the destination.
 
-**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `troubleshoot-pipeline-run`, section **Recover a failed load**.
+**A failed load job stays pending.** Since dlt 1.30, a job that fails on load is queued for retry, its package stays pending and the run raises `LoadClientJobTerminalRetry`. Read the job with `load-package` above. To recover a package that cannot load (retry, fail a job, abort), see `failed-loads.md` of `troubleshoot-pipeline-run`.
 
 ```
 uv run dlthub local pipeline failed-jobs <pipeline_name>
@@ -142,10 +138,12 @@ File format depends on the destination:
 
 | Format | Default for | File extension |
 |---|---|---|
-| INSERT VALUES | duckdb, postgres, redshift, mssql, motherduck | `.insert_values.gz` |
+| INSERT VALUES | duckdb, postgres, redshift, mssql | `.insert_values.gz` |
 | JSONL | bigquery, snowflake, filesystem | `.jsonl.gz` |
-| Parquet | athena, databricks (also supported by duckdb, bigquery, snowflake) | `.parquet` |
-| CSV | filesystem | `.csv.gz` |
+| Parquet | motherduck, databricks, athena (also supported by duckdb, bigquery, snowflake, filesystem) | `.parquet` |
+| CSV | none (supported by filesystem, postgres, snowflake) | `.csv.gz` |
+
+With the `pyarrow`, `pandas` or `connectorx` backend, the rows are Arrow tables or data frames: dlt writes them as parquet for a destination that loads parquet natively (for example duckdb, bigquery, snowflake, filesystem). Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/arrow-pandas#destinations-that-support-parquet-natively-for-direct-loading
 
 Inspect gzipped files with `zcat`:
 ```
@@ -167,3 +165,4 @@ Do NOT remove settings the user had before you started.
 - **Load successful** → use `validate-sql-database-data` to inspect schema and data, or hand over to `explore-data` (`data-exploration` toolkit) to jump straight into charts and analysis
 - **Config/secrets missing** → revisit `create-sql-database-pipeline` — "Set up config and secrets" section
 - **No pipeline exists yet** → use `create-sql-database-pipeline` to scaffold one first
+- **The load fails on the destination** (credentials, types, names) and the destination has a destination toolkit → the known failures of its connection skill; offer the toolkit when it is not installed (`dlthub-router`)

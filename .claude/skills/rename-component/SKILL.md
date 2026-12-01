@@ -48,7 +48,6 @@ Use the Edit tool with `replace_all: true` on each file that contains the old na
 
 If the component is a skill or command referenced in:
 - **workflow.md**: update step names and cross-references section
-- **marketplace.json**: update description if it mentions the old name
 - **plugin.json**: update description if it mentions the old name
 
 ## 5. Validate

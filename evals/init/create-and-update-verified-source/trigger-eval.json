@@ -1,0 +1,70 @@
+[
+  {
+    "query": "list the verified sources that I can add to this workspace",
+    "should_trigger": true
+  },
+  {
+    "query": "add the jira verified source to this workspace, I load into duckdb",
+    "should_trigger": true
+  },
+  {
+    "query": "a new version of the salesforce verified source is out, can we upgrade ours?",
+    "should_trigger": true
+  },
+  {
+    "query": "update the hubspot source code to the latest version, our copy is months old",
+    "should_trigger": true
+  },
+  {
+    "query": "is it safe to upgrade our jira source from 1.1.0 to 2.0.0? it runs in production with incremental loading",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub pipeline init jira duckdb fails with 'dlt did not add verified source jira because it is already in your project', what do I do now?",
+    "should_trigger": true
+  },
+  {
+    "query": "the update of the salesforce source says salesforce/helpers/csv_utils.py CONFLICT with the newest version, I patched that file last month",
+    "should_trigger": true
+  },
+  {
+    "query": "which version of the mongodb verified source do we have installed, and is it the latest?",
+    "should_trigger": true
+  },
+  {
+    "query": "the jira pipeline crashes with a 404 raised in jira/helpers/paginators.py",
+    "should_trigger": false
+  },
+  {
+    "query": "the load step fails with a NOT NULL constraint on _dlt_id after I switched the backend",
+    "should_trigger": false
+  },
+  {
+    "query": "I want to load data from the Stripe API, is there a connector for it?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api": {
+        "should_trigger": false,
+        "expect": "find-source"
+      }
+    }
+  },
+  {
+    "query": "upgrade dlt to the latest version in this project",
+    "should_trigger": false
+  },
+  {
+    "query": "add the /invoices endpoint to my rest api pipeline",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api": {
+        "should_trigger": false,
+        "expect": "new-endpoint"
+      }
+    }
+  },
+  {
+    "query": "where do I put the api token for jira so the pipeline can log in?",
+    "should_trigger": false
+  }
+]

@@ -1,128 +1,76 @@
 ---
 name: setup-dlthub-workspace
-description: "Use this skill for setting up a new dltHub workspace in the current project, so the user can build data pipelines with dltHub, for example 'set up dlthub' or 'load data from Stripe into DuckDB' in a project without dltHub. This skill can install dlt and dltHub, create the workspace, and add the dltHub AI harness tools for the user's task, for example loading data from a REST API or a database. Do NOT use when the dltHub workspace is already set up."
+description: "Use when the user wants to set up, start, launch or use dltHub or dlt in this project and it has no dltHub workspace yet: 'set up dlthub', 'use dlt here', 'start a dlt project', 'build a dlt pipeline', for a dltHub workspace with dlt and the dltHub toolkits of this coding agent, then the task itself. Not for a project that already has a dltHub workspace: its installed toolkits take over."
+argument-hint: "[task]"
 ---
 
-# Set up dlthub and install a toolkit
+# Set up a dltHub workspace
 
-Set up dlthub in the current project. Then hand over to `dlthub-router` from the `init` toolkit, which installs the toolkit that the user needs.
-Use the `dlthub` CLI for every install, so that each toolkit has only one copy.
+Create a dltHub workspace in the current project with `dlthub-init`, then continue with the
+user's task. `dlthub-init` does the whole install: the workspace files, the dependencies, and the
+dltHub toolkits with their rules and MCP server for this coding agent.
 
-## Step 1: Check what is installed
+Parse `$ARGUMENTS`: it is the user's task, with or without a leading `--`, for example
+`-- load data from the GitHub API`. Without it, the task is only the setup.
 
-Run these checks in order. Do not install anything yet.
+## 1. Check
 
-1. Run `uv --version`. If it fails, `uv` is missing.
-2. Run `test -f pyproject.toml`. Note if `pyproject.toml` exists. Step 3 uses this result.
-3. Run `uv run --no-sync dlthub ai status`.
-   - If the command fails, `dlt[hub]` is missing.
-   - If it shows `dlthub ai init not yet run`, `init` is missing.
-   - If neither is true, dlthub is set up. Stop this skill and use `dlthub-router`.
+1. Run `uv --version`. If `uv` is missing, install it with the standalone installer for the
+   user's OS from the [uv install guide](https://docs.astral.sh/uv/getting-started/installation/).
+   Show the command before you run it. If `uv` is still not found, ask the user to open a new
+   shell.
+2. If `.dlt/.workspace` exists and `uv run --no-sync dlthub ai toolkit list` shows `init` under
+   "Installed toolkits", the project is set up: skip to step 5.
 
-## Step 2: Show the plan
-
-Show the user what is missing and what you will run:
-
-```
-dlthub setup:
-  uv:              ✓ installed (x.y.z) / ✗ missing
-  pyproject.toml:  exists / missing
-  dlt[hub]:        ✓ installed (x.y.z) / ✗ missing
-  init:            ✓ installed / ✗ missing
-  task:            <task>
-
-Actions:
-  1. Install uv                                          (if missing)
-  2. uvx dlthub-init@0.3.0                              (if dlt[hub] is missing)
-     + uv add "dlt[hub]" "fastmcp>=3.1.0"                (if pyproject.toml exists)
-  3. dlthub ai init --overwrite                          (if init is missing)
-  4. dlthub-router picks and installs the toolkit        (if the user has a task)
-```
-
-Ask the user to approve the plan. If the user refuses, stop.
-
-## Step 3: Install dlthub and init
-
-Run only the actions that the user approved.
-
-**1. Install uv** (if missing):
-- Read the official uv install guide: https://docs.astral.sh/uv/getting-started/installation/
-- Use the standalone installer for the user's OS from that guide. Show the user the command before you run it.
-- If `uv` is still not found, tell the user to open a new shell, because the install changes `PATH`.
-
-**2. Install dlt[hub] and the workspace:**
-
-Choose the commands from the result of the `pyproject.toml` check in Step 1.
-
-If `pyproject.toml` is missing, run:
+## 2. Show the plan
 
 ```
-uvx dlthub-init@0.3.0
+uvx --prerelease allow dlthub-init@latest --dry-run
 ```
 
-If `pyproject.toml` exists, run:
+It lists the files it creates or merges and the dependencies it adds, and changes nothing. Show
+this list and the task to the user and ask them to approve it. If they refuse, stop.
+
+If it stops with `Multiple AI coding agents detected`, add `--agent <this agent>` (`claude`,
+`cursor`, `codex` or `cortex`) to this command and the next one.
+
+## 3. Set up
 
 ```
-uvx dlthub-init@0.3.0
-uv add "dlt[hub]" "fastmcp>=3.1.0"
+uvx --prerelease allow dlthub-init@latest -y
 ```
 
-- `dlthub-init` sets up the current folder in place. It writes `.dlt/`, `.mcp.json` and a few `init` skills in `.agents/skills/`. It does not install the rules.
-- `dlthub-init` skips an existing `pyproject.toml`. Then it does not add `dlt[hub]` or `fastmcp`, but it still exits 0.
-- `uv add` adds the two dependencies that `dlthub-init` skipped. `dlt[hub]` gives the `dlthub` command. `fastmcp` runs the MCP server.
-- Fallback, if `dlthub-init` is not available or fails: run `uvx --from "dlt[hub]" dlthub init`.
+- It merges into an existing project: it keeps the existing dependencies and files and never
+  overwrites the settings files. It detects this coding agent and installs the dependencies.
+- `--prerelease allow` lets it use the dlt pre-release that the toolkits need.
+- It sends usage telemetry. Add `--no-telemetry` when the user asks.
+- If it fails, show the error to the user and stop.
 
-Then run `uv run dlthub --version`.
-- If it fails, stop. Show the error to the user. Do not continue with `ai init`.
-- Do this check every time. The exit code of `dlthub-init` does not show if `dlt[hub]` is installed.
+Then run `uv run dlthub ai toolkit list` and check that it shows `init` under "Installed
+toolkits".
 
-**3. Install init:**
+## 4. Tell the user how to load the new files
 
-```
-uv run dlthub --non-interactive ai init --overwrite
-```
+The new skills, rules and MCP server load when a session starts, so this session has none of
+them. The router says not to ask for a restart: that holds only when the `init` toolkit was there
+when the session started, not here. Tell the user the step for their coding agent:
 
-- It installs the rules, the skills and the MCP config of the `init` toolkit. This includes `dlthub-router` and the toolkit index.
-- `--overwrite` replaces the old `init` skills that `dlthub-init` bundles.
-- Use `--overwrite` only when `dlthub ai init` did not run before in this project. Otherwise it replaces files that the user changed.
-
-**4. Check the status:**
-
-Run `uv run dlthub ai status`. If it shows a WARNING about the MCP server, fix it before you continue:
-- If the WARNING says `pip install "fastmcp"`, run `uv add "fastmcp>=3.1.0"`. Then run `uv run dlthub ai status` again.
-- For a different WARNING, show it to the user and stop.
-
-## Step 4: Hand over to dlthub-router
-
-Skip this step if the user only asked to set up dlthub.
-
-`dlthub-router` from `init` picks the toolkit for the task and installs it. Do not pick the toolkit yourself.
-The router and the init rules are on disk now, but not in your context until the reload. Read them from the project folder:
-
-| Coding assistant | Init rules (with the toolkit index) | Router |
-|---|---|---|
-| Claude Code | `.claude/rules/init-dlthub-workspace.md` | `.claude/skills/dlthub-router/SKILL.md` |
-| Cursor | `.cursor/rules/init-dlthub-workspace.mdc` | `.cursor/skills/dlthub-router/SKILL.md` |
-| Codex | `.agents/skills/init-dlthub-workspace/SKILL.md` | `.agents/skills/dlthub-router/SKILL.md` |
-
-Follow the router to pick and install the toolkit, with these changes:
-- Run its install command as `uv run dlthub --non-interactive ai toolkit install <toolkit>`.
-- Until the reload, use the `uv run dlthub ai` CLI instead of the `dlt-workspace-mcp` tools.
-- Stop before the router hands over to the entry skill. Do Step 5 first.
-
-## Step 5: Tell the user how to load the new files
-
-The new skills, rules and MCP server load at session start. The agent cannot reload them itself.
-The router says that no restart is needed. That is true only when `init` was loaded at session start. Here it was not.
-Tell the user the step for their coding assistant:
-
-| Coding assistant | Tell the user |
+| Coding agent | Tell the user |
 |---|---|
-| Claude Code | "Run `/reload-skills` to use the new skills now. Restart the session later to load the rules and the MCP server." |
-| Codex | "Restart the session to load the rules and the MCP server." |
-| Cursor | "Restart the session to load the new skills, rules and MCP server." |
+| Claude Code | "Run `/reload-skills` to use the new skills now. Start a new session later to load the rules and the MCP server." |
+| Cursor | "Start a new session to load the new skills, rules and MCP server." |
+| Codex | "Start a new session to load the rules and the MCP server." |
+| Cortex Code | "Start a new session to load the new skills, `CORTEX.md` and the MCP server. In Cortex Code Desktop, trust this folder first." |
 
-## Step 6: Continue the task
+## 5. Continue with the task
 
-Do not wait for the reload. Continue with the handover step of `dlthub-router`:
-read the workflow rule and the entry skill of the new toolkit from the project folder, and follow the entry skill with the context that you already have.
+Skip this step if the task is only the setup. Do not wait for the new session: the files are on
+disk but not in your context. Read them from the skills folder of this agent (`.claude/skills/`,
+`.cursor/skills/`, `.agents/skills/` in Codex, `.cortex/skills/` in Cortex Code) and follow them
+with the task:
+
+- To build a pipeline, explore, model or check data: `dlthub-router/SKILL.md`. It picks the
+  toolkit and installs it with `uv run dlthub --non-interactive ai toolkit install <toolkit>`.
+- To deploy, schedule or run in production: `prepare-deployment/SKILL.md`.
+
+Until the new session, use the `uv run dlthub ai` CLI instead of the `dlt-workspace-mcp` tools.

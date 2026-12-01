@@ -475,7 +475,7 @@ wheels = [
 
 [[package]]
 name = "dlt"
-version = "1.32.0"
+version = "1.33.0a4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -485,6 +485,7 @@ dependencies = [
     { name = "giturlparse" },
     { name = "humanize" },
     { name = "jsonpath-ng" },
+    { name = "markdown-it-py" },
     { name = "orjson", marker = "platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'" },
     { name = "packaging" },
     { name = "pathvalidate" },
@@ -506,9 +507,9 @@ dependencies = [
     { name = "tzdata" },
     { name = "win-precise-time", marker = "python_full_version < '3.13' and os_name == 'nt'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d4/a4/901c157688857f1cb3ca0647b66da0e198f50d4fe890960a2da793a9ab02/dlt-1.32.0.tar.gz", hash = "sha256:7d46a5259dabd7255d366198e93ba92d646f767c13051e40319561b3b96aaeb0", size = 1270009, upload-time = "2026-10-29T23:23:03.657Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/56/50/84b6d8869e65c5b6114c1b99ae2d8bac7d3ab2c9dbb0c9f9023bce33f0d8/dlt-1.33.0a4.tar.gz", hash = "sha256:f0b173aebd84f29dc6f58f0569b3a8dc6e33f003edf957c60ecb8dad2d0386e5", size = 1337873, upload-time = "2026-11-25T21:19:11.105Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/62/2055ac1243de6f53c279b60a2a4cffdea71be8ebda006a655ad36f2f09c4/dlt-1.32.0-py3-none-any.whl", hash = "sha256:254274f208a04b8fff7fe5739cb1cb6655afceb2a4ac74cbd5e4fee60d2b2f10", size = 1560793, upload-time = "2026-10-29T23:23:00.554Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/88/499eeb4109a4818bac30a70f2bcaab4ac8eae0fedc20cb098ac3e89f0ae7/dlt-1.33.0a4-py3-none-any.whl", hash = "sha256:e3a5f20083ac7521d595ce8c5ee614848cf9caad5df844a40abb139a15ff2c16", size = 1634006, upload-time = "2026-11-25T21:19:18.546Z" },
 ]
 
 [package.optional-dependencies]
@@ -519,11 +520,11 @@ hub = [
 
 [[package]]
 name = "dlthub"
-version = "0.32.0"
+version = "0.33.0a0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4a/f8/a1d9de0a31e2ed8aa212cc56130434bed4765417d7cb5739f69d998f635e/dlthub-0.32.0.tar.gz", hash = "sha256:07583d42a0db4a7d9eddafcebe75ae6f1413333444b789439e6f7dcfbdf4b728", size = 176349, upload-time = "2026-10-30T00:44:08.498Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/bc/5f1a73bf59759138ab4690f888ff8734af5150aee805a67c05cdd1d77d25/dlthub-0.33.0a0.tar.gz", hash = "sha256:3598ab11dfaa60eb9f9184f1510567a49ae531f89aa406e46e1517c1d4b29311", size = 196750, upload-time = "2026-11-29T23:01:48.406Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5b/bc/0cb130f10a3292c76dadb62b5ceafcd0065cdeaa3c714f86d5a8836af7cb/dlthub-0.32.0-py3-none-any.whl", hash = "sha256:fe4d7a37949d2f66ad26d449f615a0a1ebd515e803f6d06bd8c4d89327a428cf", size = 234516, upload-time = "2026-10-30T00:44:09.86Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/fb/7aad7fde98d5494fec4c98722d609ad98f2da5f9ef706555063246323b8b/dlthub-0.33.0a0-py3-none-any.whl", hash = "sha256:3be2ab81c7c2f29b82c499d9d1aff176df2e781f0d8caa24590ab22ae009fb75", size = 258885, upload-time = "2026-11-29T23:01:50.074Z" },
 ]
 
 [[package]]
@@ -533,6 +534,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "croniter" },
     { name = "dlt", extra = ["hub"] },
+    { name = "dlthub" },
     { name = "dlthub-client" },
     { name = "duckdb" },
     { name = "fastmcp" },
@@ -559,8 +561,9 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "croniter", specifier = ">=6.0.0" },
-    { name = "dlt", extras = ["hub"], specifier = ">=1.32.0" },
-    { name = "dlthub-client", specifier = ">=0.28.7" },
+    { name = "dlt", extras = ["hub"], specifier = ">=1.33.0a4" },
+    { name = "dlthub", specifier = ">=0.33.0a0" },
+    { name = "dlthub-client", specifier = ">=0.33.0a0" },
     { name = "duckdb", specifier = ">=0.9" },
     { name = "fastmcp", marker = "python_full_version >= '3.10'", specifier = ">=3.0.0" },
     { name = "ibis-framework", marker = "python_full_version >= '3.10'", specifier = ">=12.0.0" },
@@ -585,7 +588,7 @@ test = [
 
 [[package]]
 name = "dlthub-client"
-version = "0.28.7"
+version = "0.33.0a0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -599,9 +602,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e3/67/f05cb4d79a6fc304a1e67106724689358773996fb46fae10d5867f1c1040/dlthub_client-0.28.7.tar.gz", hash = "sha256:23c0d7350159d97503f4720ace8a3539b67cd9562399f44dc1c9125eea925460", size = 270697, upload-time = "2026-10-07T11:57:23.696Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/55/14b36c8e8be1125621225208e2809aa3f439d9c4b7fdbd61f477a8c22224/dlthub_client-0.33.0a0.tar.gz", hash = "sha256:3e0d8025fa9e1db0acb942eece3b0f127db8ac238b8c199b83c802f10c8900f4", size = 327027, upload-time = "2026-11-29T21:28:39.483Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/5c/668dee804b60ea68b0025ed79c70dc8570ebb940827569016f8772efc512/dlthub_client-0.28.7-py3-none-any.whl", hash = "sha256:09a0c2b703e8d6a3811801dfac77a53bb6df79cd1784910d5575ff46ba25a0c2", size = 482954, upload-time = "2026-10-07T11:57:21.681Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/33/62ed8a867ab6108afe157e94645762895fba4a3e5ccef9f1d2fd5e9f6ad2/dlthub_client-0.33.0a0-py3-none-any.whl", hash = "sha256:912ccd33e9fb7dfe7489e50e5c29f1b6bfadf63d94556a3f6398199dd22d166a", size = 550311, upload-time = "2026-11-29T21:28:42.969Z" },
 ]
 
 [[package]]

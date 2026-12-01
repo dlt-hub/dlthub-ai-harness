@@ -1,8 +1,8 @@
 {
   "name": "dlthub-setup",
   "displayName": "dltHub Setup",
-  "description": "Start here. Sets up uv, dlt[hub] and the dlthub workspace, then installs the dltHub toolkit for your task with the dlthub CLI.",
-  "version": "0.2.3",
+  "description": "Start here. Sets up a dltHub workspace with dlthub-init: dlt, the dltHub toolkits and their MCP server for your coding agent.",
+  "version": "0.3.0",
   "author": {
     "name": "dltHub",
     "url": "https://dlthub.com"

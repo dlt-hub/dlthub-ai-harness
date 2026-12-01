@@ -1,215 +1,96 @@
 ---
 name: review-data-quality
-argument-hint: "[pipeline-name]"
-description: Use when the user asks to "review data quality results", "what failed", "show me data quality results", "analyze check results", "investigate data quality failures", or wants to understand check and metric outcomes from a pipeline run. Do NOT use to run new checks (use run-data-quality).
+argument-hint: "[pipeline-name] [check]"
+description: "Use when a data quality check failed or the user asks for data quality results ('what failed', 'why does this check fail', 'which rows are bad', 'show me the data quality results'), for the metric behind a check, its failing rows, the load that brought them, and the history of checks and metric values. Not for defining checks (define-data-quality-checks)."
 ---
 
-# Review data quality results
+# Review data quality
 
-Read data quality check and metric results incrementally, surface failures with remediation suggestions, and recommend next steps.
+Debug a failed check from the evidence: the report, the number behind the check, the rows, the load that brought
+them, and the history. Name a cause only after the user has seen the rows.
 
-Reference: [dlthub data quality docs](https://dlthub.com/docs/hub/data-quality.md)
+**Reference**: [use the checks info](https://dlthub.com/docs/hub/data-quality.md#use-the-checks-info) |
+[find the rows that failed](https://dlthub.com/docs/hub/data-quality.md#find-the-rows-that-failed) |
+[read stored results](https://dlthub.com/docs/hub/data-quality.md#read-stored-results)
 
-## Session context — carry-over from run-data-quality
+The queries of this skill are in [reading-results.md](reading-results.md).
 
-Expected from prior steps:
-- Confirmed pipeline name
-- Tables with checks and metrics applied
-- Run outcome (success / failures detected) and any pre-identified failing tables
+Parse `$ARGUMENTS`:
+- `pipeline-name` (optional): the dlt pipeline.
+- `check` (optional): the name of one check as the report prints it, for example `orders.payment_method__is_in`.
 
-**Incremental querying rule:** always start with table-level aggregates. Load row-level detail only when the user explicitly asks for it or when a failure needs drill-down to diagnose root cause. Never load the entire data quality result set in one query.
+**Handed over from another skill?** The checks info of the failing run is in the session: start at step 2.
 
-## Quick summary mode
+Work on **one table and one check at a time**.
 
-If this skill is invoked directly (no carry-over context from `run-data-quality`), lead with a compact snapshot before the full review flow. Read results using the dlthub library:
+## 1. Get the report of the run
 
-```python
-import dlt
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
+- The run is at hand: the checks info that `dq.run` returned, or `ex.info` when the script raised
+  `DataQualityChecksFailed`.
+- Otherwise read the last run from storage: "The last run" in [reading-results.md](reading-results.md).
 
-pipeline = dlt.attach(pipeline_name="<name>")
-results = dq.read_check(pipeline.dataset())
-rows = results.fetchall()
-cols = results.columns
-```
+Paste the failed checks. When all checks passed and the user only wants the results, show the report, offer the
+history (step 4) and stop.
 
-Group by `table_name` and present a compact verdict:
+## 2. Find the number behind the check
 
-```
-Latest data quality snapshot — pipeline "my_pipeline"
+Print the report with `info.asstr(verbosity=1)`, or read it from storage with "The metric behind a check". Say which
+metric broke the check and its value, for example: `payment_method__is_in` fails on an `invalid_count` of 1.
+[Metrics behind the built-in checks](https://dlthub.com/docs/hub/data-quality.md#metrics-behind-the-built-in-checks)
+lists them.
 
-  orders      3 checks: ✓ ✓ ✗  (1 failure)
-  customers   2 checks: ✓ ✓
-  products    2 checks: ✓ ✓
+## 3. Show the rows and the load that brought them
 
-1 failure detected. Want to drill into metrics and failures, or is this enough?
-```
-
-If the user says "that's enough", stop here. If they want to go deeper, continue to the full review steps below.
-
-## Steps
-
-### 1. Get table row counts
-
-Use the `get_row_counts` MCP tool for the confirmed pipeline to establish a baseline: how many rows are in each table. This is the first sanity check — if a table has zero rows or an unexpectedly low count, that is itself a finding, independent of checks.
-
-Present compactly:
-
-```
-Row counts — pipeline "my_pipeline":
-  orders        12,450 rows
-  customers      3,102 rows
-  order_items   38,901 rows
-  products         284 rows
-```
-
-Flag any table where the count is 0 or significantly lower than expected (if prior runs exist, compare with `latest_loaded_at` metric).
-
-### 2. Build a table-level check summary
-
-Read check results using internal dlthub functionality:
+Select the failing rows with the same check object that the pipeline code or the `dq.run` call uses. For a check
+derived from a schema hint, write the check it stands for, for example `is_primary_key("id")` or `references()`:
 
 ```python
-import dlt
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-pipeline = dlt.attach(pipeline_name="<name>")
-results = dq.read_check(pipeline.dataset(), table="<table>")
-rows = results.fetchall()
-cols = results.columns
+suite = dq.CheckSuite(
+    dataset, checks={"orders": [dq.checks.is_in("payment_method", ["card", "cash", "voucher"])]}
+)
+rows = suite.get_failures("orders", "payment_method__is_in").df()
+print(rows.head(20))
+print(rows.groupby("_dlt_load_id").size())
 ```
 
-**`_dlt_checks` accumulates one row per check per run** — historical rows are kept for auditability but make it noisy to answer "did the current checks pass?". If `dq.read_check()` returns multiple rows per check (multiple `_dlt_load_id` values), scope to the latest by filtering on `max(_dlt_load_id)` before presenting. Do this for each table separately.
+The `_dlt_load_id` of a row is the load that wrote it. Look it up in `_dlt_loads` for its time ("Failing rows per
+load" in [reading-results.md](reading-results.md)).
 
-A check passes when `success_count = row_count` (equivalently `success_rate = 1.0`).
+- All failing rows come from one load: that pipeline run brought them.
+- They are spread over many loads: the problem was always there.
+- A value check, such as `freshness`, has no rows and `get_failures` raises for it: show its value and threshold, the
+  newest value of the column, and the time of the latest load.
 
-Present one table at a time as results come in:
+Use `execute_sql_query` only for what goes beyond this, one table and one question at a time.
 
-```
-Table: orders
-  ✓ is_unique("id")                 — passed
-  ✓ is_not_null("customer_id")      — passed
-  ✗ case("amount >= 0")             — 3 rows failed
-  ✗ is_not_null("status")           — 42 rows failed
+## 4. Find since when
 
-Table: customers
-  ✓ is_unique("id")                 — passed
-  ✗ is_unique("email")              — 7 duplicates found
-```
+Read the history of the check and of its metric from storage ("The history of a check", "The history of a metric").
+Show the run where the current failure started, and its `checked_load_id`: the data load that this run saw.
 
-Do not move to metrics until all tables have been summarised this way.
+## 5. Name the cause
 
-### 3. Read metric results
+State the cause with the rows and numbers that support it, then ask the user before you act:
 
-For each table, read metric results using the dlthub library:
-
-```python
-import dlt
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-pipeline = dlt.attach(pipeline_name="<pipeline-name>")
-
-# dataset-level metric (e.g. load_row_count, latest_loaded_at)
-results = dq.read_metric(pipeline.dataset(), metric="<metric-name>")
-
-# table-level metric (e.g. row_count)
-results = dq.read_metric(pipeline.dataset(), table="<table>", metric="<metric-name>")
-
-# column-level metric (e.g. null_rate, mean)
-results = dq.read_metric(pipeline.dataset(), table="<table>", column="<col>", metric="<metric-name>")
-
-rows = results.fetchall()
-cols = results.columns
-```
-
-`metric` is required — make one call per metric name. Consume with `.fetchall()` and `.columns`. Fields: `table_name`, `column_name`, `metric_name`, `metric_value`, `_dlt_load_id`.
-
-**Profile A only.** `dq.read_metric()` reads from schema hints written by `@dq.with_metrics`. Calling it in a Profile B context (no decorators, no schema hints) raises `StopIteration` or `KeyError` with no useful error message — skip this step entirely for Profile B.
-
-**Trend detection:** if multiple `_dlt_load_id` values exist for the same metric (i.e. the pipeline has run more than once), compute the delta per metric and ask the user to set alert thresholds before flagging:
-
-```
-I can compare these metrics against the previous run and flag meaningful changes.
-What thresholds should I use?
-
-  null_rate      — flag if increased by more than ___% points
-  row_count      — flag if dropped by more than ___%
-  minimum/maximum — flag if outside historical range? (yes/no)
-  unique_count   — flag if dropped? (yes/no)
-
-Say "skip" to show all deltas without filtering.
-```
-
-Wait for the user's answer. If they say "skip", present all deltas with no threshold filtering. Otherwise apply their stated thresholds when deciding what to flag.
-
-Present metrics alongside the check summary for each table:
-
-```
-Table: orders — metrics
-  row_count:                12,450   (↑ 450 from last run)
-  column.mean("amount"):       82.4  (stable)
-  column.minimum("amount"):   -15.0  ⚠ new minimum — negative value (aligns with case() failure)
-  column.null_rate("status"):   0.34  ⚠ up from 0.0 last run
-```
-
-### 4. Diagnose failures and suggest remediation
-
-For each failing check, classify the failure and suggest a fix. Ask the user one table at a time if there are many failures — do not dump everything at once.
-
-**Classification and remediation table:**
-
-| Failure pattern | Root cause | Suggested action |
+| Evidence | Likely cause | Fix |
 |---|---|---|
-| `is_not_null` fails on a column that should be required | Source data has gaps / upstream nulls | Filter at source: add `filter(lambda r: r["col"] is not None)` to the resource, or raise a support ticket with the data owner |
-| `is_unique` / `is_primary_key` fails | Duplicate records in source or during incremental merge | Check merge key config; add `dlt.mark.make_hints(primary_key="id")` if missing; investigate source deduplication |
-| `case("amount >= 0")` fails | Bad values allowed through at source | Add a transformer to reject or flag negative amounts; or relax the check if negatives are valid (refunds) |
-| `is_in("status", [...])` fails with new values | Source added a new enum value | Update the allowed set in the check definition — go back to `define-data-quality-checks` |
-| `null_rate` trending up | Optional field becoming sparsely populated | Flag to data owner; add `is_not_null` if the field is business-critical |
-| `row_count` drop > 20% | Truncation, filter change, or load issue | Use `execute_sql_query` to check `_dlt_loads` for failed jobs; compare with previous load |
+| The failing rows are all in one recent load | The source sent bad records in that run, or the pipeline changed | Fix it in the toolkit that built the pipeline |
+| `is_unique` or `is_primary_key` fails, the copies are in different loads | Rows are appended on every run | A merge write disposition with the key, in the pipeline |
+| `is_in` fails on a value that appears from one load on | The source added a value | Confirm it is valid, then extend the list |
+| `references` fails | The other table loads later, is filtered, or covers another time range | Load order and filters of both resources |
+| `freshness` fails and `checked_load_id` is old | The pipeline did not run, or its load failed | The run history of the pipeline |
+| `freshness` fails and the loads are recent | The source has no new data, or the column is not the one the user means | Ask the user |
+| The check fails since its first run | The check never matched the data | Adjust the check |
+| A metric jumps: `row_count` drops, `null_rate` rises | A truncated load, a changed filter, a changed source | Compare the rows of the two loads |
 
-For each failure, state the classification and proposed action explicitly before asking the user what to do.
+## 6. Fix and prove it
 
-### 5. Drill down on request
+- **The check is wrong**: back to (`define-data-quality-checks`) with the check and its rows.
+- **The data is wrong at the source**: hand over to the toolkit that built the pipeline, for example
+  **rest-api-pipeline** (`adjust-endpoint`) or **sql-database-pipeline** (`adjust-table`), with the table, the failing
+  rows and the load.
+- **The data needs a closer look**: hand over to **data-exploration** (`explore-data`) with the table and the column.
+- **Bad records must never reach the destination**: a check cannot do that. Propose a schema contract, see
+  [data quality lifecycle](https://dlthub.com/docs/hub/data-quality/lifecycle.md).
 
-If the user asks "show me the failing rows" or "which emails are duplicated":
-
-Use `execute_sql_query` MCP scoped to that specific table and column — never a full table scan:
-
-```sql
--- Example: find duplicate emails
-SELECT email, COUNT(*) AS cnt
-FROM customers
-GROUP BY email
-HAVING COUNT(*) > 1
-ORDER BY cnt DESC
-LIMIT 20
-```
-
-Keep queries narrow: one table, one column, one question at a time. Cap results at 20–50 rows unless the user asks for more.
-
-### 6. Final summary and next steps
-
-After all tables are reviewed, present a concise overall verdict:
-
-```
-Data quality review complete — pipeline "my_pipeline"
-
-  Checks:   8 passed / 3 failed
-  Metrics:  2 anomalies flagged (null_rate on status, new minimum on amount)
-
-Failures needing action:
-  1. orders.status — 42 null rows (source gap)
-  2. orders.amount — 3 negative values (check too strict or refunds allowed?)
-  3. customers.email — 7 duplicates (merge key issue)
-```
-
-Then recommend one of these next steps based on what was found:
-
-- **Checks need adjustment** (check was too strict, enum values changed) → loop back to `define-data-quality-checks` with the specific checks pre-targeted
-- **Source data has real problems** → hand over to **rest-api-pipeline** toolkit (`adjust-endpoint` or `new-endpoint`) to fix the data at the source
-- **Anomalies need deeper investigation** → hand over to **data-exploration** toolkit (`explore-data`) with the table name and failing column already in context
-- **Everything looks good** → hand over to **dlthub-platform** toolkit (`setup-runtime`). Use the execution context carried over from `run-data-quality`:
-  - If checks are embedded in the pipeline via decorators: deploy the pipeline script — checks run automatically on every load
-  - If checks run via a standalone script: deploy that script as a separate scheduled job, passing the script path and pipeline name to `setup-runtime`
-
-  If the execution context was not carried over, ask: "Are your checks part of the pipeline code, or do you run them separately via a script?"
+After a fix, run again with step 3 of (`run-data-quality`) and show the new report next to the old one.

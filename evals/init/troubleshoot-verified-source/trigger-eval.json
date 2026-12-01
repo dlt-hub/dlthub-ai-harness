@@ -1,0 +1,60 @@
+[
+  {
+    "query": "the jira pipeline fails with HTTPError 404 raised in jira/helpers/paginators.py",
+    "should_trigger": true
+  },
+  {
+    "query": "our salesforce verified source loads accounts fine but opportunities come back with 0 rows",
+    "should_trigger": true
+  },
+  {
+    "query": "the hubspot verified source gets throttled with 429 after a few minutes, is this a known limit of the source?",
+    "should_trigger": true
+  },
+  {
+    "query": "is there a known problem in the mongodb verified source with ObjectId columns on the pyarrow backend?",
+    "should_trigger": true
+  },
+  {
+    "query": "the sharepoint source returns the same list items on every run, the delta query does not seem to move",
+    "should_trigger": true
+  },
+  {
+    "query": "TypeError: got an unexpected keyword argument 'page_size_typo' when I call the jira source",
+    "should_trigger": true
+  },
+  {
+    "query": "the servicenow pipeline worked last week and now fails in extract inside the servicenow folder, nothing changed on our side",
+    "should_trigger": true
+  },
+  {
+    "query": "the load step fails with 'database is locked' on duckdb",
+    "should_trigger": false
+  },
+  {
+    "query": "my rest_api pipeline for the weather API returns 401 on the first request",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api": {
+        "should_trigger": false,
+        "expect": "debug-pipeline"
+      }
+    }
+  },
+  {
+    "query": "upgrade the jira verified source to 2.0.0",
+    "should_trigger": false
+  },
+  {
+    "query": "the pipeline has a pending load package after a crash, how do I recover it?",
+    "should_trigger": false
+  },
+  {
+    "query": "add the github verified source to this project",
+    "should_trigger": false
+  },
+  {
+    "query": "where do I put the salesforce security token?",
+    "should_trigger": false
+  }
+]

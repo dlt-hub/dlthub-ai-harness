@@ -1,6 +1,6 @@
 ---
 name: create-transformation
-description: Write dlthub transformation functions that map source tables to CDM entities. Use after generate-cdm to produce the transformation Python script.
+description: "Use when the user wants the code that fills their data model: SQL or ibis transformations from the source tables into the CDM tables, run as a dlt pipeline, for a dlthub transformation script that loads the CDM tables."
 argument-hint: "[pipeline-name]"
 ---
 
@@ -9,13 +9,13 @@ argument-hint: "[pipeline-name]"
 Write `@dlt.hub.transformation` functions that map annotated source tables to CDM entities, using SQL-first with optional ibis.
 
 **Requires:**
-- `.schema/<cdm-name>/taxonomy.json` — confirmed table→concept mappings and natural keys; read `_name` from this file to determine `<cdm-name>`
-- `.schema/<cdm-name>/<pipeline_name>.dbml` — annotated source schemas
-- `.schema/<cdm-name>/CDM.dbml` — target CDM schema
+- `.dlthub/ontology/<cdm-name>/taxonomy.json` — confirmed table→concept mappings and natural keys; read `_name` from this file to determine `<cdm-name>`
+- `.dlthub/ontology/<cdm-name>/<pipeline_name>.dbml` — annotated source schemas
+- `.dlthub/ontology/<cdm-name>/CDM.dbml` — target CDM schema
 
 If any are missing, run the preceding skills first.
 
-The `_name` value from `taxonomy.json` is also the `dataset_name` for the transformation pipeline — do not re-derive it.
+The `_name` value from `taxonomy.json` is also the name and the `dataset_name` of the transformation pipeline — do not re-derive it.
 
 Parse `$ARGUMENTS`:
 - `pipeline-name`: the dlt pipeline to transform from (e.g. `hubspot_crm_pipeline`)
@@ -27,7 +27,11 @@ Parse `$ARGUMENTS`:
 
 **Determine destination** — if the destination is not already known from prior context (prior conversation), ask the user which destination they are using before proceeding.
 
-Install the matching ibis backend:
+**Destination toolkit** — when the destination has a destination toolkit, it can also build this model in the destination's own way: tables that the destination refreshes on its own, views, a semantic layer. Offer it next to the dlt transformations of this skill, and install it when the user wants it (`dlthub-router`). It reads the same files of `.dlthub/ontology/<cdm-name>/`.
+
+**Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before you write SQL. Take the joins from its keys and joins, and apply its rules as filters, in place of a question to the user. When you change a transformation that exists, let the destination toolkit check the file for drift first.
+
+SQL transformations (the default, step 5) need only `dlthub`. Install an ibis backend only when a transformation uses ibis:
 
 | Destination    | Command                              |
 |----------------|--------------------------------------|
@@ -37,18 +41,20 @@ Install the matching ibis backend:
 | BigQuery       | `uv add "ibis-framework[bigquery]"`  |
 | *Some backend* | `uv add ibis-framework[<backend>]`     |
 
-Then install dlt[hub]:
+`dlthub` is already a dependency of this workspace. If it is missing, add it:
 
 ```
-uv add "dlt[hub]"
+uv add dlthub
 ```
+
+**NEVER** add `dlt[hub]`: it installs `dlthub-client`.
 
 ### 2. Read inputs
 
 Read in parallel:
-- `.schema/<cdm-name>/<pipeline_name>.dbml` — annotated source columns and their concept mappings (one file per pipeline)
-- `.schema/<cdm-name>/taxonomy.json` — table mappings and natural keys
-- `.schema/<cdm-name>/CDM.dbml` — CDM entity definitions and column specs
+- `.dlthub/ontology/<cdm-name>/<pipeline_name>.dbml` — annotated source columns and their concept mappings (one file per pipeline)
+- `.dlthub/ontology/<cdm-name>/taxonomy.json` — table mappings and natural keys
+- `.dlthub/ontology/<cdm-name>/CDM.dbml` — CDM entity definitions and column specs
 
 ### 3. Get actual source schema
 
@@ -58,13 +64,13 @@ The MCP tool may include untyped/null-only columns that were never materialized 
 ```python
 import dlt
 
-pipeline = dlt.attach(pipeline_name="<pipeline_name>")
+pipeline = dlt.pipeline("<pipeline_name>", destination="<destination>", dataset_name="<dataset_name>")
 dataset = pipeline.dataset()
 relation = dataset.<table_name>
 schema = relation.schema()  # authoritative column list
 ```
 
-Cross-check the annotated columns in `.schema/<cdm-name>/<pipeline_name>.dbml` against the schema from `relation.schema()`. Note any discrepancies.
+Cross-check the annotated columns in `.dlthub/ontology/<cdm-name>/<pipeline_name>.dbml` against the schema from `relation.schema()`. Note any discrepancies.
 
 ### 4. Plan transformation order
 
@@ -179,7 +185,7 @@ def dim_person(dataset: dlt.Dataset):
     ...
 ```
 
-> For scheduled or high-volume pipelines, use the `incremental-transformation` skill to switch `replace` → incremental so only new/changed rows are processed on each run.
+> For scheduled or high-volume pipelines, use the `create-incremental-transformation` skill to switch `replace` → incremental so only new/changed rows are processed on each run.
 
 **Cross-source transformations:** use SQL-first where possible by selecting from available datasets in SQL; use ibis connections only when cross-dataset SQL composition is not practical in the current environment.
 
@@ -208,20 +214,23 @@ When to add `columns=`:
 - Any cast from string to typed value where source may be empty
 - Any column that was NULL-only in a prior run
 
-Omitting `columns=` causes **silent data loss** — dlthub strips the column from the outer SELECT if its schema entry has no `data_type`.
+Without a cast or a `columns=` hint, a column whose data type dlt cannot derive is **not loaded**: dlt logs a warning and the run succeeds without it ([Schema evolution](https://dlthub.com/docs/hub/transformations.md#schema-evolution)).
 
 **Do NOT use `execute_sql_query` for cloud destinations** — use dlthub transformations with SQL-first (or ibis when explicitly selected).
 
 ### 6. Write the script
 
-Output file: `transformations/<dataset_name>_to_cdm.py`
+Output file: `transformations/<cdm-name>_to_cdm.py` by default. If the workspace keeps its code elsewhere, follow that layout or ask the user.
+
+`<cdm-name>` is `_name` from `taxonomy.json`, a snake_case name (`<cdm_name>` in the code below). It names the CDM pipeline, its dataset and the script. Do not derive another name.
 
 Structure:
 ```python
 import dlt
 
+
 @dlt.source
-def <dataset_name>_to_cdm(dataset: dlt.Dataset):
+def <cdm_name>_to_cdm(dataset: dlt.Dataset):
     # dimensions first
     yield dim_person(dataset)
     yield dim_company(dataset)
@@ -229,26 +238,33 @@ def <dataset_name>_to_cdm(dataset: dlt.Dataset):
     # facts after
     yield fact_event_attendance(dataset)
 
+
 @dlt.hub.transformation(write_disposition="replace")
 def dim_person(dataset: dlt.Dataset):
     ...
 
 # ... remaining functions
 
-if __name__ == "__main__":
-    source_pipeline = dlt.attach(pipeline_name="<source_pipeline_name>")
-    source_dataset = source_pipeline.dataset()
 
-    load_info = source_pipeline.run(<dataset_name>_to_cdm(source_dataset))
-    print(load_info)
+def run_<cdm_name>() -> None:
+    # the source pipeline: imported from its module (`from <module> import pipeline`) when one creates it,
+    # otherwise the same pipeline created again. Its dataset reads the schemas from the destination
+    source_pipeline = dlt.pipeline(
+        "<source_pipeline_name>", destination="<destination>", dataset_name="<source_dataset_name>"
+    )
+    # the CDM goes into a dataset of its own on the same destination
+    cdm_pipeline = dlt.pipeline("<cdm_name>", destination="<destination>", dataset_name="<cdm_name>")
+    print(cdm_pipeline.run(<cdm_name>_to_cdm(source_pipeline.dataset())))
+
+
+if __name__ == "__main__":
+    run_<cdm_name>()
 ```
 
-**Naming convention:** `pipeline_name` and `dataset_name` should reflect the **business domain and central fact**, not the source systems. Derive the name from:
-1. The central fact table in `.schema/<cdm-name>/CDM.dbml` (e.g. `fact_interaction` → `interactions`)
-2. The primary dimension in `.schema/<cdm-name>/ontology.ison` (e.g. `Person`)
-3. The use cases in `.schema/<cdm-name>/taxonomy.json`
-
-Name the dataset after the grain of the star schema — what the data mart *is about*: `person_interactions`, `order_fulfillment`, `event_attendance`. Never use source system names (`hubspot_stripe_cdm`) or generic names (`combined_cdm`, `my_pipeline`). A good name tells an analyst what business process lives in the dataset without reading the code.
+- **Take the source dataset from the source pipeline.** Import the source pipeline when a module creates it at the module level. Otherwise create the same pipeline, as above: the same name, destination and dataset name. Either way no local state is needed, so the script runs on a deployment and on another machine, and a deployment can declare `run_<cdm_name>()` as a job without changes.
+- **`<destination>` is the destination the source pipeline loads to**, written the same way (for example the named destination `warehouse` that `configure-job-profiles` sets up). On DuckDB this matters: a named destination keeps one database file (`<destination name>.duckdb`) for every pipeline, while the plain `duckdb` destination gives each pipeline its own file named after the pipeline. A CDM pipeline whose name equals its dataset then fails with `Ambiguous reference to catalog or schema`.
+- **`dlt.attach()` comes last**: it needs the local state of the source pipeline in the active profile, which a deployment and another machine do not have. Use it only for a pipeline that ran earlier in the same job run.
+- With several sources, create one source pipeline per source and pass each `.dataset()` to the transformations that need it.
 
 ### 7. Get feedback before running
 
@@ -262,14 +278,13 @@ Ask user to confirm before running the transformation.
 
 ### 8. Run
 
-Run the script from the project root so `.dlt` state resolves correctly. If needed, enforce root CWD in entrypoint:
+Run the script from the project root, so dlt finds the workspace (`.dlt/`), for example:
 
-```python
-from pathlib import Path
-import os
-
-os.chdir(Path(__file__).resolve().parents[1])  # run from project root
+```bash
+uv run python transformations/<cdm-name>_to_cdm.py
 ```
+
+Never change the working directory inside the script.
 
 If the run fails, read the error before deciding where to go — do not proceed to step 9:
 
@@ -299,10 +314,16 @@ If all checks pass, ask the user what they'd like to do next:
 
 ```
 Transformation validated successfully. What would you like to do next?
-  1. Deploy and schedule this transformation → dlthub-platform toolkit
-  2. Explore and visualise the CDM output → data-exploration toolkit
+  1. Explore and visualise the CDM output → data-exploration toolkit
+  2. Process only new rows, or run it as a job after its ingestion → create-incremental-transformation, run-transformations-in-jobs
+  3. Deploy and schedule this transformation → prepare-deployment
+  4. A semantic layer on the CDM tables → the destination toolkit of the destination, when it has one
 ```
+
+## Update after the destination context changed
+
+`create-ontology` or `generate-cdm` hands over a list of changes of `destination-context.md`. Change only the transformations that read a table, a join or a filter of the list. Show the user each change, wait for confirmation, then run and validate the changed transformations as above. The destination toolkit then brings its own objects on the model in sync.
 
 ## Output
 
-- `transformations/<dataset_name>_to_cdm.py` — dlthub transformation script
+- `transformations/<cdm-name>_to_cdm.py` (by default) — dlthub transformation script; the CDM tables load into dataset `<cdm-name>`

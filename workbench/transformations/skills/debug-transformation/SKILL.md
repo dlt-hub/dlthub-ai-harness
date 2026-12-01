@@ -1,6 +1,6 @@
 ---
 name: debug-transformation
-description: Debug dlthub transformation failures. Use when a transformation fails on a different destination than it was developed on, SQL dialect errors occur after deployment, pipeline recovery is needed after a failed run, or columns are silently dropped from output.
+description: "Use when a dlthub transformation fails or produces wrong output: SQL dialect errors on another destination (DuckDB to Snowflake, BigQuery or Postgres), columns dropped from the output, a pipeline that cannot recover after a failed run, for the cause and a fixed transformation."
 ---
 
 # Debug transformation
@@ -20,23 +20,23 @@ Diagnose and fix dlthub transformation failures. Two main failure classes: **SQL
 
 ### 1a. Static SQL compatibility checks
 
-The toolkit includes a bundled dialect checker that reads your transformation file directly — no pipeline connection needed, and no script to write. It parses each `@dlt.hub.transformation` function's SQL in the dev dialect and transpiles it to the target dialect, catching portability issues before deployment.
+This skill ships a dialect checker, `check_dialect.py` in this skill's folder, that reads your transformation file directly — no pipeline connection needed, and no script to write. It parses the SQL of every `dataset()` call in each `@dlt.hub.transformation` function, in the dev dialect or in the `query_dialect` the call declares, and transpiles it to the target dialect, catching portability issues before deployment.
 
 Tell the user: *"I'm going to run a static SQL compatibility check on your transformation file to catch any SQL dialect issues before you move to prod."*
 
 You must pass the dev and prod destination types explicitly via `--read` and `--write`. If you already have this from context (e.g. from `create-transformation`), use it directly. If not, call `get_local_pipeline_state` via MCP to retrieve the destination type for the pipeline, then ask the user for the prod destination if unknown.
 
-Run the checker yourself and read the output:
+Run the checker yourself from the project root, with the path of this skill's folder, and read the output:
 
 ```bash
-uv run python ${CLAUDE_PLUGIN_ROOT}/tools/check_dialect.py transformations/<dataset>_to_cdm.py --read <dev_dialect> --write <prod_dialect>
+uv run python <this skill's folder>/check_dialect.py <transformation script>.py --read <dev_dialect> --write <prod_dialect>
 ```
 
 Expected output looks like:
 
 ```
 Dialects: duckdb -> bigquery
-Checking 5 transformation(s) from transformations/hubspot_to_cdm.py
+Checking 5 queries from transformations/person_interactions_to_cdm.py
 
 [dim_company] OK
 [dim_person] WARN: double-quoted identifier "email"; verify destination quoting in bigquery
@@ -85,6 +85,8 @@ def my_transform(dataset: dlt.Dataset):
 ```
 
 If SQLGlot raises `UnsupportedError` or logs warnings at `unsupported_level`, the construct has no mapping to the target dialect and must be rewritten to an ANSI equivalent or handled in application code.
+
+When the target destination has a destination toolkit, it knows that destination's identifiers, types and load errors; offer it when it is not installed (`dlthub-router`).
 
 References:
 - SQLGlot supported dialects: https://sqlglot.com/sqlglot.html
@@ -150,20 +152,24 @@ References:
 
 ## 3. Missing columns and schema issues
 
-dlthub silently drops columns it cannot type-infer — no error, no warning. Two root causes:
+dlt does not load a column whose data type it cannot derive from the query. There is no error: dlt logs a warning
+(`Columns [...] selected by the model of table ... are not loaded because their data type is unknown`), and the run
+succeeds without the column. Look for it in the run output. Fix: cast the column in the query, or set its data type
+with the `columns` hint ([Schema evolution](https://dlthub.com/docs/hub/transformations.md#schema-evolution)). Two root causes:
 
-### 3a. NULL-only columns
+### 3a. NULL literals
 
-When a column is NULL-only on the first run and no `columns=` hint was provided, dlthub strips the column from the schema. Subsequent runs write data but the column is absent.
+A column that the query sets to a `NULL` literal (`NULL AS closed_at`) has no data type, so dlt does not load it. Cast it (`CAST(NULL AS TIMESTAMP) AS closed_at`) or add a `columns=` hint.
 
 ### 3b. Computed / derived columns
 
-When a transformation uses derived expressions — `md5()`, `strftime()`, `TRY_CAST`, `CASE WHEN ... END`, aggregates with aliases, or function chains — dlthub cannot infer the output type from the SQL alone. Without a `columns=` hint the column is silently dropped.
+When a transformation uses derived expressions — `md5()`, `strftime()`, `TRY_CAST`, `CASE WHEN ... END`, aggregates with aliases, or function chains — dlt may not derive the output type from the SQL alone. Without a cast or a `columns=` hint the column is not loaded.
 
-**Diagnose:** compare expected vs actual columns using the MCP `get_table_schema` tool, or inspect via:
+**Diagnose:** compare expected vs actual columns using the MCP `get_table_schema` tool, or print the schema of the
+pipeline:
 
 ```bash
-uv run dlthub local pipeline show <pipeline_name>
+uv run dlthub local pipeline schema <pipeline_name>
 ```
 
 Identify which computed columns are absent from the output schema. Each missing column needs an explicit `columns=` hint.
@@ -195,11 +201,11 @@ Apply `columns=` hints for:
 
 ### Known DuckDB failure: "Parser Error: Adding columns with constraints not yet supported"
 
-This error surfaces when re-running a transformation with new or modified `columns=` hints against DuckDB — DuckDB's `ALTER TABLE` cannot add constrained columns. The workaround is to drop the dataset and re-run from scratch:
+This error surfaces when re-running a transformation with new or modified `columns=` hints against DuckDB — DuckDB's `ALTER TABLE` cannot add constrained columns. The workaround is to drop the dataset and re-run from scratch. The database file is in the data folder of the active profile, `.dlt/data/<profile>/<destination or pipeline name>.duckdb` (the run output prints the location). Confirm the file and the dataset with the user, then:
 
 ```bash
 # DuckDB only — this drops all tables in the dataset
-duckdb <path_to_db_file> "DROP SCHEMA <dataset_name> CASCADE;"
+uv run python -c "import duckdb; duckdb.connect('<path_to_db_file>').execute('DROP SCHEMA <dataset_name> CASCADE')"
 ```
 
 Then re-run the transformation script. This is DuckDB-specific behavior and will not occur on cloud destinations (BigQuery, Snowflake, Postgres). Do not use `dlthub local pipeline drop` for this error — it does not clear the DuckDB schema and will not resolve the constraint conflict.

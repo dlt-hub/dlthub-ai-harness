@@ -1,284 +1,155 @@
 ---
 name: define-data-quality-checks
 argument-hint: "[pipeline-name] [table]"
-description: Use when the user asks to "define checks", "add validation rules", "what checks should I add", "translate requirements into checks", or wants to map schema hints or business rules to dlthub data quality check and metric calls for a specific pipeline or table. Do NOT use to run checks (use run-data-quality) or to set up the pipeline environment (use setup-data-quality).
+description: "Use when the user wants to define, try or change data quality checks and metrics on a table or column, for unique, not null, allowed values, freshness and references checks, a business rule as a check, trial runs on the loaded data and the rows that fail a check. Not for writing agreed checks into the pipeline (run-data-quality)."
 ---
 
 # Define data quality checks
 
-Translate business requirements into concrete dlthub data quality checks and metrics, then write them into the pipeline code.
+Develop checks the way you develop code: against the real data, in a loop. Look at a table, try a check, read the
+report, look at the rows that fail, adjust. Nothing is written into the pipeline until the user agrees.
 
-Reference: [dlthub data quality docs](https://dlthub.com/docs/hub/data-quality.md)
+**Reference**: [available checks](https://dlthub.com/docs/hub/data-quality.md#available-checks) |
+[add checks at run time](https://dlthub.com/docs/hub/data-quality.md#add-checks-at-run-time) |
+[find the rows that failed](https://dlthub.com/docs/hub/data-quality.md#find-the-rows-that-failed) |
+[built-in metrics](https://dlthub.com/docs/hub/data-quality/advanced.md#built-in-metrics)
 
 Parse `$ARGUMENTS`:
-- `pipeline-name` (optional): carry-over from `setup-data-quality`. If missing, ask the user.
-- `table` (optional): narrow scope to a single table. If omitted, cover all tables.
+- `pipeline-name` (optional): the dlt pipeline.
+- `table` (optional): work on this table only.
 
-## Session context — carry-over from setup-data-quality
+Opened without (`setup-data-quality`)? Do its steps 1 and 2 first: the pipeline, the tables and their hints.
 
-This skill is usually entered with context already in session:
-- Confirmed pipeline name
-- Table list (names + column counts)
-- Auto-detected check candidates per table (from `create_check_hints_from_schema`)
+Work on **one table at a time**. All code in this skill is throwaway: scripts in the system temp dir, on the active
+profile.
 
-If this context is missing (skill invoked directly), run steps 2–3 of `setup-data-quality` inline: call `list_tables` and run the `create_check_hints_from_schema` snippet from `setup-data-quality` step 3 to recover the schema hints before continuing.
+## 1. Profile the table
 
-## Steps
+Before you propose a check, get the numbers it would be built on. Use `execute_sql_query`, one question at a time:
 
-### 1. Determine profile and output form
-
-Two questions control how checks are generated.
-
-**Question 1 — profile:**
-
-| Answer | Profile |
+| The user says | Look at |
 |---|---|
-| "I want checks to run every time the pipeline loads" | **A** — checks go into the pipeline code |
-| "Data is already loaded; I want to check it without re-running the pipeline" | **B** — checks run once against the destination via `dq.run_checks` |
+| "X is one of ..." | the distinct values of X and how many rows each has |
+| "X is always set" | the number of nulls in X |
+| "X identifies a record" | the number of rows against the number of distinct X |
+| "X is in a range", "a rule holds" | minimum and maximum, and the rows that break the rule |
+| "the table is fresh" | the newest value of the timestamp, and how old it is now |
+| "X exists in another table" | the values of X without a match in the other table |
 
-If arriving from `setup-data-quality` with an existing destination and no intent to modify the pipeline, default to Profile B. If ambiguous, ask.
+Show the result. When the data disagrees with what the user said, for example four statuses where they named two,
+show it and ask before you go on.
 
-**Question 2 — resource type (Profile A only):**
+## 2. Pick the checks
 
-| Resource type | API form |
-|---|---|
-| Custom `@dlt.resource` function | Decorator: `@dq.with_checks(...)` above `@dlt.resource` |
-| Built-in source (`rest_api`, `sql_database`, `filesystem`) | Dynamic: `dq.with_checks(resource_obj, ...)` after instantiation |
+Propose each check from the numbers of step 1, in the user's words first and as a check second. A check derived from
+a schema hint comes first, then a built-in check. A custom check is the last resort.
 
-If the user is unsure, check the pipeline file for `@dlt.resource` decorators or `rest_api()` / `sql_database()` calls. Make the call yourself — do not leave it as an open question.
+Take each check from [available checks](https://dlthub.com/docs/hub/data-quality.md#available-checks). The choices
+that table does not make for you:
 
-Profile B skips Question 2 entirely — no pipeline file is modified.
+- **A schema hint already states the rule** (`primary_key`, `unique`, `nullable: false`, `references`): write no
+  check. dlt derives it from the hint, see
+  [derive checks from schema hints](https://dlthub.com/docs/hub/data-quality.md#derive-checks-from-schema-hints).
+- **A key without a hint**: `is_primary_key` when the column identifies a record, `is_unique` when nulls are allowed.
+- **A key that must exist in another table**: this needs the `references` hint on the resource, then `references()`
+  checks it. See [references](https://dlthub.com/docs/hub/data-quality.md#references). Until the hint is loaded, the
+  query of step 1 is the trial.
+- **A rule on rows**: `case("<SQL condition>", name="<readable_name>")`. A row fails when the condition is null, so
+  write `col IS NULL OR col >= 0` when nulls are fine.
+- **Freshness**: take `max_age` from the lag you measured in step 1, with a margin. See
+  [freshness](https://dlthub.com/docs/hub/data-quality.md#freshness).
+- **A rule on a rate** ("at most 1% nulls"): built-in row checks pass only with 0 failing rows. This is a
+  [custom check](https://dlthub.com/docs/hub/data-quality/advanced.md#custom-checks-and-metrics).
 
-### 2. Elicit business intent
+## 3. Try them at run time
 
-**If context is clear** (user just described requirements, or schema hints already suggest obvious checks from `setup-data-quality`) — use those as a starting point and present them for confirmation. Do not re-ask what the user already told you.
-
-**If intent is vague** ("add quality checks", "make sure the data is good") — start from the schema candidates surfaced in `setup-data-quality` and propose sensible defaults. Present them and ask if the user wants to add more:
-
-```
-Based on the schema, here are the checks I'd suggest as a starting point:
-
-  orders:
-    → is_unique("id")              [id is marked primary_key in schema]
-    → is_not_null("customer_id")   [customer_id is non-nullable]
-
-  customers:
-    → is_unique("id")              [id is marked primary_key in schema]
-    → is_not_null("email")
-
-Anything to add or change? Common additions:
-  - Value constraints: "status must be one of active / inactive"
-  - Range checks: "amount must be >= 0"
-  - Null tracking: "track null_rate on optional fields over time"
-```
-
-Wait for the user to respond before generating code. Accept plain-language answers — you will map them to the API.
-
-### 3. Map intent to checks
-
-Translate each stated requirement to the appropriate built-in check. Always prefer native checks over custom logic.
-
-| User says | Check |
-|---|---|
-| "X must be unique" | `dq.checks.is_unique("X")` |
-| "X must not be null / is required" | `dq.checks.is_not_null("X")` |
-| "X is the primary key" | `dq.checks.is_unique("X")` *(see note below)* |
-| "X must be one of [a, b, c]" | `dq.checks.is_in("X", ["a", "b", "c"])` |
-| "X must be >= 0" / any row-level condition | `dq.checks.case("X >= 0")` |
-
-**`is_primary_key` note:** `dq.checks.is_primary_key()` is not yet fully implemented — the SQL template hardcodes `value` instead of substituting the actual column name (marked `# TODO parameterize` in the source). It raises `LineageFailedException` at runtime. Use `dq.checks.is_unique("col")` as a substitute until the library completes the implementation.
-<!-- TODO: remove substitute when dlt-hub/dlthub#397 (is_primary_key parameterization) is resolved -->
-
-**`case()` and NULLs:** `case()` treats NULL as a failing row. For nullable columns, either exclude NULLs in the expression (`case("col IS NULL OR col >= 0")`) or add a separate `is_not_null` check if NULLs are also disallowed.
-
-**Validate `is_in` values before committing.** For any `is_in` check, use the `preview_table` MCP tool to sample the column and confirm the allowed set matches real data:
-
-```
-preview_table(pipeline="<name>", table="<table>", columns=["<col>"])
-```
-
-If the sampled values don't match the user's stated set, flag it:
-
-```
-I sampled "status" in orders — found values: active, inactive, pending, cancelled.
-Your stated set was ["active", "inactive"]. Should I include "pending" and "cancelled"?
-```
-
-Wait for confirmation before finalising the check.
-
-### 4. Map intent to metrics (Profile A only)
-
-**Profile B skips this step.** `dq.run_checks` does not support metrics — they require `@dq.with_metrics` decorators on the resource and run during the pipeline load.
-
-For Profile A: select metrics that give ongoing visibility into the data's health over time. Match to what the user said they want to track, or apply these defaults when no preference is stated:
-
-**Always include on every table:**
-```python
-dq.metrics.table.row_count()
-```
-
-**Include per-column based on type and hints:**
-
-| Column characteristic | Metric |
-|---|---|
-| Optional (nullable) field | `dq.metrics.column.null_count("col")`, `dq.metrics.column.null_rate("col")` |
-| Numeric (amount, price, count) | `dq.metrics.column.mean("col")`, `dq.metrics.column.minimum("col")`, `dq.metrics.column.maximum("col")` |
-| High-cardinality text (email, id) | `dq.metrics.column.unique_count("col")` |
-| Text with length relevance | `dq.metrics.column.average_length("col")` |
-
-**Include dataset-level metrics once per source:**
-```python
-dq.metrics.dataset.load_row_count()
-dq.metrics.dataset.latest_loaded_at()
-```
-
-**Constraint:** `dq.metrics.dataset.*` metrics must be applied on a `@dlt.source` function, not on individual `@dlt.resource` functions. If the pipeline only defines `@dlt.resource` without a `@dlt.source` wrapper, skip dataset-level metrics — adding them to a resource will cause a runtime error.
-
-If the user explicitly says "I want to track X over time" — include the matching metric even if it falls outside these defaults.
-
-### 5. Generate code
-
-Produce ready-to-paste code for each table. Use the correct API form determined in step 1.
-
-**Decorator form** (custom `@dlt.resource`):
+Run the candidates alone. The pipeline code is not touched:
 
 ```python
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-@dq.with_checks(
-    dq.checks.is_unique("id"),
-    dq.checks.is_not_null("customer_id"),
-    dq.checks.case("amount >= 0"),
-)
-@dq.with_metrics(
-    dq.metrics.table.row_count(),
-    dq.metrics.column.null_rate("customer_id"),
-    dq.metrics.column.mean("amount"),
-    dq.metrics.column.minimum("amount"),
-)
-@dlt.resource
-def orders():
-    yield from fetch_orders()
-```
-
-**Dynamic form** (built-in sources like `rest_api`, `sql_database`, `filesystem`):
-
-```python
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-source = rest_api_source(...)  # or sql_database(...), filesystem(...)
-orders = source.resources["orders"]
-
-dq.with_checks(
-    orders,
-    dq.checks.is_unique("id"),
-    dq.checks.is_not_null("customer_id"),
-    dq.checks.case("amount >= 0"),
-)
-dq.with_metrics(
-    orders,
-    dq.metrics.table.row_count(),
-    dq.metrics.column.null_rate("customer_id"),
-    dq.metrics.column.mean("amount"),
-)
-```
-
-Generate one block per table. Do not merge unrelated tables into a single decorator call.
-
-**Profile B — checks dict:**
-
-Do not modify any pipeline file. Produce a `checks` dict to pass directly to `dq.run_checks`:
-
-```python
-from dlt.hub import data_quality as dq  # https://dlthub.com/docs/hub/data-quality.md
-
-checks = {
+trial = {
     "orders": [
-        dq.checks.is_unique("id"),
-        dq.checks.is_not_null("customer_id"),
-        dq.checks.case("amount >= 0"),
-    ],
-    "customers": [
-        dq.checks.is_unique("id"),
-        dq.checks.is_not_null("email"),
-    ],
+        dq.checks.is_in("payment_method", ["card", "cash", "voucher"]),
+        dq.checks.case("amount > 0", name="amount_positive"),
+    ]
 }
+info = dq.run(pipeline, checks=trial, include_registered=False)
+print(info.asstr(verbosity=1))
 ```
 
-This dict is passed to `run-data-quality` as session context and written into `tools/dq_run.py` there. No file is written at this stage.
+`pipeline` is the object from step 3 of (`setup-data-quality`). Paste the report as it is, not a summary of it.
 
-### 6. Confirm with the user
+Each trial stores its results in the dataset. To keep trials out of a dataset, for example on production data, add
+`results_pipeline=dlt.pipeline("dq_trial", destination="duckdb")`: the report lists the same checks, and the results
+go to the dataset of that scratch pipeline.
 
-Present the full set of checks and metrics before any code is written to a file:
+## 4. Look at the rows that fail
 
-```
-Here is what I'll add to your pipeline:
-
-Table: orders
-  Checks:
-    ✓ is_unique("id")
-    ✓ is_not_null("customer_id")
-    ✓ case("amount >= 0")
-  Metrics:
-    ✓ table.row_count()
-    ✓ column.null_rate("customer_id")
-    ✓ column.mean("amount"), column.minimum("amount")
-
-Table: customers
-  Checks:
-    ✓ is_unique("id")
-    ✓ is_not_null("email")
-    ✓ is_unique("email")
-  Metrics:
-    ✓ table.row_count()
-    ✓ column.null_count("email")
-
-Does this look right? Say "yes" to proceed, or tell me what to change.
-```
-
-Wait for explicit confirmation. Apply any corrections, then re-present the changed items only.
-
-### 7. Apply changes
-
-**Profile A — write to pipeline file:**
-
-Write the changes directly into the existing pipeline file. **Never create a new file for this — the checks and metrics must live alongside the resource definitions they annotate.**
-
-**Before writing, scan the pipeline file for any existing `is_primary_key` calls and replace them with `is_unique` on the same column.** Do not leave `is_primary_key` in the file — it will crash at runtime.
-
-- Decorator form: add `@dq.with_checks(...)` and `@dq.with_metrics(...)` immediately above each `@dlt.resource` decorator in the existing pipeline file.
-- Dynamic form: add the `dq.with_checks(...)` / `dq.with_metrics(...)` calls in the existing pipeline script, after the source is instantiated and before `pipeline.run(source)`.
-- Add `from dlt.hub import data_quality as dq` to the imports at the top of that same file if not already present.
-
-**Also add the data quality execution call after `pipeline.run(source)`:**
+For each failed check, show the rows before any decision:
 
 ```python
-# run data quality checks and metrics against just-loaded data
-dq_load_info = pipeline.run(dq.data_quality_checks(pipeline.dataset()))
-dq_load_info.raise_on_failed_jobs()
+suite = dq.CheckSuite(pipeline.dataset(), checks=trial)
+for failed in info.failed_checks:
+    if failed["success_count"] is None:
+        continue  # a value check has no rows
+    rows = suite.get_failures(failed["table_name"], failed["check_qualified_name"])
+    print(failed["check_qualified_name"])
+    print(rows.df().head(10))
 ```
 
-`@dq.with_checks` only stores hints in the schema metadata — it does not execute checks on its own. The `dq.data_quality_checks(pipeline.dataset())` call reads those hints and writes results to `_dlt_checks`.
+A value check, such as `freshness`, has no rows and `get_failures` raises for it. The report shows its value and its
+threshold.
 
-If the pipeline file is not accessible (e.g., it lives in a package), show the user the exact diff and ask them to apply it.
+Then ask for each check: **is the data wrong, or the check?**
 
-**Profile B — no file write:**
+- The data is wrong: the check does its job. Keep it.
+- The check is wrong (a valid value is missing from the list, nulls are fine): adjust it and go back to step 3.
 
-Do not modify any file. The checks dict generated in step 5 is passed forward as session context to `run-data-quality`, which will write `tools/dq_run.py`.
+Never loosen a check without showing the rows that it then lets through.
 
-## Output and handover
+## 5. Repeat until the report says what the user expects
 
-**Profile A** — pass to `run-data-quality`:
-- Confirmed pipeline name
-- Tables with checks and metrics applied in the pipeline file
-- Resource type (decorator vs. dynamic)
+After each change, run again and show the new report next to the previous one. Name the checks whose value changed.
 
-**Profile B** — pass to `run-data-quality`:
-- Confirmed pipeline name
-- The full checks dict (table → list of checks) as a Python literal
-- Profile B flag so `run-data-quality` goes directly to the script-writing path
+## 6. Add metrics on top of the checks
 
+The checks store metrics on every run already: `row_count` of each table with a row check, and the metrics that the
+checks are evaluated on, see
+[metrics behind the built-in checks](https://dlthub.com/docs/hub/data-quality.md#metrics-behind-the-built-in-checks).
+Show what the agreed checks give, from the last trial:
+
+```python
+print(info.metrics_report())
 ```
-Checks defined. Ready to run.
-Moving to run-data-quality →
+
+Add a metric only for a value the user wants to follow over time and that is not in this list:
+
+- `row_count` for a table without a row check.
+- What the user asked to track, for example the rate of nulls in an optional column, or mean, minimum and maximum of
+  an amount. The full list is in
+  [built-in metrics](https://dlthub.com/docs/hub/data-quality/advanced.md#built-in-metrics).
+- A value of the whole dataset, such as `total_row_count`: it goes into `dataset_metrics=` and is declared on the
+  source, not on a table.
+
+Run the additions together with the checks and paste the values. See
+[add metrics at run time](https://dlthub.com/docs/hub/data-quality.md#add-metrics-at-run-time):
+
+```python
+more = {
+    "orders": [dq.metrics.column.mean("amount"), dq.metrics.column.null_rate("customer_id")],
+    "customers": [dq.metrics.table.row_count()],
+}
+info = dq.run(pipeline, checks=trial, metrics=more, include_registered=False)
+print(info.metrics_report())
 ```
+
+## 7. Agree on the set
+
+Show the final list for each table: the checks by the names the report prints, the added metrics, and the last
+report.
+
+**STOP**: get a yes before anything is written into the pipeline.
+
+## Next
+
+Continue with (`run-data-quality`). It gets the pipeline, the agreed checks and added metrics for each table, and the
+last report.

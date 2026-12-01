@@ -1,0 +1,142 @@
+[
+  {
+    "query": "I'm the admin of our Snowflake account. Install the dltHub runner there so the data team can deploy their jobs",
+    "should_trigger": true
+  },
+  {
+    "query": "our data engineer cannot deploy: dlthub snowflake info tells her that an admin installs the app once per account. I have ACCOUNTADMIN, what do I run?",
+    "should_trigger": true
+  },
+  {
+    "query": "grant the role DATA_ENGINEER access to the SPCS Context Runner",
+    "should_trigger": true
+  },
+  {
+    "query": "a second team wants to deploy too. give ANALYTICS_ENG what it needs on the dlthub compute pool, the jobs warehouse and the app",
+    "should_trigger": true
+  },
+  {
+    "query": "upgrade the dltHub app in our snowflake account to the new version of the runner",
+    "should_trigger": true
+  },
+  {
+    "query": "what does the runner install create in my Snowflake account? I need the list for our security review before I run it",
+    "should_trigger": true
+  },
+  {
+    "query": "make install-app stops with insufficient privileges on the compute pool, I ran it with my SYSADMIN connection",
+    "should_trigger": true
+  },
+  {
+    "query": "uninstall the dltHub app from the account but keep the compute pool and the warehouse",
+    "should_trigger": true
+  },
+  {
+    "query": "wipe everything the dlthub runner installed in snowflake, we start again in another database",
+    "should_trigger": true
+  },
+  {
+    "query": "new Snowflake account, nothing in it yet: set up the app, the compute pool and the jobs warehouse for dlthub jobs",
+    "should_trigger": true
+  },
+  {
+    "query": "get my workspace ready for snowflake: the connection, the role and the workspace name",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "dlthub snowflake info shows an Error line about my connection, the role in it is not the one the admin granted",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "which levels of data residency are there on snowflake and which one do we get today?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "redeploy the workspace to snowflake, I changed the load job",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "deploy-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "the nightly load job failed on snowflake, show me its logs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "maintain-snowflake-jobs"
+      }
+    }
+  },
+  {
+    "query": "pause every scheduled job on snowflake until monday",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "maintain-snowflake-jobs"
+      }
+    }
+  },
+  {
+    "query": "the jobs should load into the RAW database as the LOADER role, not as the role I deploy with",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-data-connection"
+      }
+    }
+  },
+  {
+    "query": "which dltHub organization is our Snowflake account connected to, and what does dltHub see of it?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "connect-dlthub-control-plane"
+      }
+    }
+  },
+  {
+    "query": "add a ci environment on snowflake with a schema of its own",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "add-environment-to-snowflake"
+      }
+    }
+  },
+  {
+    "query": "my pipeline loads into duckdb. switch it to snowflake with the connection from my connections.toml",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-destination"
+      }
+    }
+  }
+]

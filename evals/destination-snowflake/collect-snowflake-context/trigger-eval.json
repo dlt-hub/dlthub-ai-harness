@@ -1,0 +1,104 @@
+[
+  {
+    "query": "before we build the stripe pipeline, check what Snowflake already knows about revenue and subscriptions",
+    "should_trigger": true
+  },
+  {
+    "query": "does our Snowflake account already hold a copy of the github workflow runs data? I do not want to load it twice",
+    "should_trigger": true
+  },
+  {
+    "query": "collect the business context from Snowflake for the ci costs model: the ontology terms and how people query the existing tables",
+    "should_trigger": true
+  },
+  {
+    "query": "which Business Ontology terms and Cortex Sense contexts exist for 'active customer' in our account?",
+    "should_trigger": true
+  },
+  {
+    "query": "how do people join and filter the ORDERS table in Snowflake today? the new model should follow that",
+    "should_trigger": true
+  },
+  {
+    "query": "has anything changed in Snowflake since we collected the destination context for sales_model?",
+    "should_trigger": true
+  },
+  {
+    "query": "check destination-context.md for drift before I update the ontology",
+    "should_trigger": true
+  },
+  {
+    "query": "build a data model from my hubspot and luma pipelines, I want to track event attendance",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "annotate-sources"
+      }
+    }
+  },
+  {
+    "query": "what are the entities of my model and how do they relate to each other?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "create-ontology"
+      }
+    }
+  },
+  {
+    "query": "is there a dlt source for the Zendesk API?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "find-source"
+      }
+    }
+  },
+  {
+    "query": "my load into Snowflake fails with 'Account must be specified'",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-destination"
+      }
+    }
+  },
+  {
+    "query": "create a semantic view on the sales_model CDM so that Cortex Analyst can answer questions",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "create-snowflake-semantic-view"
+      }
+    }
+  },
+  {
+    "query": "take over the tables that our old loader wrote in Snowflake",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "migrate-existing-tables"
+      }
+    }
+  },
+  {
+    "query": "show me the first rows of the orders table that the pipeline loaded",
+    "should_trigger": false
+  },
+  {
+    "query": "write the transformation for the fact_order table of my CDM",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-transformations-and-snowflake": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      }
+    }
+  }
+]

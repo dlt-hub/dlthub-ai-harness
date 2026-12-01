@@ -1,0 +1,90 @@
+[
+  {
+    "query": "we replace our old loader with dlt, and the tables in Snowflake must keep their column names and types",
+    "should_trigger": true
+  },
+  {
+    "query": "dlt should load into the ORDERS table that already exists in Snowflake and holds two years of rows",
+    "should_trigger": true
+  },
+  {
+    "query": "the load fails with Non-nullable column '_DLT_LOAD_ID' cannot be added to non-empty table 'ORDERS'",
+    "should_trigger": true
+  },
+  {
+    "query": "migrate the tables that another tool wrote in Snowflake to a dlt pipeline, our dbt models on them must not break",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I take over existing Snowflake tables with dlt without losing the grants on them?",
+    "should_trigger": true
+  },
+  {
+    "query": "dlt added a CUSTOMER_ID column next to CUSTOMERID in a Snowflake table that our old pipeline created",
+    "should_trigger": true
+  },
+  {
+    "query": "set up Snowflake as the destination of my new pipeline, I have a key pair",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-destination"
+      }
+    }
+  },
+  {
+    "query": "my Snowflake load says 'Account must be specified'",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-destination"
+      }
+    }
+  },
+  {
+    "query": "move my github pipeline from duckdb to snowflake",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-destination"
+      }
+    }
+  },
+  {
+    "query": "a column amount__v_double appeared in my orders table after last night's run",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "troubleshoot-pipeline-run"
+      }
+    }
+  },
+  {
+    "query": "add an endpoint for invoices to my stripe pipeline",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "new-endpoint"
+      }
+    }
+  },
+  {
+    "query": "create dynamic tables in Snowflake from my CDM",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake": {
+        "should_trigger": false,
+        "expect": "create-snowflake-dynamic-tables"
+      }
+    }
+  },
+  {
+    "query": "check that the data we loaded from the API looks right",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "query": "the jaffle_shop load job failed on dlthub about an hour ago, pull the logs and tell me why",
+    "should_trigger": true
+  },
+  {
+    "query": "my deployed job failed last night with ConfigFieldMissingException, what is missing?",
+    "should_trigger": true
+  },
+  {
+    "query": "run 812 of load_issues in staging ended failed, find the cause",
+    "should_trigger": true
+  },
+  {
+    "query": "the job run fails three times with Runner failed with exit code: -1 and never reaches my code",
+    "should_trigger": true
+  },
+  {
+    "query": "the transformation job on the platform completed but the table is empty, the ingestion ran before it",
+    "should_trigger": true
+  },
+  {
+    "query": "why does my job on the platform run with dlt 1.32 when I have 1.33 here? it fails on a new argument",
+    "should_trigger": true
+  },
+  {
+    "query": "the deployed stripe job fails with dataset not found in location EU",
+    "should_trigger": true
+  },
+  {
+    "query": "the same job works with dlthub local run but fails remotely, credentials look fine to me",
+    "should_trigger": true
+  },
+  {
+    "query": "what happened in production overnight, is everything green?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "daily-workspace-health"
+      }
+    }
+  },
+  {
+    "query": "cancel the load job that is running in prod right now",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "my pipeline run failed on my machine with failed load jobs, why?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "debug-pipeline"
+      }
+    }
+  },
+  {
+    "query": "the new github pipeline loads the same 48000 rows on every run in production, is the incremental working?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "new-pipeline-health"
+      }
+    }
+  },
+  {
+    "query": "the orders job is killed with exit code 137 on the platform, give it more memory",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "size-job-instance"
+      }
+    }
+  },
+  {
+    "query": "dlthub local run load_commits exits with 255, job not found",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "whenever a job fails on the platform, I want an agent to diagnose it for me",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "create-background-agent"
+      }
+    }
+  },
+  {
+    "query": "deploy says To connect or create a workspace, run one of the commands below",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-remote-workspace"
+      }
+    }
+  }
+]

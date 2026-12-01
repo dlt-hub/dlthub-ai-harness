@@ -1,5 +1,6 @@
 {
   "dependencies": ["init"],
   "listed": false,
-  "workflow_entry_skill": "pricing-estimation"
+  "workflow_entry_skill": "pricing-estimation",
+  "agents": {"exclude": ["cortex"]}
 }

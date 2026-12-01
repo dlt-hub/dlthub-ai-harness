@@ -89,21 +89,35 @@ def test_the_shipped_inspector_resolves_every_component() -> None:
 
     assert errors == [] and warnings == []
     # the body plus each listed rule and skill, all found in the repo layout
-    assert set(parts) == {"body", *frontmatter["skills"], *frontmatter["rules"]}
+    rules = frontmatter.get("rules") or []
+    assert set(parts) == {"body", *frontmatter["skills"], *rules}
     assert floor_tokens == floor // check_agent.CHARS_PER_TOKEN
 
 
-def test_the_inspector_no_longer_inlines_the_interactive_setup_rule() -> None:
-    """`init:dlthub-workspace` is 9.5k of setup, toolkit index and user narration per turn."""
-    frontmatter, _ = check_agent.split_frontmatter(inspector().read_text())
+def test_a_skill_counts_its_description_not_its_body(tmp_path: Path) -> None:
+    """Skills load on demand: the prompt carries the name and description, a rule its whole text."""
+    skill = tmp_path / ".claude" / "skills" / "s" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: s\ndescription: short\n---\n\n" + "x" * 50_000, encoding="utf-8")
+    path = write_agent(tmp_path, skills=["tk:s"])
 
-    assert "init:dlthub-workspace" not in (frontmatter.get("rules") or [])
+    _, _, (parts, _, _, _, _) = budget(path)
+
+    assert parts["tk:s"] == len("s: short")
 
 
 def access_errors(**frontmatter) -> list[str]:
     errors: list[str] = []
     check_agent.check_access(frontmatter, errors)
     return errors
+
+
+def access_warnings(**frontmatter) -> list[str]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    check_agent.check_access(frontmatter, errors, warnings)
+    assert errors == []
+    return warnings
 
 
 def test_tools_without_an_axis_fails() -> None:
@@ -119,17 +133,20 @@ def test_tools_with_an_axis_passes() -> None:
     assert access_errors(tools=["jobs"], access={"context": ["read"]}) == []
 
 
-def test_a_group_is_checked_against_the_axis_it_needs() -> None:
-    """`pipeline` is served by `data`, so a `context` grant leaves it with nothing."""
-    errors = access_errors(tools=["pipeline"], access={"context": ["read"]})
+def test_a_group_lacking_only_data_waits_for_the_deployment() -> None:
+    """`pipeline` is served by `data`, which a deployment grants; the file may leave it out."""
+    warnings = access_warnings(tools=["pipeline"], access={"context": ["read"]})
 
-    assert len(errors) == 1
-    assert "tools lists pipeline but access grants no data" in errors[0]
+    assert len(warnings) == 1
+    assert "tools lists pipeline but access grants no data" in warnings[0]
+    assert "deployment grants data: read" in warnings[0]
 
 
 def test_restore_pipeline_needs_both_its_axes() -> None:
-    assert access_errors(tools=["restore_pipeline"], access={"context": ["read"]}) == [
-        "tools lists restore_pipeline but access grants no data; none of its tools are served"
+    assert access_warnings(tools=["restore_pipeline"], access={"context": ["read"]}) != []
+    assert access_errors(tools=["restore_pipeline"], access={"local": ["read"]}) == [
+        "tools lists restore_pipeline but access grants no context and no data;"
+        " none of its tools are served"
     ]
     assert access_errors(
         tools=["restore_pipeline"], access={"context": ["read"], "data": ["read"]}

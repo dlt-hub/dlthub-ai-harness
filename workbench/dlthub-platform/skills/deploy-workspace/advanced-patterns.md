@@ -1,29 +1,9 @@
 # Advanced Deployment Patterns
 
-## Followup jobs
-
-Chain a transform to run after ingest succeeds:
-
-```python
-@run.pipeline("ingest_pipeline", trigger=trigger.schedule("0 * * * *"))
-def ingest():
-    ...
-
-@run.pipeline("transform_pipeline", trigger=ingest.success)
-def transform():
-    ...
-```
-
-Use `TJobRunContext` to inspect which trigger fired when a job has multiple:
-
-```python
-from dlt.hub.run import TJobRunContext
-
-@run.pipeline("transform_pipeline", trigger=[ingest.success, other_job.success])
-def transform(run_context: TJobRunContext):
-    if run_context["trigger"] == ingest.success:
-        ...
-```
+Follow-up jobs, intervals and freshness checks are in the docs:
+https://dlthub.com/docs/hub/pipeline-operations/triggers.md. The kinds of jobs (`@run.job`, `@run.interactive`)
+are in the (`define-and-debug-jobs-locally`) skill (local-workspace toolkit), refresh runs in its
+`refresh-runs.md`.
 
 ## Background agents
 
@@ -36,34 +16,85 @@ inspector = run.agent(
     "dlthub-platform:job-inspector",
     # `ingest` is a tag this workspace puts on its own jobs
     trigger="job.fail:tag:ingest",
-    require={"profile": "access"},
 )
 ```
 
-The job is named after the definition (`job_inspector`), and every decorator argument
-overrides the matching `defaults` in the `AGENT.md`. The `access`, `tools`, `skills` and
-`rules` lists come from the `AGENT.md`: on a referenced agent the decorator drops its argument
-for them, and on a decorated function the argument replaces the list, every axis included.
+The job is named after the definition (`job_inspector`), and every argument overrides the
+matching `defaults` in the `AGENT.md`. `access`, `tools`, `skills` and `rules` replace the lists
+of the `AGENT.md` as a whole: pass every axis and every skill the agent still needs, or leave the
+argument out to keep the definition's list. Docs:
+https://dlthub.com/docs/hub/agents.md#customize-an-existing-agent
 
-An agent folder can ship an `agent.py`, which dlt 1.30.1a1 and later runs around the loop of a
-job that references the agent: `validate_input(inputs)` before it and `validate_output(output)`
-after it. A decorated function owns its own run and the module never reaches it. The inspector's
+An agent folder can ship an `agent.py`, which dlt runs around the loop of a job that references
+the agent: `validate_input(inputs)` before it and `validate_output(output)` after it. A decorated
+function owns its own run and the module never reaches it. The inspector's
 `agent.py` writes every run id and job ref in its summary as a link to its web UI page, labelled
 with the run number. The reference fails when
-`.claude/dlthub/agents/dlthub-platform/job-inspector/` is missing, which means the toolkit is
-not installed in the workspace.
+`<agent folder>/dlthub/agents/dlthub-platform/job-inspector/` is missing (`.claude/`, `.cursor/`,
+`.agents/` or `.cortex/`), which means the toolkit is not installed in the workspace.
 
-**An agent job never runs on `prod`.** Pin `require={"profile": "access"}` on every one of
-them. Without it the job runs as a batch job on `prod` and the production credentials land
-in its environment. The agent's `access` block decides which tools the model is offered; the
-profile decides which credentials the job process holds, so declare both. Work that needs
-production write credentials belongs in a pipeline or a plain job that a person wrote.
+**An agent job never gets `prod`.** Declare no profile on it, and keep `write` out of `access.data` in its agent
+definition. The deployment then gives it `no-access`, the profile without data access, or `access` when it declares
+`data: read`. Another environment needs a profile without data access of its own:
+`dlthub profile add <env>-none --access none --environment <env>`. The agent's `access` block decides which tools the
+model is offered; the profile decides which credentials the job process holds. Work that needs production write
+credentials belongs in a pipeline or a plain job that a person wrote.
+
+### Let the inspector read pipeline data
+
+As shipped, `job-inspector` reads run records, logs, job definitions, telemetry and the workspace code, and no data.
+It lists the tools that restore a pipeline and read its state and rows, and they serve nothing until the agent job
+grants `data: read`. Grant it when a failure often turns on what the destination holds: a cursor that stopped, a
+pending package, a table's schema. The inspector then restores the failed run's pipeline on its own profile and reads
+it, never writes.
+
+Pass `access` to the agent job. It replaces the whole block of the definition, so name every axis:
+
+```python
+from dlt.hub import run
+
+inspector = run.agent(
+    "dlthub-platform:job-inspector",
+    trigger="job.fail:tag:ingest",
+    access={"local": ["read"], "context": ["read"], "data": ["read"]},
+)
+```
+
+The definition keeps its system prompt, its output and its `agent.py`, so the summary keeps its links. `data: read`
+puts the job on the `access` profile: give `access` settings files with read-only credentials for the destination
+first (`configure-job-profiles`). Without them the job falls back to `prod` and deploy only warns.
 
 ### Model and credentials
 
-A shipped definition names no model, so the workspace sets one for every agent job it runs.
-Set these as workspace variables, which reach the runner as environment and override
-`.dlt/secrets.toml`:
+A shipped definition names no model, so the workspace sets one for every agent job it runs. Ask
+the user which way they keep it: in the settings files, or as workspace variables. Use one, not
+both: a key in both places makes local and deployed runs use different keys.
+
+**In the settings files.** The model and its key are configuration, in the `[agent]` section that
+every agent job reads (`[jobs.<section>.<job>.agent]` for one job):
+
+```toml
+# .dlt/config.toml
+[agent]
+model = "anthropic:claude-sonnet-5"
+# Azure: model = "azure:<deployment name>", with api_url and api_version beside it
+```
+
+```toml
+# .dlt/secrets.toml
+[agent]
+api_key = "<paste-your-api-key-here>"
+```
+
+- Write the key as a placeholder with (`setup-secrets`) and let the user paste it into the file.
+  Never put the key in a command, an `export` or a tool call, and never read it back.
+- Use the shared `.dlt/secrets.toml`, not a profile's file: an agent job without `data` runs on
+  `no-access`, which reads only the shared files. The shared files deploy with every environment,
+  and a local run reads the same key.
+- `model`, `api_key`, `api_url` and `api_version` are one set: set the model and its key together.
+
+**As workspace variables**, often more convenient for a person: set once from a terminal, and every
+agent job of the workspace deployment gets them. They override the settings files on the runner:
 
 | Variable | Anthropic | Azure OpenAI |
 |---|---|---|
@@ -73,168 +104,23 @@ Set these as workspace variables, which reach the runner as environment and over
 | `AGENT__API_VERSION` | unset | the api-version your deployment serves |
 
 ```bash
-printf '%s' '<key>' | dlthub variable set AGENT__API_KEY --secret --workspace
+dlthub variable set AGENT__MODEL --value 'anthropic:claude-sonnet-5' --plain --workspace
+dlthub variable set AGENT__API_KEY --secret --workspace   # the user runs it and types the key
 ```
+
+- You may run the plain ones. The secret one is the user's: give them the command, never pipe or
+  pass the key yourself. Without `--value` it prompts, so the key stays out of the shell history.
+- A local run gets the plain variables, not the secret ones. For a local run the user exports
+  `AGENT__API_KEY` in their own terminal; you never do.
 
 Pick a model at least as capable as Claude Sonnet 5: `anthropic:claude-sonnet-5` (`sonnet`),
 `openai:gpt-5.4-mini` (`gpt-mini`), `google:gemini-3.5-flash` (`gemini`), or your own Azure
 deployment. Step up to `opus`, `gpt` or `gemini-pro` when a smaller model falls short.
-`run.agent` takes `model=` too and configuration outranks it, so leave it out of the
-deployment code and the two cannot disagree.
+`run.agent` takes `model=` too, and configuration outranks it, so keep the model in
+`.dlt/config.toml` and leave it out of the deployment code.
 
-A shipped agent definition names no model, so set one for the workspace:
+Reference: https://dlthub.com/docs/hub/agents/agent-definitions.md#model-and-credentials
 
-```bash
-dlthub variable set AGENT__MODEL --value 'anthropic:claude-sonnet-5' --plain --workspace
-```
-
-Every agent job in the workspace reads it. It takes a `provider:model` id on any provider,
-and an alias (`sonnet`, `gpt-mini`, `gemini`) where the provider has one. Azure takes
-`azure:<deployment>` with `AGENT__API_URL` and `AGENT__API_VERSION` beside the key. The
-inspector wants a model at least as capable as Claude Sonnet 5.
-
-`run.agent` takes `model=` too, and configuration outranks it, so a model in the deployment
-code is beaten by `AGENT__MODEL` wherever the variable is set. Keep the decision in the
-variable.
-
-Reference: https://dlthub.com/docs/hub/agents/agent-definitions.md
-
-## Scheduler-driven intervals
-
-For incremental pipelines, declare the overall time range with `interval=`:
-
-```python
-@run.pipeline(
-    my_pipeline,
-    interval={"start": "2026-01-01T00:00:00Z"},
-    trigger=trigger.schedule("*/3 * * * *"),
-)
-def daily_ingest(run_context: TJobRunContext):
-    start = run_context["interval_start"]
-    end = run_context["interval_end"]
-    pipeline.run(my_source(start, end))
-```
-
-- `interval.start` is where the data begins; `interval.end` defaults to now
-- Each run gets the cron tick that just elapsed as `[interval_start, interval_end]`
-- Missed ticks are backfilled automatically (window extends back)
-- On refresh, Runtime resets the interval pointer to `interval.start`
-
-## Freshness gates
-
-Prevent a job from running until upstream has completed its interval:
-
-```python
-@run.pipeline(
-    transform_pipeline,
-    trigger=trigger.every("5m"),
-    freshness=[daily_ingest.is_fresh],
-)
-def transform(run_context: TJobRunContext):
-    ...
-```
-
-Freshness is **not** a trigger. The job still runs on its own schedule, but
-skips if upstream isn't done yet. Use for transforms that shouldn't observe
-mid-load data.
-
-## Refresh runs and the refresh cascade
-
-A **refresh run** carries the refresh signal: a request to reload the job's data. Start one with `--refresh` (CLI reference: https://dlthub.com/docs/hub/command-line-interface.md):
-
-```bash
-dlthub run <job_or_file> --refresh          # deploy and run on Runtime
-dlthub job trigger <selector> --refresh     # trigger deployed jobs
-dlthub local run <job> --refresh            # simulate locally
-```
-
-A refresh run drops or truncates data in the destination. Confirm with the user before you start one, and never start one on a production profile without their explicit OK.
-
-### Reload every pipeline in the job (recommended)
-
-`auto_refresh_pipeline_mode` applies a refresh mode to every `dlt.pipeline()` that the job creates, in refresh runs only:
-
-```python
-@run.pipeline("my_pipeline", auto_refresh_pipeline_mode="drop_sources")
-def ingest():
-    pipeline = dlt.pipeline(pipeline_name="my_pipeline", destination="warehouse")
-    pipeline.run(my_source())
-```
-
-`@run.job` takes it too. Or set it in config, for one job or for all jobs:
-
-```toml
-[jobs.<section>.<job_name>]   # the job reference, see prepare-deployment "Job references"
-auto_refresh_pipeline_mode = "drop_sources"
-
-[jobs]                        # every job
-auto_refresh_pipeline_mode = "drop_data"
-```
-
-| Mode | What a refresh run does to each pipeline |
-|------|------------------------------------------|
-| `drop_sources` | drops the tables and state of every source in the run and resets their schemas |
-| `drop_resources` | drops the tables and state of the resources in the run, keeps source-level state |
-| `drop_data` | truncates the tables of the resources in the run and resets their state, keeps the schema |
-
-An explicit `refresh=` on `dlt.pipeline()` still wins. The runner needs dlt 1.30.1a0 or later. Without the setting, a refresh run does not reload any pipeline, unless the job code reads the signal itself (below).
-
-### The same by hand (illustration)
-
-This is what `auto_refresh_pipeline_mode` does for you. Write it out only when pipelines in one job need different handling:
-
-```python
-@run.pipeline("my_pipeline")
-def ingest(run_context: TJobRunContext):
-    pipeline = dlt.pipeline(pipeline_name="my_pipeline", destination="warehouse")
-    if run_context["refresh"]:
-        pipeline.refresh = "drop_sources"
-    pipeline.run(my_source())
-```
-
-### Cascade to downstream jobs
-
-`refresh_propagation` decides whether the signal reaches the jobs that follow this one (`trigger=<job>.success`):
-
-| Policy | Behavior |
-|--------|----------|
-| `refresh_propagation="auto"` | passes the signal on if this run received it (default) |
-| `refresh_propagation="always"` | every successful run sends the signal to its direct downstream jobs (originator) |
-| `refresh_propagation="block"` | stops propagation. `--refresh` on this job is ignored with a warning |
-
-`refresh=` is the deprecated name of `refresh_propagation=`. `dlthub deploy` warns about a job that sets `auto_refresh_pipeline_mode` together with `refresh_propagation="block"`, because block prevents its refresh runs.
-
-A backfill job with `refresh_propagation="always"` triggers a full reprocess cascade. Downstream jobs with `auto_refresh_pipeline_mode` reload their pipelines:
-
-```python
-@run.job(
-    expose={"tags": ["backfill"], "display_name": "Full backfill"},
-    refresh_propagation="always",
-)
-def backfill():
-    print("cascading refresh to all downstream jobs")
-```
-
-## `@run.job` and `@run.interactive`
-
-- `@run.job` -- general batch work (not bound to a named pipeline):
-  ```python
-  @run.job(trigger=trigger.schedule("0 * * * *"))
-  def run_dq_checks():
-      ...
-  ```
-
-- `@run.interactive` -- long-running HTTP services (MCP, hosted notebooks or dashboards, REST API):
-  ```python
-  @run.interactive(interface="mcp", idle_timeout="30m")
-  def my_mcp_server():
-      from fastmcp import FastMCP
-      mcp = FastMCP("tools")
-      @mcp.tool
-      def hello() -> str:
-          return "world"
-      return mcp
-  ```
-
-Runtime settings for a job, dependency groups, timeouts, instance size and timezone, are in
-[runtime-settings.md](runtime-settings.md).
+The options of a job, dependency groups, timeouts, instance size and timezone, are in the docs:
+https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md. A change of instance size or timeout needs
+the user's yes: (`size-job-instance`).

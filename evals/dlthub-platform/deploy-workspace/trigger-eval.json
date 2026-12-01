@@ -1,0 +1,114 @@
+[
+  {
+    "query": "I changed load_commits, redeploy the workspace to prod and run that job once so I see the logs",
+    "should_trigger": true
+  },
+  {
+    "query": "what will dlthub deploy change if I run it now? I removed one job from __deployment__.py",
+    "should_trigger": true
+  },
+  {
+    "query": "I added two new jobs to __deployment__.py. deploy them, but they must not run on their schedule before I watched one run, and leave the jobs that already run alone",
+    "should_trigger": true
+  },
+  {
+    "query": "all three jobs ran fine by hand on the platform, switch their schedules on now",
+    "should_trigger": true
+  },
+  {
+    "query": "my job runs with dlt 1.32 on the platform but I have 1.33 locally, how do I deploy the version I tested?",
+    "should_trigger": true
+  },
+  {
+    "query": "the deploy upload fails with HTTP 413 Request Entity Too Large",
+    "should_trigger": true
+  },
+  {
+    "query": "run the first remote run of each job after the deploy, starting with the ingestion",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy says access has no settings files and my notebook runs with prod, should I go on?",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy my github pipeline so it runs every night",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "is my workspace ready to go to production? check the jobs and the prod profile",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "log me in to dlthub and connect this project to a workspace",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "setup-remote-workspace"
+      }
+    }
+  },
+  {
+    "query": "deploy the same jobs to a staging environment that does not exist yet",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "add-environment-to-dlthub"
+      }
+    }
+  },
+  {
+    "query": "serve my sales notebook on the platform and give me a public link",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "serve-data-apps"
+      }
+    }
+  },
+  {
+    "query": "cancel the load job that is running in prod right now",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "maintain-dlthub-jobs"
+      }
+    }
+  },
+  {
+    "query": "the transformation should start right after the ingestion on the platform and reload when I refresh the ingestion",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "schedule-batch-jobs"
+      }
+    }
+  },
+  {
+    "query": "run load_commits on my machine with a limit of 10 to see if it works",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-dlthub-platform": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  }
+]

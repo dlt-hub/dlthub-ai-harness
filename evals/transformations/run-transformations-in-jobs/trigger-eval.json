@@ -1,0 +1,114 @@
+[
+  {
+    "query": "run my ingestion and the two transformations as a chain of jobs, each transformation after the data that it reads is complete",
+    "should_trigger": true
+  },
+  {
+    "query": "the daily rollup job must not run while the cost transformation is still loading or has failed",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I backfill the whole chain from the start: ingestion, costs and the daily report?",
+    "should_trigger": true
+  },
+  {
+    "query": "add a data quality check after the transformation run that stops the report job when it fails",
+    "should_trigger": true
+  },
+  {
+    "query": "what happens to my transformation job when the ingestion job failed for three hours, does it catch up?",
+    "should_trigger": true
+  },
+  {
+    "query": "set auto_refresh_pipeline_mode so a refresh of the ingestion reloads the transformations too",
+    "should_trigger": true
+  },
+  {
+    "query": "ingestion, facts and reports should go to three datasets and run as three jobs, how do I wire them?",
+    "should_trigger": true
+  },
+  {
+    "query": "I refreshed the load job, but the transformation job started with refresh false and reloaded nothing",
+    "should_trigger": true
+  },
+  {
+    "query": "make my transformation incremental on created_at",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-incremental-transformation"
+      }
+    }
+  },
+  {
+    "query": "give the load_github job a cron trigger for every hour and run it on my machine once",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "define-and-debug-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "deploy the chain to production and switch the schedules on",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "write pytest tests for my jobs that run in CI",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "test-jobs-locally"
+      }
+    }
+  },
+  {
+    "query": "write the SQL that builds dim_customer and fact_orders from the raw tables",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      }
+    }
+  },
+  {
+    "query": "which profile does my transformation job run with, and can it be read only?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "configure-job-profiles"
+      }
+    }
+  },
+  {
+    "query": "the costed_jobs transformation fails with a SQL dialect error on snowflake",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "debug-transformation"
+      }
+    }
+  },
+  {
+    "query": "the pipeline run fails in load with a pending package, how do I recover?",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "troubleshoot-pipeline-run"
+      }
+    }
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "dependencies": ["init"],
+  "workflow_entry_skill": "setup-snowflake-destination",
+  "components": {
+    "skills/delegate-to-cortex-code": {"agents": {"exclude": ["cortex"]}}
+  }
+}
