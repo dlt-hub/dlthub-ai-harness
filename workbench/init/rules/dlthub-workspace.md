@@ -1,5 +1,5 @@
 # TEMPORARY: docs root (remove before merge)
-* Read the dlt and dlthub docs from https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/ in place of https://dlthub.com/docs/: every docs link below, and every one in the skills, has its counterpart there (for example `.../docs/hub/llms.txt`).
+* Read the dlt and dlthub docs from https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/devel/ in place of https://dlthub.com/docs/: every docs link below, and every one in the skills, has its counterpart there (for example `.../docs/devel/hub/pipeline-operations/profiles.md`). The `llms.txt` indexes are not built for devel: read https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/llms.txt and https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/hub/llms.txt, and open the pages they list under `.../docs/devel/`.
 
 # setup
 * If the project root has no workspace (no `.dlt/.workspace`), create it with `uvx dlthub-init@latest`: it adds the workspace, its dependencies and the `init` toolkit for this agent. If it fails, run `uvx --from dlt@latest dlthub init --agent`.
@@ -41,7 +41,7 @@
 # handle secrets with care!
 * **NEVER** read user secrets from any file containing `secrets.toml`.
 * **NEVER** run shell commands that output secret values into the conversation (e.g. `gh auth token`, `env | grep KEY`, `printenv SECRET`, `cat credentials.json`, `aws configure get`). If a secret appears in conversation context it is **compromised** — do not copy or use it.
-* **USE** `dlt-workspace-mcp` secrets tools (`secrets_list`, `secrets_view_redacted`, `secrets_update_fragment`) when credentials need to be configured, checked, or debugged. Fall back to `dlthub ai secrets` CLI if MCP is not connected. See `setup-secrets` skill for the full workflow.
+* configure, check or debug credentials only through the `setup-secrets` skill: it uses the `dlt-workspace-mcp` secrets tools, never the files.
 * **DO NOT WRITE CODE THAT READS SECRET FILES** — no `toml.load()`, `Path().read_text()`, `open()`, or any other file access on `*.secrets.toml`. Use `dlt.secrets["key"]` in Python instead (see `setup-secrets` skill, section 6 on how to write SAFE scripts).
 * **REFUSE** to handle secrets that user ie. pasted you to context windows. Instead mention secrets handling practices user should adopt.
 

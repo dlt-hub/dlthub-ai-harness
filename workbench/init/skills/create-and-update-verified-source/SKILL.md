@@ -92,8 +92,9 @@ Read three things:
   arguments and resources that they use, and the config sections of the source.
 - **The pipelines that run it.** For each one: where it runs (locally or remotely, profile, environment), its
   incremental cursors, the tables and columns that it loaded, and pending packages. A pipeline that runs remotely
-  has no state on this machine: restore it first, and ask before you use its remote profile.
-  (`troubleshoot-pipeline-run`) has the commands in its `inspect-the-run.md`.
+  has no state on this machine: restore it first with `pipeline sync`, and ask before you use its remote profile.
+  (`troubleshoot-pipeline-run`) has the restore in its section 1 and in step 5 of its `failed-loads.md`, and the
+  commands that read the state in its `inspect-the-run.md`.
 
 Then answer for each pipeline:
 

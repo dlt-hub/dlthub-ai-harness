@@ -51,7 +51,8 @@ Make a profile active (`dlthub local profile use <name>`) only when the user ask
 
 `dlthub profile add <name>` on a declared profile creates the settings files that are missing and changes nothing
 else. Then put the credentials in its secrets file with (`setup-secrets`), with that file as `path`, and settings
-such as `destination_type` in its config file.
+such as `destination_type` in its config file. When the destination has a destination toolkit, its connection skill
+sets it up; offer the toolkit when it is not installed (`dlthub-router`).
 
 Done when `list_profiles` shows the profile as configured.
 

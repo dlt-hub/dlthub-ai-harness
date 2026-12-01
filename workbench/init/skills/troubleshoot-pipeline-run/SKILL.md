@@ -11,7 +11,7 @@ argument-hint: "[pipeline-name] [issue]"
 - Config and secret resolution: https://dlthub.com/docs/general-usage/credentials/setup.md
 - Profiles (which config, secrets and state a run uses): https://dlthub.com/docs/hub/pipeline-operations/profiles.md
 
-Troubleshooting that holds for any pipeline in a dltHub workspace, whatever the source. A guide made for the source or the runtime goes deeper, so use it when one is installed:
+Troubleshooting that holds for any pipeline in a dltHub workspace, whatever the source. A guide made for the source, the destination or the platform toolkit goes deeper, so use it when one is installed:
 
 - A verified source → `troubleshoot-verified-source`
 - REST API source → `debug-pipeline` (**rest-api-pipeline**)
