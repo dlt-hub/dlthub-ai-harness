@@ -4,9 +4,13 @@ This guide is for the dltHub team only. We do not accept outside contributions t
 
 ## Branches
 
-- `master` is the release branch and the GitHub default. Users install from it.
 - `devel` is where all work goes. Open feature PRs against `devel`.
-- A PR to `master` must come from `devel` (release) or `hotfix/*` (hotfix). The `Version check` workflow enforces this.
+- `production` is the release branch: dlt 1.33.0 and later install the toolkits from it. A release
+  merges `devel` into `production`.
+- `master` is the branch that dlt older than 1.33.0 installs from, so it stays the default branch on
+  GitHub. Do not change the default branch.
+- `master` is locked: nobody merges into it, `devel` included. Updating it needs a temporary bypass
+  of its ruleset.
 
 ## Versions
 
