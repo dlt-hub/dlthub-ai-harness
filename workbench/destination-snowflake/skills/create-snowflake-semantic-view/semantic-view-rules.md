@@ -38,9 +38,15 @@ and from views that failed to deploy. The docs do not say all of them.
   table over the same physical table (`sales_reps` and `managers` over `DIM_EMPLOYEE`) and relate the two.
 - **Relationships are many-to-one or one-to-one.** The referenced columns must be the `PRIMARY KEY` or a `UNIQUE`
   key of the referenced logical table.
-- **One path between two tables.** For dates in several roles (ordered, shipped, paid), define date dimensions on
-  the fact from its own date columns (`DATE_TRUNC('quarter', orders.shipped_at)`), instead of several joins to the
-  date dimension. A dimension that two paths reach gets a copy with a role name.
+- **Several paths between two tables: each metric names its path.** Two relationships may join the same two tables,
+  for example a flight to its departure and its arrival airport. A metric then picks one with `USING`:
+  `flights.departure_count USING (flight_departure_airport) AS flights.flight_count`. The relationship starts at the
+  table of the metric, and a derived metric cannot have `USING`. A metric without it fails with `Multi-path
+  relationship` when it is queried with a dimension of the other table, and the two tables cannot use each other's
+  facts and dimensions. See [multiple relationship paths](https://docs.snowflake.com/en/user-guide/views-semantic/sql#specifying-the-relationship-for-a-metric-when-multiple-relationship-paths-exist).
+  Two simpler options: for dates in several roles (ordered, shipped, paid), define date dimensions on the fact from
+  its own date columns (`DATE_TRUNC('quarter', orders.shipped_at)`); or give a dimension that two paths reach a
+  second logical table with a role name.
 - **Granularity.** A fact or a dimension can use columns of the tables that it points to. A value from the "many"
   side needs an aggregate.
 - **Roll-ups use defined names.** A roll-up across tables (`orders.line_count AS COUNT(order_lines.line_id)`) must

@@ -15,6 +15,9 @@ that build the model read it before they ask the user. Two jobs:
 
 The SQL of every step is in [evidence-sql.md](evidence-sql.md).
 
+**Reference**: [Business Ontology](https://docs.snowflake.com/en/user-guide/cortex-code/bundled-skills#business-ontology)
+(a private preview) · [the `ACCESS_HISTORY` view](https://docs.snowflake.com/en/sql-reference/account-usage/access_history)
+
 ## Blockers
 
 - **Read only.** Never create or change terms, Cortex Sense contexts, comments or grants here.

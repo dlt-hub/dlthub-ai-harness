@@ -12,6 +12,8 @@ and metrics. Cortex Analyst uses it to turn questions into SQL.
 **Read first**: [semantic-view-rules.md](semantic-view-rules.md) at step 2. It has how each part of the model
 becomes a part of the view, the Snowflake rules that the docs do not all say, and a complete view.
 
+**Reference**: [CREATE SEMANTIC VIEW](https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view)
+
 **Inputs**, in `.dlthub/ontology/<cdm-name>/`:
 - `taxonomy.json`: the concepts, their synonyms (`references`) and use cases. `_name` is the CDM name and the dataset;
 - `ontology.ison` and `ontology.md`: the entities, their descriptions, relationships, assumptions and gaps;
