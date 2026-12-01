@@ -105,11 +105,19 @@ table.columns_schema               # dlt column schema dict
 
 ## Relation limitations
 
-No `join()`, `count()`, or `group_by()` — use `to_ibis()` or raw SQL for these.
+No `count()` or `group_by()`: use `to_ibis()` or raw SQL for these. `max()` and `min()` work on one selected
+column: `table.select("amount").max().fetchscalar()`.
 
 ## Joining parent/child tables (dlt nested data)
 
-dlt creates child tables for nested data (e.g., `orders__items`). Join on `_dlt_id` / `_dlt_parent_id`:
+dlt creates child tables for nested data (e.g., `orders__items`). `join()` finds the join of a parent and a child
+table from the schema. Pass `on` to join other tables, and `kind` for `left`, `right` or `full`:
+```python
+dataset["orders"].join("orders__items")                       # on _dlt_id / _dlt_parent_id
+dataset["orders"].join("users", on="orders.user_id = users.id", kind="left")
+```
+The columns of the joined table get its name as a prefix (`orders__items__price`). With ibis, join on `_dlt_id` /
+`_dlt_parent_id`:
 ```python
 parent = dataset["orders"].to_ibis()
 child = dataset["orders__items"].to_ibis()

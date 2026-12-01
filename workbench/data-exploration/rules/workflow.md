@@ -14,4 +14,4 @@ Quick dashboards to inspect pipeline data, not deep data modeling or ontology bu
 
 ### Outgoing (from data-exploration)
 
-- **rest-api-pipeline** — when `explore-data` found a data gap (recorded under `## Data Gaps` in the plan) and the user wants the pipeline fixed: a missing column or concept → `new-endpoint`, data that looks truncated or stale → `adjust-endpoint`, a new source → `find-source`. Carry the gap.
+- **The pipeline toolkit that built the data** (**rest-api-pipeline**, **sql-database-pipeline** or **filesystem-pipeline**) — when `explore-data` found a data gap (recorded under `## Data Gaps` in the plan) and the user wants the pipeline fixed: a missing column or concept → a new endpoint or table (`new-endpoint`, `add-table`), data that looks truncated or stale → a dev limit or a missing incremental load (`adjust-endpoint`, `adjust-table`, `add-incremental-loading`), a new source → the entry skill of the toolkit. Carry the gap.

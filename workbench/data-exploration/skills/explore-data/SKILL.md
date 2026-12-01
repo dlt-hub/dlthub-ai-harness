@@ -1,7 +1,7 @@
 ---
 name: explore-data
 argument-hint: "[pipeline-name] [question]"
-description: "Use when the user wants to explore or analyze the data of a dlt pipeline, find trends, ask business questions of its tables, or plan charts and a dashboard: 'what's the revenue trend', 'what can I learn from this data', 'visualize my pipeline'. Profiles the tables and plans the charts in analysis_plan.md. Not for building the notebook from the plan (build-notebook)."
+description: "Use when the user wants to explore or analyze the data of a dlt pipeline, find trends, ask business questions of its tables, or plan charts and a dashboard: 'what's the revenue trend', 'what can I learn from this data', 'visualize my pipeline', for a profile of its tables and a plan of the charts that answer the question. Not for building the notebook from the plan (build-notebook)."
 ---
 
 # Explore data and plan charts
@@ -98,7 +98,8 @@ For the user's question (from argument or selection), decide:
 If the columns needed for the question don't exist in any table:
 - Tell the user: "The data doesn't have [missing column/concept]. You'd need to add this to your pipeline."
 - Record the gap in analysis_plan.md under `## Data Gaps`.
-- Suggest handoff to **rest-api-pipeline** toolkit if the user wants to extend the pipeline.
+- Suggest a handoff to the pipeline toolkit that built the data (**rest-api-pipeline**, **sql-database-pipeline** or
+  **filesystem-pipeline**) if the user wants to extend the pipeline.
 - Do not plan a chart for a question with missing data.
 
 ### Confirm the spec
@@ -131,7 +132,7 @@ After the spec is confirmed, generate the SQL query and altair chart code.
 - Use altair type encodings (`:T` temporal, `:Q` quantitative, `:N` nominal, `:O` ordinal)
 - Always include tooltip
 - Set a descriptive title
-- Altair encoding docs: https://altair-viz.github.io/user_guide/encodings/channels.html
+- Altair encoding data types: https://altair-viz.github.io/user_guide/encodings/index.html#encoding-data-types
 
 ### Sanity check
 - Does the SQL query produce the columns referenced in the altair chart?

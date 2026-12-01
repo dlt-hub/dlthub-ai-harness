@@ -1,7 +1,7 @@
 ---
 name: build-notebook
 argument-hint: "[spec-path]"
-description: "Use when the user wants to build, launch or regenerate the marimo notebook or dashboard from an analysis_plan.md, or open the charts they planned. Renders the planned charts into a marimo app and starts it. Not for planning charts (explore-data)."
+description: "Use when the user wants to build, launch or regenerate the marimo notebook or dashboard from an analysis_plan.md, or open the charts they planned, for a running marimo app with the planned charts. Not for planning charts (explore-data)."
 ---
 
 # Build notebook from spec
