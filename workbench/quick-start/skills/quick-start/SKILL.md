@@ -1,12 +1,16 @@
 ---
 name: quick-start
-description: "Use when the user wants a guided tour or a demo of the harness end to end, from ingestion to a dashboard: 'show me a demo', 'take me through the full workflow', 'walk me through ingestion to visualization', 'give me a quick start', 'I want to try everything end-to-end'. Picks a path and a depth and starts it. Not for what is available or where to start (dlthub-router), or a task already underway."
+description: "Use when the user wants a guided tour or a demo of the harness end to end, from ingestion to a dashboard: 'show me a demo', 'take me through the full workflow', 'walk me through ingestion to visualization', 'give me a quick start', 'I want to try everything end-to-end', for a guided path through the toolkits at the depth the user picks. Not for what is available or where to start (dlthub-router)."
 argument-hint: "[data-source] [path]"
 ---
 
 # Quick Start
 
-Guide the user from zero to a deployed, production-ready pipeline in a few prompts. Make sure you keep the sampling for the first deployment.
+Guide the user from zero to a deployed, production-ready pipeline in a few prompts. The first runs load a sample: one
+page into a fresh dataset. The path removes the sample before anything deploys (`adjust-endpoint`, then
+`prepare-deployment`), so the deployed pipeline loads all the data.
+
+**Reference**: [the toolkits of the development cycle](https://dlthub.com/docs/hub/ai-harness/toolkits.md#the-development-cycle)
 
 Parse `$ARGUMENTS`:
 - `data-source` (optional): what the user wants to extract data from
@@ -37,7 +41,7 @@ Otherwise, show the capability table and depth menu, then ask: **"What do you wa
 ```
 INGEST     → REST API pipelines (find-source → create → debug → harden → validate)
 EXPLORE    → Marimo dashboards (explore-data → build-notebook)
-TRANSFORM  → Canonical data model — Kimball (annotate-sources → generate-cdm → create-transformation)
+TRANSFORM  → Canonical data model — Kimball (annotate-sources → create-ontology → generate-cdm → create-transformation)
 DEPLOY     → run the jobs on a schedule, with the platform toolkit of your platform
 
 Pick a depth (default is Production):
@@ -64,16 +68,14 @@ Announce the step sequence for the chosen path, then invoke `find-source` with t
 
 **deploy (platform toolkit)** starts at `prepare-deployment` and goes on with the workflow of the platform toolkit, to the first job run. When no platform toolkit is installed, `prepare-deployment` asks for one: ask the user which platform when it is not clear.
 
-**Why every non-Discover path includes `adjust-endpoint`**: `create-rest-api-pipeline` intentionally leaves debug artifacts behind for fast iteration — `dev_mode=True`, `single_page` paginators, low `per_page`, no incremental. `adjust-endpoint` removes those before validation/deploy/exploration. Skipping it leads to deploying a sample loader, not a real pipeline.
+**Why every non-Discover path includes `adjust-endpoint`**: `create-rest-api-pipeline` sets two debug settings for fast iteration: `dev_mode=True` (a fresh dataset on every run) and `.add_limit(1)` (one page). It loads one endpoint, with no explicit paginator and no incremental loading. `adjust-endpoint` sets the paginators, removes `.add_limit()` and adds incremental loading, before validation and exploration. `dev_mode=True` stays for `validate-data`: `prepare-deployment` removes it before deploy. Skipping `adjust-endpoint` deploys a sample loader, not a real pipeline.
 
 Announce the path name and sequence to orient the user, then immediately invoke `find-source` with the source name as its argument. The path name is for user expectations only — it does NOT change `find-source`'s behaviour. Downstream toolkit `workflow.md` rules handle subsequent steps.
 
-**Production path hardening checklist** (delegated to `adjust-endpoint`, but state explicitly when announcing the path so the user knows the toy run will get hardened):
-- Remove `dev_mode=True` from the pipeline
-- Replace `single_page` paginators with the API-appropriate paginator (e.g. `header_link` for GitHub, `json_link` / `offset` / `page_number` elsewhere)
-- Restore `per_page` to a normal value (typically 100)
-- Add `incremental` cursors on resources that support it
-- Remove any `.add_limit(N)` calls left from the first run
+**Production path hardening checklist** (the skills named below do it; state it when you announce the path so the user knows the sample run will get hardened):
+- `adjust-endpoint`: set an explicit paginator on every resource (e.g. `header_link` for GitHub, `json_link` / `offset` / `page_number` elsewhere), then remove `.add_limit(1)`
+- `adjust-endpoint`: add incremental loading on resources that support it
+- `prepare-deployment`: remove `dev_mode=True` and any dev limit left in the code
 
 ## What NOT to do
 
