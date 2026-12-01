@@ -106,8 +106,12 @@ Skills write artifacts only to the artifact locations (`.dlthub/schemas/`, `.dlt
 ### Refer to authoritative docs everywhere
 Put links to the authoritative docs (for example, the dlt docs) in each skill, command and rule. The agent reads them at run time. We also use them to **refresh a skill when its source doc changes**.
 
+## Repo rules
+- Commits and PRs follow `.claude/rules/git-github.md`: one-line Conventional Commits, no footers, commit only when asked (`/commit`).
+- Python in `tools/`, `tests/`, `.github/scripts/` and toolkit scripts follows `.claude/rules/heresy.md`.
+
 ## New Toolkit
-All toolkits are Claude plugins. To create a toolkit, use the installed `plugin-dev` plugin. It is an interactive procedure for humans. It finds the marketplace and copies skill templates.
+All toolkits are Claude plugins. To create a toolkit, use the installed `plugin-dev` plugin. It is an interactive procedure for humans. It finds the marketplace and copies skill templates. Do not let it add the toolkit to `marketplace.json`: the marketplace lists only `dlthub-setup`, and the validator rejects any other entry.
 
 ## Validation & Maintenance
 

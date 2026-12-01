@@ -65,7 +65,7 @@ Two MCP servers give the agent context during the workflow. You do not copy and 
 | Toolkit | Phase | Workflow entry | What it does                                                                                                              | Example prompts | Availability |
 |---------|-------|---------------|---------------------------------------------------------------------------------------------------------------------------|---------------|--------------|
 | `quick-start` | Setup | `quick-start` | Guided end-to-end run from data to dashboard in 3–5 prompts; routes to the right entry skill based on a chosen depth      | *"Use quick-start to take me through the full workflow with the GitHub API"* | Run `/quick-start:quick-start` |
-| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Installs `uv` and `dlt[hub]` (`uvx dlthub-init@0.3.0`), then `init` (`dlthub ai init`) and the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor and Codex | *"Load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace` |
+| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Sets up the workspace with `uvx --prerelease allow dlthub-init@latest` (dlt, the `init` toolkit, the dependencies), then installs the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor and Codex | *"Set up dlthub"* or *"Use dlt to load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace -- <task>` |
 | `rest-api-pipeline` | Build | `find-source` | Scaffold, debug, and validate REST API ingestion pipelines                                                                | *"Use find-source to load data from the Stripe API into DuckDB"* | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/find-source` |
 | `sql-database-pipeline` | Build | `find-sql-database-source` | Scaffold, debug, and validate SQL database ingestion pipelines                                                            | *"Use find-sql-database-source to load tables from my Postgres database into DuckDB"* | Run `/find-sql-database-source` |
 | `filesystem-pipeline` | Build | `create-filesystem-pipeline` | Load files (CSV, Parquet, JSONL, or custom) from local disk, S3, GCS, Azure, or SFTP into a destination                   | *"Use create-filesystem-pipeline to load my S3 CSV files into DuckDB"* | [Sign up](https://auth.dlthub.com/sign-up) |
@@ -195,7 +195,7 @@ Install only the `dlthub-setup` plugin from the marketplace. Start a Claude Code
 /plugin install dlthub-setup@dlthub-ai-harness --scope project
 ```
 
-Then say what you want to build, for example *"load data from the Stripe API"*. The `setup-dlthub-workspace` skill installs `uv` and `dlt[hub]`, then installs `init` and the toolkit for your task with the `dlthub` CLI. Every toolkit then comes from one channel, so you do not get two copies.
+Then say what you want to do with dlt, for example *"use dlt to load data from the Stripe API"*. The `setup-dlthub-workspace` skill sets up the workspace with `dlthub-init`, which installs dlt and the `init` toolkit, then installs the toolkit for your task with the `dlthub` CLI. Every toolkit then comes from one channel, so you do not get two copies.
 
 A new plugin becomes active after `/reload-plugins` or in a new session.
 
@@ -235,7 +235,7 @@ GENERATED (do not edit)
 
 ## The `dlthub ai` CLI
 
-The `dlthub ai` subcommand is the bridge between the harness and your coding assistant. `dlthub ai init` installs project rules, a secrets skill and ignore files. It also configures the dlt MCP server for your agent. `dlthub ai toolkit install` copies additional toolkit components (skills, rules, commands) into the right locations for your assistant.
+The `dlthub ai` subcommand is the bridge between the harness and your coding assistant. `dlthub ai init` installs the `init` toolkit and `local-workspace`, which `init` depends on: the shared rules and skills, ignore files and the dlt MCP server config for your agent. `dlthub ai toolkit install` copies additional toolkit components (skills, rules, commands) into the right locations for your assistant.
 
 **Toolkit management** — copies skills, rules, commands, and MCP config from the harness into your project's agent config directory (`.claude/`, `.cursor/`, `.agents/`, etc.):
 
@@ -244,7 +244,8 @@ uv run dlthub ai status                        # show dlt version, agent, instal
 uv run dlthub ai toolkit list                  # list available toolkits from the harness
 uv run dlthub ai toolkit info <name>           # show a toolkit's skills, commands, and workflow
 uv run dlthub ai toolkit install <name>        # install a toolkit for the detected agent
-uv run dlthub ai toolkit install <name> --agent <agent>  # <agent>: claude | cursor | codex  - override agent detection
+uv run dlthub ai toolkit install <name> --agent <agent>  # <agent>: claude | cursor | codex | cortex  - override agent detection
+uv run dlthub ai rules                         # print the rules your agent gets when a session starts
 ```
 
 **Secrets management** — dlt stores credentials in TOML files; these commands let the assistant inspect and update them without reading raw secret values:
