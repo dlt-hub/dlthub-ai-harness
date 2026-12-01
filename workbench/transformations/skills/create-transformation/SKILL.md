@@ -1,6 +1,6 @@
 ---
 name: create-transformation
-description: "Use when the user wants the code that fills their data model: SQL or ibis transformations from the source tables into the CDM tables, run as a dlt pipeline. Writes the dlthub transformation script."
+description: "Use when the user wants the code that fills their data model: SQL or ibis transformations from the source tables into the CDM tables, run as a dlt pipeline, for a dlthub transformation script that loads the CDM tables."
 argument-hint: "[pipeline-name]"
 ---
 
@@ -214,7 +214,7 @@ When to add `columns=`:
 - Any cast from string to typed value where source may be empty
 - Any column that was NULL-only in a prior run
 
-Omitting `columns=` causes **silent data loss** — dlthub strips the column from the outer SELECT if its schema entry has no `data_type`.
+Without a cast or a `columns=` hint, a column whose data type dlt cannot derive is **not loaded**: dlt logs a warning and the run succeeds without it ([Schema evolution](https://dlthub.com/docs/hub/transformations.md#schema-evolution)).
 
 **Do NOT use `execute_sql_query` for cloud destinations** — use dlthub transformations with SQL-first (or ibis when explicitly selected).
 
@@ -316,7 +316,7 @@ If all checks pass, ask the user what they'd like to do next:
 Transformation validated successfully. What would you like to do next?
   1. Explore and visualise the CDM output → data-exploration toolkit
   2. Process only new rows, or run it as a job after its ingestion → create-incremental-transformation, run-transformations-in-jobs
-  3. Deploy and schedule this transformation → the installed platform toolkit
+  3. Deploy and schedule this transformation → prepare-deployment
   4. A semantic layer on the CDM tables → the destination toolkit of the destination, when it has one
 ```
 

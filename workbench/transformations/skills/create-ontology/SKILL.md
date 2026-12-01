@@ -1,6 +1,6 @@
 ---
 name: create-ontology
-description: "Use when the user wants the business entities of their data model and how they relate: customers, orders, one entity per concept across sources. Builds the entity graph (ontology) from the annotated sources."
+description: "Use when the user wants the business entities of their data model and how they relate: customers, orders, one entity per concept across sources, for an entity graph (ontology) built from the annotated sources."
 ---
 
 # Create ontology

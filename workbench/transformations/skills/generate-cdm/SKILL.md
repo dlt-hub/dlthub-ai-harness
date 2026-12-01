@@ -1,6 +1,6 @@
 ---
 name: generate-cdm
-description: "Use when the user wants a dimensional model of their data: facts and dimensions, grain, surrogate keys, slowly changing dimensions, Kimball. Writes the Canonical Data Model (CDM) in DBML from the ontology."
+description: "Use when the user wants a dimensional model of their data: facts and dimensions, grain, surrogate keys, slowly changing dimensions, Kimball, for a Canonical Data Model (CDM) in DBML, built from the ontology."
 ---
 
 # Generate CDM
@@ -14,7 +14,7 @@ Read `_name` from `.dlthub/ontology/<cdm-name>/taxonomy.json` to determine `<cdm
 
 **Destination context** — when the folder holds a `destination-context.md` (what the destination knows about the business, kept by a destination toolkit), read it before step 2: the grain of its tables and its metrics say how people already read this data. Propose the grain (step 2) and the measures from it, and let the user confirm.
 
-Reference: DBML format — https://dbml.dbdiagram.io/
+Reference: DBML format — https://dbml.dbdiagram.io/docs/
 
 ## Steps
 

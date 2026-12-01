@@ -1,6 +1,6 @@
 ---
 name: annotate-sources
-description: "Use when the user wants to transform or model loaded data, build a data model or a CDM from existing pipelines, or describes the business questions their sources should answer. Maps the source tables to business concepts and natural keys, where data modeling starts."
+description: "Use when the user wants to transform or model loaded data, build a data model or a CDM from existing pipelines, or describes the business questions their sources should answer, for source tables mapped to business concepts and natural keys, where data modeling starts."
 argument-hint: "[sources] [use-cases]"
 ---
 
@@ -21,7 +21,7 @@ If not provided in arguments, ask the user for:
 
 All `.dlthub/ontology/` files are written under `<project_root>/.dlthub/ontology/<cdm-name>/`, the business knowledge folder of this topic. Commit them. The CDM folder name is reused from an existing topic folder or derived from the user's use cases, and confirmed in step 2 below.
 
-**Handed over from another toolkit or skill?** The pipelines, datasets, destinations and tables that workflow worked on are in the session already: confirm them in one line, skip `list_pipelines` discovery for them in step 1, and go on to schema extraction. Business context from that session carries over too.
+**Handed over from another toolkit or skill?** The pipelines, datasets, destinations and tables that workflow worked on are in the session already: confirm them in one line, skip `list_pipelines` discovery for them in step 1, and go on to schema extraction. Business context from that session carries over too, such as the profiled tables, natural key candidates and data quality observations of an exploration: re-confirm each one with the user.
 
 ## Steps
 
@@ -66,7 +66,8 @@ Wait for confirmation. This name will also be used as the `dataset_name` when th
 
 **For Case A (local pipeline):** call `export_schema` MCP tool with `output_format: "dbml"` and `save_to_file: "<project_root>/.dlthub/ontology/<cdm-name>/<pipeline_name>.dbml"`.
 
-**For Case B (remote dataset, no local pipeline):** dlt stores the schema of every dataset it loaded in the destination. Read it with `dlt.dataset()`, which needs no pipeline and leaves no state behind. The destination credentials must already be configured (`setup-secrets`). Run from the project root:
+**For Case B (remote dataset, no local pipeline):** dlt stores the schema of every dataset it loaded in the destination. Read it with `dlt.dataset()`, which needs no pipeline and leaves no state behind
+([access a dataset without a pipeline](https://dlthub.com/docs/general-usage/dataset-access/dataset.md#access-a-dataset-from-another-script-job-or-notebook)). The destination credentials must already be configured (`setup-secrets`). Run from the project root:
 
 ```bash
 uv run python -c "import dlt, pathlib; ds = dlt.dataset('<destination>', '<dataset_name>'); print(ds.schema.name, list(ds.schema.data_table_names())); pathlib.Path('.dlthub/ontology/<cdm-name>/<dataset_name>.dbml').write_text(ds.schema.to_dbml())"

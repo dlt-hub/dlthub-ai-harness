@@ -1,6 +1,6 @@
 ---
 name: debug-transformation
-description: "Use when a dlthub transformation fails or produces wrong output: SQL dialect errors on another destination (DuckDB to Snowflake, BigQuery or Postgres), columns silently dropped, a pipeline that cannot recover after a failed run. Finds the cause and fixes the transformation."
+description: "Use when a dlthub transformation fails or produces wrong output: SQL dialect errors on another destination (DuckDB to Snowflake, BigQuery or Postgres), columns dropped from the output, a pipeline that cannot recover after a failed run, for the cause and a fixed transformation."
 ---
 
 # Debug transformation
@@ -152,20 +152,24 @@ References:
 
 ## 3. Missing columns and schema issues
 
-dlthub silently drops columns it cannot type-infer — no error, no warning. Two root causes:
+dlt does not load a column whose data type it cannot derive from the query. There is no error: dlt logs a warning
+(`Columns [...] selected by the model of table ... are not loaded because their data type is unknown`), and the run
+succeeds without the column. Look for it in the run output. Fix: cast the column in the query, or set its data type
+with the `columns` hint ([Schema evolution](https://dlthub.com/docs/hub/transformations.md#schema-evolution)). Two root causes:
 
-### 3a. NULL-only columns
+### 3a. NULL literals
 
-When a column is NULL-only on the first run and no `columns=` hint was provided, dlthub strips the column from the schema. Subsequent runs write data but the column is absent.
+A column that the query sets to a `NULL` literal (`NULL AS closed_at`) has no data type, so dlt does not load it. Cast it (`CAST(NULL AS TIMESTAMP) AS closed_at`) or add a `columns=` hint.
 
 ### 3b. Computed / derived columns
 
-When a transformation uses derived expressions — `md5()`, `strftime()`, `TRY_CAST`, `CASE WHEN ... END`, aggregates with aliases, or function chains — dlthub cannot infer the output type from the SQL alone. Without a `columns=` hint the column is silently dropped.
+When a transformation uses derived expressions — `md5()`, `strftime()`, `TRY_CAST`, `CASE WHEN ... END`, aggregates with aliases, or function chains — dlt may not derive the output type from the SQL alone. Without a cast or a `columns=` hint the column is not loaded.
 
-**Diagnose:** compare expected vs actual columns using the MCP `get_table_schema` tool, or inspect via:
+**Diagnose:** compare expected vs actual columns using the MCP `get_table_schema` tool, or print the schema of the
+pipeline:
 
 ```bash
-uv run dlthub local pipeline show <pipeline_name>
+uv run dlthub local pipeline schema <pipeline_name>
 ```
 
 Identify which computed columns are absent from the output schema. Each missing column needs an explicit `columns=` hint.

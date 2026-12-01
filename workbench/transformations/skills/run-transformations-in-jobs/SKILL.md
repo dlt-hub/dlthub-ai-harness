@@ -131,7 +131,7 @@ def transform_actions_costs() -> None:
 auto_refresh_pipeline_mode = "drop_sources"
 ```
 
-**Refresh the first job** of the deployed chain: `run <first job> --refresh`. Then:
+**Refresh the first job** of the deployed chain: `job run <first job> --refresh`. Then:
 
 | Job | What it gets |
 |---|---|
