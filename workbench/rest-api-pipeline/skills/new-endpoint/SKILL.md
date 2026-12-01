@@ -1,6 +1,6 @@
 ---
 name: new-endpoint
-description: "Use when the user wants more data from an API that already has a working pipeline: another endpoint, resource or child resource. Adds it to the existing rest_api source. Not for changing an endpoint that already loads (adjust-endpoint)."
+description: "Use when the user wants more data from an API that already has a working pipeline: another endpoint, resource or child resource, for the new resource loading from the existing rest_api source. Not for changing an endpoint that already loads (adjust-endpoint)."
 argument-hint: "[endpoint-description]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: create-rest-api-pipeline
-description: "Use when the user wants the dlt pipeline code for a REST or HTTP API written with the rest_api source: base URL, endpoints, authentication, pagination, a first load. Scaffolds the pipeline script and its credentials. Not for SQL databases (sql_database) or files (filesystem)."
+description: "Use when the user wants the dlt pipeline code for a REST or HTTP API written with the rest_api source: base URL, endpoints, authentication, pagination, a first load, for a pipeline script, with its credentials, that loads the first endpoint. Not for a verified source (create-and-update-verified-source)."
 argument-hint: "[dlthub-pipeline-init-command]"
 ---
 
@@ -24,6 +24,8 @@ Run `ls -la` to see the current state before scaffolding.
 `dlthub pipeline init` can be run multiple times in the same project — each run adds new files without overwriting existing pipeline scripts. It will update shared files (`.dlt/secrets.toml`, `.dlt/config.toml`, `requirements.txt`, `.gitignore`).
 
 Run the provided `dlthub pipeline init` command with the global `--non-interactive` flag in the active venv (e.g. `uv run dlthub --non-interactive pipeline init rest_api duckdb`).
+
+The last argument is the destination. When it has a destination toolkit, use it for the connection, and offer it when it is not installed (`dlthub-router`).
 
 If the command fails with `invalid choice: 'pipeline'`, the dlthub workspace is not initialized. Run `uvx dlthub-init@latest` and follow its instructions — most importantly run `uv sync` to pull required dependencies — then retry.
 

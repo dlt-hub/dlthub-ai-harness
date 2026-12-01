@@ -1,6 +1,6 @@
 ---
 name: adjust-endpoint
-description: "Use when a working REST API pipeline should load everything for production: remove .add_limit(), fix stuck or looping pagination, set up incremental loading, widen date ranges, retry and back off on 429 rate limits and timeouts. Changes the endpoint configuration of the source. Not for speed (optimize-rest-api-performance) or data types (validate-data)."
+description: "Use when a working REST API pipeline should load everything for production: remove .add_limit(), fix stuck or looping pagination, set up incremental loading, widen date ranges, retry and back off on 429 rate limits and timeouts, for endpoints that load all the data reliably. Not for speed (optimize-rest-api-performance) or data types (validate-data)."
 argument-hint: "[pipeline-name] [adjustments]"
 ---
 
@@ -28,7 +28,7 @@ Some endpoints return 404 or an error body for certain parent items (e.g. a repo
 
 ## Add incremental loading
 
-Load only new or updated records each run instead of re-fetching everything. In `rest_api`, declare an incremental cursor on the query parameter the API filters by:
+Load only new or updated records each run instead of re-fetching everything. In `rest_api`, add an `incremental` section to the endpoint and put the `{incremental.start_value}` placeholder in the query parameter the API filters by:
 
 ```python
 {
@@ -36,29 +36,31 @@ Load only new or updated records each run instead of re-fetching everything. In 
     "endpoint": {
         "path": "repos/{owner}/{repo}/issues",
         "params": {
-            "since": {                       # the API's "updated since" query param
-                "type": "incremental",
-                "cursor_path": "updated_at", # field in each record to track
-                "initial_value": "2024-01-01T00:00:00Z",
-                "lag": 604800,               # re-load a trailing window (see below)
-            },
+            "since": "{incremental.start_value}",  # the API's "updated since" query param
+        },
+        "incremental": {
+            "cursor_path": "updated_at",           # field in each record to track
+            "initial_value": "2024-01-01T00:00:00Z",
+            "lag": 604800,                         # re-load a trailing window (see below)
         },
     },
     "primary_key": "id",
-    "write_disposition": "merge",            # upsert on primary_key
+    "write_disposition": "merge",                  # upsert on primary_key
 }
 ```
+
+The placeholder also works in the path, the JSON body and headers. Do not write new configs with `"type": "incremental"` in `params` or with `start_param`: both are deprecated.
 
 Key decisions:
 - **cursor query param** (`since`, `updated_since`, `start_date`…): the API parameter that filters server-side — without it the API returns everything and dlt only filters client-side.
 - **`cursor_path`**: the field in each record holding the cursor value (e.g. `updated_at`).
 - **`initial_value`**: where the first run starts — also how you **expand or shrink the backfill date range**.
 - **`write_disposition: "merge"` + `primary_key`**: required so updated records upsert instead of duplicating.
-- **`lag`** (Optional): re-load a trailing window each run so late-arriving or back-dated updates are caught. **The unit is inferred from the shape of the cursor value, not from your config** — dlt sniffs it with `detect_datetime_format`: a date (`"2026-08-27"`) gets **days**, a datetime (`"2026-08-27T00:00:00Z"`) gets **seconds**. So "re-load the last 7 days" is `lag=7` on a date cursor but `lag=604800` on a datetime cursor. Requires `merge` + `primary_key`, or the re-fetched rows duplicate. Ref: https://dlthub.com/docs/general-usage/incremental/lag
+- **`lag`** (Optional): re-load a trailing window each run so late-arriving or back-dated updates are caught. **The unit follows the declared cursor type, not the data.** A `rest_api` config declares it with `initial_value`: a date (`"2026-08-27"`) gets **days**, a datetime (`"2026-08-27T00:00:00Z"`) gets **seconds**. (A `dlt.sources.incremental[datetime]` in Python code declares it with the type argument, which wins over `initial_value`.) Only without both do the cursor values in the data decide. So "re-load the last 7 days" is `lag=7` with a date `initial_value` but `lag=604800` with a datetime one. Requires `merge` + `primary_key`, or the re-fetched rows duplicate. Ref: https://dlthub.com/docs/general-usage/incremental/lag
 
 dlt stores the last cursor value in pipeline state and resumes next run — check it with `uv run dlthub -v local pipeline info <name>` (look for `last_value`).
 
-**Ref:** https://dlthub.com/docs/dlt-ecosystem/verified-sources/rest_api/basic#incremental-loading
+**Ref:** https://dlthub.com/docs/dlt-ecosystem/verified-sources/rest_api/basic#using-placeholders-for-incremental-loading
 
 ## Speed and concurrency
 

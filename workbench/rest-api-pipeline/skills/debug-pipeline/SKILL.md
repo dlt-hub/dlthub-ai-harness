@@ -154,10 +154,10 @@ File format depends on the destination:
 
 | Format | Default for | File extension |
 |---|---|---|
-| INSERT VALUES | duckdb, postgres, redshift, mssql, motherduck | `.insert_values.gz` |
+| INSERT VALUES | duckdb, postgres, redshift, mssql | `.insert_values.gz` |
 | JSONL | bigquery, snowflake, filesystem | `.jsonl.gz` |
-| Parquet | athena, databricks (also supported by duckdb, bigquery, snowflake) | `.parquet` |
-| CSV | filesystem | `.csv.gz` |
+| Parquet | motherduck, databricks, athena (also supported by duckdb, bigquery, snowflake, filesystem) | `.parquet` |
+| CSV | none (supported by filesystem, postgres, snowflake) | `.csv.gz` |
 
 Inspect gzipped files with `zcat`:
 ```

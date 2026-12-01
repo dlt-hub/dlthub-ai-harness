@@ -1,6 +1,6 @@
 ---
 name: find-source
-description: "Use when the user wants to load data from an API, a SaaS app or another data provider (Stripe, GitHub, HubSpot, Salesforce), asks whether a dlt source or connector exists for it, or wants to start a new ingestion pipeline. Finds a verified source or plans a REST API source for the provider. Not for SQL databases or files."
+description: "Use when the user wants to load data from an API, a SaaS app or another data provider (Stripe, GitHub, HubSpot, Salesforce), asks whether a dlt source or connector exists for it, or wants to start a new ingestion pipeline, for the source that fits the data: a verified source or a planned REST API source. Not for adding or updating a verified source by name (create-and-update-verified-source)."
 argument-hint: "[source-name] [context]"
 ---
 

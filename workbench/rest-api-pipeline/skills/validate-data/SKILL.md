@@ -1,6 +1,6 @@
 ---
 name: validate-data
-description: "Use when the user wants to check that data loaded from an API looks right: wrong data types, nested structures to flatten, missing or extra columns, table and column names. Inspects the schema and the data and refines them until the user is satisfied."
+description: "Use when the user wants to check that data loaded from an API looks right: wrong data types, nested structures to flatten, missing or extra columns, table and column names, for a schema and data the user is satisfied with."
 argument-hint: "[pipeline-name] [concerns]"
 ---
 

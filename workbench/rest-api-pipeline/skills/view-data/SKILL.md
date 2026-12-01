@@ -1,6 +1,6 @@
 ---
 name: view-data
-description: "Use when the user wants to see or query data that an API pipeline loaded: 'show me the data', row counts, a question answered with numbers, or Python that reads the dataset with the dataset API, ibis or SQL. Queries the destination dataset. Not for charts and dashboards (explore-data)."
+description: "Use when the user wants to see or query data that an API pipeline loaded: 'show me the data', row counts, a question answered with numbers, or Python that reads the dataset with the dataset API, ibis or SQL, for answers and code from the destination dataset. Not for charts and dashboards (explore-data)."
 argument-hint: "[pipeline-name] [query]"
 ---
 
@@ -83,4 +83,4 @@ dataset("SELECT * FROM my_table WHERE amount > 100").df()
 
 ## Custom charts and insights
 
-If the user wants to create custom charts or generate insights from their data, install the **data-exploration** toolkit (`dlthub ai toolkit install data-exploration`) and follow the workflow there.
+If the user wants to create custom charts or generate insights from their data, install the **data-exploration** toolkit (`uv run dlthub --non-interactive ai toolkit install data-exploration`) and follow the workflow there.

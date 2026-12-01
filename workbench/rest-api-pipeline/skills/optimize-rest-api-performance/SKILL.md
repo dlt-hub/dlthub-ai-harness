@@ -1,6 +1,6 @@
 ---
 name: optimize-rest-api-performance
-description: "Use when a working REST API pipeline is too slow: many sequential requests, slow child resources, large responses, low throughput. Speeds it up with parallel and async resources, page size and concurrency. Not for pagination, limits or 429 handling (adjust-endpoint)."
+description: "Use when a working REST API pipeline is too slow: many sequential requests, slow child resources, large responses, low throughput, for faster extraction with parallel and async resources, page size and concurrency. Not for pagination, limits or 429 handling (adjust-endpoint), or for tuning the normalize and load stages (optimize-performance)."
 argument-hint: "[pipeline-name] [symptom]"
 ---
 
@@ -38,7 +38,7 @@ Match the symptom to a lever. They **compose** — apply every one that fits (a 
 ```python
 {
     "name": "comments",
-    "endpoint": {"path": "posts/{post_id}/comments", ...},
+    "endpoint": {"path": "posts/{resources.posts.id}/comments", ...},
     "parallelized": True,
 }
 ```
