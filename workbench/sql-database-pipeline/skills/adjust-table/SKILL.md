@@ -1,6 +1,6 @@
 ---
 name: adjust-table
-description: "Use when a working SQL database pipeline should load everything for production: remove .add_limit(), load full tables, incremental loading on a cursor column, merge keys. Changes the table configuration of the source. Not for speed (optimize-sql-performance) or column types (validate-sql-database-data)."
+description: "Use when a working SQL database pipeline should load everything for production: remove .add_limit(), load full tables, incremental loading on a cursor column, merge keys, for tables that load all rows and then only the changes. Not for speed (optimize-sql-performance) or column types (validate-sql-database-data)."
 argument-hint: "[pipeline-name] [adjustments]"
 ---
 
@@ -60,7 +60,7 @@ Key decisions:
 - **`write_disposition="merge"`**: required with incremental — replaces rows with matching primary key
 - **`primary_key`**: set this to the table's primary key so upserts work correctly
 - **`initial_value`**: where to start on the very first run — older values are excluded
-- **`lag`** (Optional): re-load a trailing window each run so late-arriving or back-dated updates are caught. **The unit is inferred from the shape of the cursor value, not from your config** — dlt sniffs it with `detect_datetime_format`: a date (`"2026-08-27"`) gets **days**, a datetime (`"2026-08-27T00:00:00Z"`) gets **seconds**. So "re-load the last 7 days" is `lag=7` on a date cursor but `lag=604800` on a datetime cursor. Needs `merge` + `primary_key`, or the re-fetched rows duplicate. Ref: https://dlthub.com/docs/general-usage/incremental/lag
+- **`lag`** (Optional): re-load a trailing window each run so late-arriving or back-dated updates are caught. **The unit follows the declared cursor type, not the data**: the type argument (`dlt.sources.incremental[datetime](...)`) if there is one, else the type or shape of `initial_value` — a date (`"2026-08-27"`) gets **days**, a datetime (`"2026-08-27T00:00:00Z"`) gets **seconds**. Only without both do the cursor values in the data decide. So "re-load the last 7 days" is `lag=7` on a date cursor but `lag=604800` on a datetime cursor. Needs `merge` + `primary_key`, or the re-fetched rows duplicate. Ref: https://dlthub.com/docs/general-usage/incremental/lag
 
 Check stored cursor state between runs:
 ```

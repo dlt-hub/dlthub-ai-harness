@@ -1,6 +1,6 @@
 ---
 name: optimize-sql-performance
-description: "Use when extraction from a SQL database is slow or runs out of memory: large tables, slow reflection, tables loaded one at a time. Speeds it up with a faster backend, chunk size, parallel tables and filters pushed to SQL. Not for incremental loading or limits (adjust-table)."
+description: "Use when extraction from a SQL database is slow or runs out of memory: large tables, slow reflection, tables loaded one at a time, for faster, lighter extraction with a faster backend, chunk size, parallel tables and filters pushed to SQL. Not for incremental loading or limits (adjust-table), or for tuning the normalize and load stages (optimize-performance)."
 argument-hint: "[pipeline-name] [symptom]"
 ---
 
@@ -40,7 +40,7 @@ Match the symptom to a lever. They **compose** — apply every one that fits; ju
 
 **Faster backend** — the single biggest lever for row-transfer speed:
 
-**Size the table first.** Get row count and average row width (`SELECT count(*)`, a sampled `avg(length(...))` or table stats). Compare it with the RAM of the runner. The default instance of a platform runner has a few GiB and no spill to disk. Out of RAM, a job is killed (exit 137), stalls (exit 247) or hangs until `execute.timeout`.
+**Size the table first.** Get row count and average row width (`SELECT count(*)`, a sampled `avg(length(...))` or table stats). Compare it with the RAM of the machine that runs the job. Out of RAM, a job is killed (exit 137) or hangs. For a deployed job, the platform toolkit says how its runner reports running out of memory.
 
 | backend | use when | trade-offs |
 |---|---|---|

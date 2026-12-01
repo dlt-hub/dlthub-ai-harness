@@ -1,6 +1,6 @@
 ---
 name: view-sql-database-data
-description: "Use when the user wants to look at the tables a SQL database pipeline copied into the destination: sample rows, row counts, a quick answer from the loaded tables, or Python that reads them with the dataset API, ibis or SQL. Queries the destination, not the source database. Not for charts and dashboards (explore-data)."
+description: "Use when the user wants to look at the tables a SQL database pipeline copied into the destination: sample rows, row counts, a quick answer from the loaded tables, or Python that reads them with the dataset API, ibis or SQL, for answers and code from the destination, not the source database. Not for charts and dashboards (explore-data)."
 argument-hint: "[pipeline-name] [query]"
 ---
 
@@ -83,4 +83,4 @@ dataset("SELECT * FROM my_table WHERE amount > 100").df()
 
 ## Custom charts and insights
 
-If the user wants to create custom charts or generate insights from their data, install the **data-exploration** toolkit (`dlthub ai toolkit install data-exploration`) and follow the workflow there.
+If the user wants to create custom charts or generate insights from their data, install the **data-exploration** toolkit (`uv run dlthub --non-interactive ai toolkit install data-exploration`) and follow the workflow there.

@@ -1,6 +1,6 @@
 ---
 name: debug-sql-database-pipeline
-description: "Use when a SQL database pipeline run failed or loaded the wrong data: failed load jobs, connection refused, a driver or SQLAlchemy dialect error, wrong database credentials, a table that arrived empty. Diagnoses the run and the database connection from the trace, and fixes them."
+description: "Use when a SQL database pipeline run failed or loaded the wrong data: failed load jobs, connection refused, a driver or SQLAlchemy dialect error, wrong database credentials, a table that arrived empty, for the cause found from the trace and the database connection, and its fix."
 argument-hint: "[pipeline-name] [issue]"
 ---
 
@@ -138,10 +138,12 @@ File format depends on the destination:
 
 | Format | Default for | File extension |
 |---|---|---|
-| INSERT VALUES | duckdb, postgres, redshift, mssql, motherduck | `.insert_values.gz` |
+| INSERT VALUES | duckdb, postgres, redshift, mssql | `.insert_values.gz` |
 | JSONL | bigquery, snowflake, filesystem | `.jsonl.gz` |
-| Parquet | athena, databricks (also supported by duckdb, bigquery, snowflake) | `.parquet` |
-| CSV | filesystem | `.csv.gz` |
+| Parquet | motherduck, databricks, athena (also supported by duckdb, bigquery, snowflake, filesystem) | `.parquet` |
+| CSV | none (supported by filesystem, postgres, snowflake) | `.csv.gz` |
+
+With the `pyarrow`, `pandas` or `connectorx` backend, the rows are Arrow tables or data frames: dlt writes them as parquet for a destination that loads parquet natively (for example duckdb, bigquery, snowflake, filesystem). Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/arrow-pandas#destinations-that-support-parquet-natively-for-direct-loading
 
 Inspect gzipped files with `zcat`:
 ```

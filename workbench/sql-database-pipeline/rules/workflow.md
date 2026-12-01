@@ -11,5 +11,3 @@
 
 ## Extend and harden
 (`adjust-table`), (`add-table`), (`view-sql-database-data`), (`optimize-sql-performance`)
-
-Rows filtered or columns changed before the load (`query_adapter_callback`, `table_adapter_callback`, `add_map`): "Add transformation callbacks" in (`create-sql-database-pipeline`).

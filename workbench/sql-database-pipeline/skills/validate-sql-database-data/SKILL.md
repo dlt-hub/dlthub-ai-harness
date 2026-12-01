@@ -1,6 +1,6 @@
 ---
 name: validate-sql-database-data
-description: "Use when the user wants to check data loaded from a SQL database: column types that differ from the source, wrong column mappings, missing tables or columns. Inspects the schema and the data and fixes the mappings."
+description: "Use when the user wants to check data loaded from a SQL database: column types that differ from the source, wrong column mappings, missing tables or columns, for column types and mappings that match the source."
 argument-hint: "[pipeline-name] [concerns]"
 ---
 

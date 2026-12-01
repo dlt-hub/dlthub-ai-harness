@@ -1,6 +1,6 @@
 ---
 name: create-sql-database-pipeline
-description: "Use when the tables to load from a SQL database are known and the user wants the dlt sql_database pipeline written: credentials, a backend (sqlalchemy, pyarrow, pandas, connectorx), a test load into DuckDB, BigQuery or Snowflake. Scaffolds and runs the pipeline. Not for REST APIs or files."
+description: "Use when the tables to load from a SQL database are known and the user wants the dlt sql_database pipeline written: credentials, a backend (sqlalchemy, pyarrow, pandas, connectorx), rows filtered or columns masked before the load, a test load into DuckDB, BigQuery or Snowflake, for a pipeline that loads its first tables. Not for exploring the database to pick tables (find-sql-database-source)."
 argument-hint: "[database-url-or-description] [destination]"
 ---
 
@@ -66,7 +66,7 @@ Different databases need different SQLAlchemy dialect + driver packages:
 | PostgreSQL | `postgresql+psycopg2` | `psycopg2-binary` |
 | MySQL / MariaDB | `mysql+pymysql` | `pymysql` |
 | MS SQL Server | `mssql+pyodbc` | `pyodbc` |
-| Oracle | `oracle+cx_oracle` | `cx_Oracle` |
+| Oracle | `oracle+oracledb` | `oracledb` (thin mode, needs SQLAlchemy 2.0+) |
 | SQLite | `sqlite` | _(built-in)_ |
 
 Install the driver + sql_database extras if missing:
@@ -189,14 +189,19 @@ If the user needs to transform data before or during loading, introduce the righ
 
 - **Transform rows after extraction** — `add_map` on a resource:
   ```python
+  import hashlib
+
+  SALT = "<constant salt>"
+
   def pseudonymize(row):
-      row["email"] = hash(row["email"])
+      # hashlib gives the same hash on every run; Python's hash() changes per process
+      row["email"] = hashlib.sha256((row["email"] + SALT).encode()).hexdigest()
       return row
 
   source.orders.add_map(pseudonymize)
   ```
 
-Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/usage
+Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/usage, https://dlthub.com/docs/general-usage/customising-pipelines/pseudonymizing_columns
 
 If no transformation is needed, skip this step.
 
@@ -211,7 +216,7 @@ Edit `.dlt/config.toml` directly:
 ```toml
 # .dlt/config.toml
 [sources.sql_database]
-table_name = "<table>"
+table_names = ["<table>"]
 ```
 
 **Secrets** (credentials): **never** read or write `secrets.toml` directly.
@@ -229,11 +234,13 @@ password = "<password>"
 database = "<database>"
 ```
 
-A connection string is also accepted:
+A connection string is also accepted, as `credentials` directly under `[sources.sql_database]`:
 ```toml
-[sources.sql_database.credentials]
+[sources.sql_database]
 credentials = "<dialect+driver>://user:password@host:port/database"
 ```
+
+Ref: https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/setup
 
 **ALWAYS Get Feedback** before running for the first time. Show a summary of the files you changed or created, and confirm the user has filled in credentials.
 

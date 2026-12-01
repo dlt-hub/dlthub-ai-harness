@@ -1,6 +1,6 @@
 ---
 name: add-table
-description: "Use when the user wants more tables or views from a database that already has a working pipeline. Adds them to the existing sql_database source."
+description: "Use when the user wants more tables or views from a database that already has a working pipeline, for the new tables loading from the existing sql_database source."
 argument-hint: "[table-name]"
 ---
 

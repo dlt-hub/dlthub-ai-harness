@@ -1,6 +1,6 @@
 ---
 name: find-sql-database-source
-description: "Use when the user wants to load data from a relational database (Postgres, MySQL, MSSQL, Oracle, SQLite or any SQLAlchemy database), mentions a database connection string, or wants to see which schemas and tables it holds before building a pipeline. Explores the database and picks the first tables and the destination."
+description: "Use when the user wants to load data from a relational database (Postgres, MySQL, MSSQL, Oracle, SQLite or any SQLAlchemy database), mentions a database connection string, or wants to see which schemas and tables it holds before building a pipeline, for the first tables to load, the destination and the backend."
 argument-hint: "[database-url-or-description] [destination]"
 ---
 
@@ -12,18 +12,7 @@ Parse `$ARGUMENTS`:
 - `database` (required): description or connection URL of the source database (e.g. "postgres on localhost", "Rfam MySQL at rfam.org", a connection string, or just the DB type)
 - `destination` (optional, default `duckdb`): where to load data
 
-## Incoming context check
-
-**Before running any steps**, check whether the pipeline already exists in this session:
-
-- **Arriving from a platform toolkit** (e.g. the user was deploying and needs to fix the pipeline first) — pipeline name, destination, and loaded tables are already known. **Skip this skill entirely** and go directly to the relevant fix skill:
-  - Pipeline errors or connection issues → `debug-sql-database-pipeline`
-  - Column type / schema fixes → `validate-sql-database-data`; removing limits or adding incremental loading → `adjust-table`
-  - Adding more tables → `add-table`
-
-- **Arriving mid-session** with a pipeline already scaffolded — if a `*_pipeline.py` file exists and the user just wants to extend or fix it, skip steps 1–4 and go straight to step 5 to confirm tables and destination.
-
-Only run the full discovery flow (steps 1–6) when starting fresh with no existing pipeline.
+**Handed over from another toolkit or skill?** What that workflow found is in the session already, for example the database, the tables and the destination. Do not ask for it again: confirm it in one line and continue. When the pipeline exists and only needs a fix or more tables, skip discovery and use the skill for it: `debug-sql-database-pipeline`, `validate-sql-database-data`, `adjust-table` or `add-table`.
 
 ## Steps
 
@@ -36,7 +25,7 @@ Map the user's description to a SQLAlchemy dialect + driver:
 | PostgreSQL | `postgresql+psycopg2` | `psycopg2-binary` |
 | MySQL / MariaDB | `mysql+pymysql` | `pymysql` |
 | MS SQL Server | `mssql+pyodbc` | `pyodbc` |
-| Oracle | `oracle+cx_oracle` | `cx_Oracle` |
+| Oracle | `oracle+oracledb` | `oracledb` (thin mode, needs SQLAlchemy 2.0+) |
 | SQLite | `sqlite` | _(built-in)_ |
 
 If unclear, ask the user which database engine they are using.
@@ -50,17 +39,14 @@ Before assuming `sql_database` is the right tool, check what the user actually n
 | User intent                                                                | Source | Docs |
 |----------------------------------------------------------------------------| --- | --- |
 | Postgres CDC (change data capture) / logical replication                   | `pg_replication` (verified, free) | https://dlthub.com/docs/dlt-ecosystem/verified-sources/pg_replication.md |
-| MS SQL Server / Change Tracking, managed or hosted, need advanced features | `ms_sql` (hub) | https://dlthub.com/docs/hub/ingestion/ms-sql.md |
+| MS SQL Server Change Tracking (inserts, updates and deletes)              | `dlthub.sources.mssql` (in the `dlthub` package) | https://dlthub.com/docs/hub/ingestion/ms-sql.md |
 | _add more as discovered: check dlthub and verified sources_                | | |
 
 > **Note:** Sources from the dlthub require the `dlthub` package: `uv add dlthub`.
 
 Tell the user which source fits and the install/init command. Do not continue with `sql_database` for these cases — the wrong source will produce incorrect or incomplete results.
 
-**Also search the dlthub** for the specific database type — community and ecosystem sources are not listed by `dlthub pipeline init --list-sources`:
-```
-https://dlthub.com/docs/hub
-```
+**Also search with the `search_dlthub_sources` MCP tool** for the database type — community and ecosystem sources are not listed by `dlthub pipeline init --list-sources`. It is a full-text search: pass only essential keywords (e.g. "mssql change tracking").
 
 **Then run** to check verified sources for any SaaS product built on top of the database (e.g. `salesforce`, `hubspot`):
 ```
