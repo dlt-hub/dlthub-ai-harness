@@ -30,8 +30,8 @@ the agent: `validate_input(inputs)` before it and `validate_output(output)` afte
 function owns its own run and the module never reaches it. The inspector's
 `agent.py` writes every run id and job ref in its summary as a link to its web UI page, labelled
 with the run number. The reference fails when
-`.claude/dlthub/agents/dlthub-platform/job-inspector/` is missing, which means the toolkit is
-not installed in the workspace.
+`<agent folder>/dlthub/agents/dlthub-platform/job-inspector/` is missing (`.claude/`, `.cursor/`,
+`.agents/` or `.cortex/`), which means the toolkit is not installed in the workspace.
 
 **An agent job never gets `prod`.** Declare no profile on it, and keep `write` out of `access.data` in its agent
 definition. The deployment then gives it `no-access`, the profile without data access, or `access` when it declares

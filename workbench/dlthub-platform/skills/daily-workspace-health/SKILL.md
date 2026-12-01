@@ -1,6 +1,6 @@
 ---
 name: daily-workspace-health
-description: "Use for the daily check of a workspace deployed on dltHub, or when the user asks for the status of the workspace, production or the deployment: are my pipelines running, is the data coming, what happened overnight, what's up with job or pipeline X, for failed job runs, pipelines that ran on time and fresh data. Not for a deep look at a new pipeline (new-pipeline-health)."
+description: "Use when the user wants the daily check of a workspace deployed on dltHub, or asks for the status of the workspace, production or the deployment: are my pipelines running, is the data coming, what happened overnight, what's up with job or pipeline X, for a status report of failed job runs, pipelines that ran on time and fresh data. Not for a deep look at a new pipeline (new-pipeline-health)."
 argument-hint: "[job-or-pipeline] [environment]"
 ---
 
@@ -81,10 +81,11 @@ Only for a problem with the data, and after the user agrees to read production d
 1. Restore the pipeline into the profile, as "Access production data" in the (`debug-workspace-deployment`) skill
    says. The local state of a pipeline that runs on the platform is stale.
 2. Read with the dataset tools (`get_row_counts`, `execute_sql_query` with `profile`), or with the dataset interface
-   in a script that runs with that profile:
+   in a throwaway script in the system temp dir. `dlthub local run` runs no script outside the workspace, so run it
+   with `uv run python` from the project root and name the profile in `WORKSPACE__PROFILE`:
 
    ```py
-   # uv run dlthub local run check_freshness.py --profile access
+   # WORKSPACE__PROFILE=access uv run python <temp dir>/check_freshness.py
    import dlt
 
    dataset = dlt.attach("github_issues").dataset()

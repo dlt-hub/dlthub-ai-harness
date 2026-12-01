@@ -36,8 +36,8 @@ What the table does not show:
 - **`dlthub_list_job_runs` already carries the row counts.** Each row holds the run's
   `pipeline_run_summaries`: pipeline, dataset, destination, status, duration, `total_rows`. A body
   that calls `dlthub_get_job_run` per row pays a turn for figures the listing handed over.
-- **`dlthub_list_job_runs` without `job` returns the runs of archived jobs** beside the live ones.
-  Pass `job` when the question is about one job, and say how far back the window reaches.
+- **`dlthub_list_job_runs` without `job_ref` returns the runs of archived jobs** beside the live
+  ones. Pass `job_ref` when the question is about one job, and say how far back the window reaches.
 - **`dlthub_get_job_run_logs` pages on `max_lines`, not `limit`,** and returns trailing lines:
   raising it brings a cut traceback back whole.
 - **`secrets` reads the agent's own profile**, `no-access` for an agent without `data`, never the

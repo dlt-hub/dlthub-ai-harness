@@ -262,7 +262,8 @@ import sys
 
 from dlt.hub import run
 
-sys.path.insert(0, ".claude/dlthub/agents/<toolkit>/<agent>")
+# <agent folder> is the folder of the coding agent: .claude, .cursor, .agents or .cortex
+sys.path.insert(0, "<agent folder>/dlthub/agents/<toolkit>/<agent>")
 from helpers import after, before
 
 

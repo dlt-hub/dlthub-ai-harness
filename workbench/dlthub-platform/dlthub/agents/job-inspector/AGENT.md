@@ -61,7 +61,7 @@ inputs:
       type: string
       description: job ref of the failed job; its latest failed run is inspected when no run id is given
       entity_type: job
-  required: {}
+  required: []
 output:
   type: object
   properties:

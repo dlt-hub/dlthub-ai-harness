@@ -30,16 +30,12 @@ already: start at step 1 with them.
 
 ## 1. Make the app a job
 
-- **A module**: a marimo notebook (a module with `app = marimo.App()`), a Streamlit app or a FastMCP server. Import
-  the module in the deployment module and list its name in `__all__`. dlt detects what it is.
-- **A function**: `@run.interactive`, with `interface="rest_api"` or `interface="mcp"` for a service.
-- Options of a module job are variables in the module: `__require__` (dependency groups, a profile) and
-  `__access__`.
+A marimo notebook, a Streamlit app or an MCP server is a module that the deployment module lists, or a
+`@run.interactive` function: (`define-and-debug-jobs-locally`), steps 1 and 4. Then check what serving needs:
 
-`uv run dlthub -v local info` lists the job as `interactive service`.
-
-The app's packages are dependencies of the workspace: `uv add marimo`, `uv add streamlit`, and every library that
-the app imports for its charts.
+- `uv run dlthub -v local info` lists the job as `interactive service`.
+- The app's packages are dependencies of the workspace: `uv add marimo`, `uv add streamlit`, and every library that
+  the app imports for its charts. A deployment installs only those.
 
 ## 2. Read the dataset from its pipeline
 

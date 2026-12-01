@@ -1,6 +1,6 @@
 ---
 name: new-pipeline-health
-description: "Use for a deep check of pipelines that are new in production on dltHub, or when the user asks whether a new pipeline loads what it should: row counts that jump or stay flat, a full load on every run, an incremental cursor that filters almost everything, runs that load nothing, a merge table that grows like append, for one pipeline or all that started to load in the last 7 days."
+description: "Use when the user wants a deep check of pipelines that are new in production on dltHub, or asks whether a new pipeline loads what it should: row counts that jump or stay flat, a full load on every run, an incremental cursor that filters almost everything, runs that load nothing, a merge table that grows like append, for a load report of one pipeline or all that started to load in the last 7 days. Not for the daily status of the workspace (daily-workspace-health)."
 argument-hint: "[pipeline-name] [environment]"
 ---
 
@@ -81,11 +81,12 @@ carries `incremental` rows next to its own `items_count`:
 ## 4. Row counts by load id
 
 **Ask** for access to production data first. Then restore the pipeline into the profile, as "Access production data"
-in the (`debug-workspace-deployment`) skill says, and read with the dataset interface, in a script that runs with
-that profile:
+in the (`debug-workspace-deployment`) skill says, and read with the dataset interface, in a throwaway script in the
+system temp dir. `dlthub local run` runs no script outside the workspace, so run it with `uv run python` from the
+project root and name the profile in `WORKSPACE__PROFILE`:
 
 ```py
-# uv run dlthub local run row_counts.py --profile access
+# WORKSPACE__PROFILE=access uv run python <temp dir>/row_counts.py
 import dlt
 
 dataset = dlt.attach("github_issues").dataset()
@@ -103,10 +104,11 @@ print(dataset.query("SELECT COUNT(*), COUNT(DISTINCT id) FROM issues").fetchall(
 ## 5. Isolated experiments with the source
 
 Only after the user allows reading the source with its credentials. Name the profile whose secrets hold them. Load
-into a throwaway local pipeline, never into the production destination:
+into a throwaway local pipeline, never into the production destination. Write the script to the system temp dir.
+`PYTHONPATH=.` lets it import the source from the workspace:
 
 ```py
-# uv run dlthub local run experiment.py --profile prod
+# WORKSPACE__PROFILE=prod PYTHONPATH=. uv run python <temp dir>/experiment.py
 import dlt
 from github_pipeline import github_source  # the source the job runs
 
@@ -119,7 +121,7 @@ print(pipeline.last_trace.last_extract_info.metrics)
 - Set the cursor's `initial_value` near today: does the source return only recent items, or everything?
 - Run twice: does the second run extract fewer items?
 - Print a few records to see the real field names of the cursor and the primary key.
-- Afterwards, delete the script and the experiment's folders under `.dlt/state/<profile>/pipelines/exp_issues/` and
+- Afterwards, delete the experiment's folders under `.dlt/state/<profile>/pipelines/exp_issues/` and
   `.dlt/data/<profile>/`.
 
 ## 6. Report

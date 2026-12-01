@@ -39,12 +39,11 @@ works with the environment of the active profile when that profile is a remote o
 uv run dlthub deploy --show-requirements    # what the platform installs; needs no login
 ```
 
-- **The platform installs what `uv.lock` pins.** The `main` group must list versions (`dlt==1.33.0`). Without
-  `uv.lock`, it lists the names as `pyproject.toml` has them, and the platform installs the latest release of each:
-  a job then runs with another dlt version than on this machine. Run `uv lock`, and again after every change of the
-  dependencies.
-- **A package that a job imports must be a dependency.** One that only some jobs need goes into a dependency
-  group: [Dependency groups](https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md#dependency-groups).
+- **The platform installs what `uv.lock` pins.** The `main` group must list versions (`dlt==1.33.0`). Names
+  without versions mean that the platform installs the latest release of each: go back to (`prepare-deployment`),
+  which checks that every package is in `pyproject.toml` and `uv.lock`.
+- **A package that only some jobs need goes into a dependency group**:
+  [Dependency groups](https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md#dependency-groups).
 - **Every file of the project folder is uploaded**, unless `.gitignore` excludes it. Exclude data, state and
   scratch folders: a large upload fails with `HTTP 413`.
 

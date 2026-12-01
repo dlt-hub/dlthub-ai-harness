@@ -1,6 +1,6 @@
 ---
 name: size-job-instance
-description: "Use when a job on the dltHub platform runs out of memory, is killed, hangs at its memory limit or hits its timeout, or the user asks for a bigger instance, more CPU or memory, a longer timeout, or what a job costs, for the instance size and the timeout of one job, with the budget math. Not for tuning the pipeline itself or a failure that is not about resources (debug-workspace-deployment)."
+description: "Use when a job on the dltHub platform runs out of memory, is killed, hangs at its memory limit or hits its timeout, or the user asks for a bigger instance, more CPU or memory, a longer timeout, or what a bigger size costs in budget, for the instance size and the timeout of one job, with the budget math. Not for tuning the pipeline itself or a failure that is not about resources (debug-workspace-deployment)."
 argument-hint: "[job-name] [environment]"
 ---
 

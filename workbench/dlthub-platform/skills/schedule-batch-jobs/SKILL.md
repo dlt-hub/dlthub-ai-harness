@@ -37,23 +37,22 @@ Draw the chain for the user: which job runs on a schedule, which jobs follow it,
 
 ## 2. Pick what each job needs
 
-| The user wants | Declare | Docs |
+| The user wants | Use | Docs |
 |---|---|---|
-| a job on a cadence | `trigger=trigger.schedule("0 * * * *")` or `trigger.every("1h")` | [basic triggers](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#basic-triggers) |
-| a job right after another one | `trigger=upstream.success` | [follow-up triggers](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#follow-up-triggers) |
+| a job on a cadence | a schedule | [basic triggers](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#basic-triggers) |
+| a job right after another one | a follow-up trigger | [follow-up triggers](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#follow-up-triggers) |
 | a job once, after several jobs | a follow-up trigger and a freshness check for each of them | [wait for several upstream jobs](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#wait-for-several-upstream-jobs) |
-| each job run processes its own time window | `interval={"start": ...}` with a schedule; the job reads `run_context["interval_start"]` and `["interval_end"]` | [scheduler-driven intervals](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#scheduler-driven-intervals) |
-| a job that never reads data that is still loading | `freshness=[upstream.is_fresh]` | [freshness checks](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#freshness-checks) |
+| each job run processes its own time window | an interval with a schedule | [scheduler-driven intervals](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#scheduler-driven-intervals) |
+| a job that never reads data that is still loading | a freshness check | [freshness checks](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#freshness-checks) |
 | a reload that goes down a chain | a freshness check on each link: step 5 | [refresh cascade](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#refresh-cascade) |
 
-- A transformation after its ingestion is a `@run.pipeline` job with `trigger=<ingestion job>.success`. When it
-  processes the window of the scheduler, its incremental takes the interval of the job: the transformations docs
-  above.
-- Test a window on this machine first: `uv run dlthub local run <job> --start <ISO> --end <ISO>`, and
-  `--refresh` for a refresh run.
+- A transformation after its ingestion is a follow-up job of the ingestion job. When it processes the window of the
+  scheduler, its incremental takes the interval of the job: the transformations docs above.
+- The declaration in code is (`define-and-debug-jobs-locally`), step 2. Its step 5 runs a window or a refresh run
+  on this machine first.
 
-**STOP**: show the chain with its cadence and get a yes. Then change the decorators and deploy
-(`deploy-workspace`): its step 6 for jobs that are deployed already, its steps 2 to 5 for new jobs.
+**STOP**: show the chain with its cadence and get a yes. Then declare it in code and deploy (`deploy-workspace`):
+its step 6 for jobs that are deployed already, its steps 2 to 5 for new jobs.
 
 ## 3. Know what the scheduler does
 

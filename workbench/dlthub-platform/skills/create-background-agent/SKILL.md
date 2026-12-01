@@ -8,7 +8,8 @@ description: "Use when work should happen on its own on dltHub after an event or
 A **background agent** is a dltHub job that runs a model loop unattended: on a schedule, after a
 job fails, or when someone starts it. It is written as an `AGENT.md`, much like a `SKILL.md`. The
 working example is `workbench/dlthub-platform/dlthub/agents/job-inspector/AGENT.md`, installed as
-`.claude/dlthub/agents/dlthub-platform/job-inspector/AGENT.md`.
+`<agent folder>/dlthub/agents/dlthub-platform/job-inspector/AGENT.md`. The agent folder is the one of
+the coding agent: `.claude/`, `.cursor/`, `.agents/` or `.cortex/`.
 
 **Essential reading**
 - Background agents, one task per section: `https://dlthub.com/docs/hub/agents.md`
@@ -32,8 +33,8 @@ Route back when the user wants one of these:
 - **A scheduled pipeline or a plain job**: the work is deterministic and a person writes the code.
   That is `deploy-workspace`.
 - **One failure explained now**: `debug-workspace-deployment`.
-- **A host subagent** in `.claude/agents/`, which runs inside a conversation. A dltHub agent runs
-  on the platform with no conversation around it.
+- **A host subagent**, for example in `.claude/agents/`, which runs inside a conversation. A dltHub
+  agent runs on the platform with no conversation around it.
 
 A background agent is right when the decision needs a model, nobody watches the run, and the output
 stands on its own.
@@ -49,7 +50,7 @@ workbench/<toolkit>/dlthub/agents/<name>/AGENT.md   # in a toolkit of this repo
   path with `name=`: `run.agent("agents/<name>", name="<name>")`. A path is no Python identifier,
   so without `name=` the deploy fails with `InvalidJobName`.
 - **In a toolkit**: `dlthub ai toolkit install <toolkit>` copies the folder to
-  `.claude/dlthub/agents/<toolkit>/<name>/`, and the workspace declares it as `<toolkit>:<name>`.
+  `<agent folder>/dlthub/agents/<toolkit>/<name>/`, and the workspace declares it as `<toolkit>:<name>`.
   Check the install output for the `+ agent <name>` line. A toolkit's plain `agents/` folder is the
   host's own subagents folder, which dltHub ignores.
 - Put an agent that one workspace runs in that workspace. A toolkit agent travels to everyone who
@@ -144,7 +145,7 @@ Docs: `https://dlthub.com/docs/hub/agents.md#test-agent-jobs`
 1. Run [check_agent.py](check_agent.py) over the folder, and keep it as a pytest case:
 
    ```bash
-   uv run python .claude/skills/create-background-agent/check_agent.py agents/<name>
+   uv run python <agent folder>/skills/create-background-agent/check_agent.py agents/<name>
    ```
 
    It reports the schema size, the optional properties against the cap, untyped enums, bare
