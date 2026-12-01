@@ -22,34 +22,37 @@ The marketplace (`.claude-plugin/marketplace.json`) lists only the launcher, `dl
 
 Releases are manual, by one owner.
 
-1. Open a PR `devel` -> `master` and merge it. Versions were already bumped in the feature PRs; bump any that are missing.
-2. Tag the merge commit on `master`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+1. Open a PR `devel` -> `production` and merge it with a merge commit, the only method the `production` ruleset allows. Versions were already bumped in the feature PRs; bump any that are missing.
+2. Tag the merge commit on `production`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. The `Release` workflow creates the GitHub release with auto-generated notes.
 4. Run the checklist below.
 
 ## Hotfix flow
 
-1. Branch `hotfix/<name>` from `master`, fix, bump the version of the affected toolkit.
-2. PR to `master`, merge, then release as above (tag, checklist).
-3. Merge `master` back into `devel` so the fix and version bump are not lost.
+1. Branch `hotfix/<name>` from `production`, fix, bump the version of the affected toolkit.
+2. PR to `production`, merge, then release as above (tag, checklist).
+3. Merge `production` back into `devel` with a PR, so the fix and version bump are not lost.
+
+The fix reaches users of dlt older than 1.33.0 only if `master` is updated, which needs a bypass of its ruleset.
 
 ## After a release
 
-Users get the latest commit on `master`, not the tag. The tag marks the release and holds the notes. Each channel picks up the new code differently:
+Users get the latest commit on the branch their channel reads, not the tag. The tag marks the release and holds the notes. Each channel picks up the new code differently:
 
 | Channel | Reads from | How users get the update |
 |---|---|---|
-| Claude Code | `master` (default branch) | The marketplace lists only `dlthub-setup`. Auto-update is off for third-party marketplaces: users run `/plugin marketplace update dlthub-ai-harness`, then `/plugin update dlthub-setup`, or turn on auto-update in `/plugin` > **Marketplaces**. It updates only if its `version` changed. |
-| `dlthub ai` CLI | `master` | Every toolkit, read from `workbench/`. Users run the install or update command again. |
+| Claude Code | `master` (default branch) | The marketplace lists only `dlthub-setup`. `master` is locked, so a release reaches these users only when `master` is updated through a bypass, or when they added the marketplace at `#production`. Auto-update is off for third-party marketplaces: users run `/plugin marketplace update dlthub-ai-harness`, then `/plugin update dlthub-setup`, or turn on auto-update in `/plugin` > **Marketplaces**. It updates only if its `version` changed. |
+| `dlthub ai` CLI | `production` on dlt 1.33.0 and later, `master` before | Every toolkit, read from `workbench/`. Users run the install or update command again. |
 | Cursor | the repo, after a re-index | We request a re-index (checklist). |
 | OpenAI / Codex directory | the ZIP we upload | We upload a new ZIP, which OpenAI reviews again. |
-| skills.sh | `master` (default branch) | `npx skills add` offers the skills of the plugins that the marketplace lists, so only `setup-dlthub-workspace`; the dev skills under `.claude/skills/` are `metadata.internal`. Users run `npx skills add` again. |
+| skills.sh | `master` (default branch) | `npx skills add` offers the skills of the plugins that the marketplace lists, so only `setup-dlthub-workspace`; the dev skills under `.claude/skills/` are `metadata.internal`. Like Claude Code, it gets a release only when `master` is updated. Users run `npx skills add` again. |
 
-So a merge to `master` is the release, and a toolkit without a version bump does not reach its users.
+So a merge to `production` is the release for the `dlthub ai` CLI, and a toolkit without a version bump does not reach its users. The channels that read `master` keep the launcher at the version on `master`.
 
-To stay on one release, a user can add the marketplace at its tag, for example:
+A user can add the marketplace at a ref: `#production` follows the releases, a tag stays on one release, for example:
 
 ```
+/plugin marketplace add https://github.com/dlt-hub/dlthub-ai-harness.git#production
 /plugin marketplace add https://github.com/dlt-hub/dlthub-ai-harness.git#v0.2.0
 ```
 

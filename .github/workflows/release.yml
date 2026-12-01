@@ -14,10 +14,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Tag must be on master
+      - name: Tag must be on production
         run: |
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
-            echo "::error::Tag $GITHUB_REF_NAME is not on master. Tag a commit on master."
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/production; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on production. Tag a commit on production."
             exit 1
           fi
 

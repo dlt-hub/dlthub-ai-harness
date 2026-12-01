@@ -12,19 +12,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Only devel or hotfix/* may target master
-        if: github.base_ref == 'master'
+      - name: Only devel or hotfix/* may target production
+        if: github.base_ref == 'production'
         env:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.repository }}
         run: |
           if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
-            echo "::error::PRs to master must come from a branch in $BASE_REPO, not from fork '$HEAD_REPO'."
+            echo "::error::PRs to production must come from a branch in $BASE_REPO, not from fork '$HEAD_REPO'."
             exit 1
           fi
           if [ "$HEAD_REF" != "devel" ] && [[ "$HEAD_REF" != hotfix/* ]]; then
-            echo "::error::PRs to master must come from 'devel' (release) or 'hotfix/*'. Got '$HEAD_REF'. Target 'devel' instead."
+            echo "::error::PRs to production must come from 'devel' (release) or 'hotfix/*'. Got '$HEAD_REF'. Target 'devel' instead."
             exit 1
           fi
 
