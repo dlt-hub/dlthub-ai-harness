@@ -3,6 +3,10 @@
 The platform toolkit of this workspace is `snowflake-platform`: each batch job is a Snowflake task, each job run is a
 job service on a compute pool, and the dltHub app in the account registers the job runs.
 
+- **The skills need `dlthub-snowflake` in the workspace environment** (`uv pip show dlthub-snowflake`). Without it,
+  do not use them: tell the user that it comes with the `dlthub-on-snowflake-starter` repository, and stop.
+- The workspace is in a clone of that repository. When its `README.md` or `docs/` are missing, the skills and
+  `--help` of the commands are enough.
 - A request to deploy, run or schedule jobs on Snowflake goes to the skills below, not to `dlthub-router`. Install
   nothing for it.
 - The platform commands that other skills write without a prefix (`deploy`, `job run`, `job logs`) are

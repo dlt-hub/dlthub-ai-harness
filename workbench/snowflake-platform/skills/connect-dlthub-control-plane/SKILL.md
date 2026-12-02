@@ -11,7 +11,7 @@ jobs and the commands talk to the app, and the app talks to the control plane. S
 it. Your data never leaves Snowflake through it.
 
 **Reference**: the README of the app, on its page in Snowsight: § Data residency options, § Status page and
-§ Access. In a clone of the plugin repository (`dlthub-on-snowflake-starter`) it is `apps/dlthub_app/README.md`
+§ Access. In the repository it is `apps/dlthub_app/README.md`
 
 Parse `$ARGUMENTS`: the environment, optional.
 
@@ -40,7 +40,8 @@ asks for a warehouse to run it.
 
 ## 3. Explain what is shared
 
-Tell the user the data residency option of the app, from its README. The compute, the data and the code run in the
+Tell the user the data residency option of the app, from its README. Without the README, it is Isolated: today the
+app works in no other option. The compute, the data and the code run in the
 account in every option; each level adds to the one before it:
 - **Isolated, Snowflake only**: nothing leaves Snowflake;
 - **Level 1, control plane**: the jobs, their triggers and schedules, the job runs with their status;
