@@ -136,6 +136,8 @@ Add `macros/dlt_load_id.sql`:
 
 Select `{{ dlt_load_id() }} as _dlt_load_id` in every model and snapshot. The runner passes the load id of the dbt run as the `load_id` variable; outside the runner the macro falls back to the start time of the dbt run. The load id marks the data dbt produced: never pass the load id of the ingest pipeline.
 
+The runner creates one load id per run, and when the run succeeds it stores that id as a row in `_dlt_loads` of the target dataset. `_dlt_load_id` of a model then joins to `_dlt_loads.load_id`, as for tables that dlt loads: it tells which run wrote a row and whether that run completed.
+
 ### 7. Write the run script — STOP for approval
 
 **Ask the user for the destination and the target dataset.** Do not take them from a profile on your own: the profile may configure only the warehouse, and a local test must say it runs locally. The default target dataset is `<cdm-name>`.
@@ -223,6 +225,7 @@ Check:
 - no null keys
 - foreign keys of facts resolve to their dimensions
 - counts are plausible against the source tables
+- `_dlt_load_id` of every table and view the run built equals the newest `load_id` in `_dlt_loads` of the target dataset. A different value means the macro fell back to the start time, so the runner's id did not reach the model. Snapshot rows keep the id of the run that inserted them: only the rows inserted by this run carry the newest id.
 
 **Tell the user clearly that the declared dbt tests did not run.** `dlthub.dbt.run` runs `dbt run` only; `unique` and `not_null` tests become schema hints, nothing executes them. The checks above are the only ones that ran.
 
