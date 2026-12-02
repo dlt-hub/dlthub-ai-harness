@@ -9,14 +9,14 @@ argument-hint: "[admin-connection] [database] [role]"
 An account admin does this once per account, and once per role that deploys workspaces. Users cannot do it for
 themselves: their errors point here.
 
-**Reference**, in a clone of the plugin repository (`dlthub-on-snowflake-starter`): `admin/README.md` (what the
-install creates, what a grant gives a role) · `README.md` § Getting started, steps 1–2 ·
-`uv run python admin/install.py --help`
+**Reference**: `admin/README.md` (what the install creates, what a grant gives a role) · `README.md` § Getting
+started, steps 1–2 · `uv run python admin/install.py --help`
 
 ## 1. Check who runs it and where
 
-- The admin works in a clone of the plugin repository, with `uv`, docker and the Snowflake CLI. The `make` targets
-  and `admin/` below exist only there.
+- The admin works in a clone of the `dlthub-on-snowflake-starter` repository, with `uv`, docker and the Snowflake
+  CLI. The install runs the `make` targets and `admin/` of that repository: when `admin/install.py` is missing, stop
+  and tell the admin that the install cannot run from here.
 - If the user is not an admin, stop. Write them the message for their admin from `setup-snowflake-workspace`
   step 6.
 

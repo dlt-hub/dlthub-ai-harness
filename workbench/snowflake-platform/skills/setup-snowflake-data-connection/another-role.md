@@ -7,7 +7,7 @@ Read this at step 4 or step 5 of `setup-snowflake-data-connection`. It is not in
 - **No credentials**: in a job service, dlt uses the connection that Snowflake mounts into the container: the role
   that owns the Snowflake task. On this machine dlt takes no connection by itself: a local run names one.
 - **`database`, `warehouse` or `role` alone**: they override the mounted connection. `database` is the tested case
-  (`README.md` § Loading into Snowflake, in a clone of the plugin repository). A `role` override in a job service
+  (`README.md` § Loading into Snowflake). A `role` override in a job service
   is not verified: the token of a job service belongs to the role that owns it. Prefer a separate user for another
   role.
 - **`connection_name`**: in `prod` or `access` only together with `allow_default_connection_fallback = true`

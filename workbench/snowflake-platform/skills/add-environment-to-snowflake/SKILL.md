@@ -10,8 +10,8 @@ An **environment** is what the workspace deploys to. On Snowflake each environme
 and its own workspace schema, with its own Snowflake tasks, secrets and job runs. `prod` is the default. The same
 local code deploys to as many environments as the roles allow.
 
-**Reference**: (`setup-environment`) · https://dlthub.com/docs/hub/pipeline-operations/profiles.md · in a clone of
-the plugin repository (`dlthub-on-snowflake-starter`), `README.md` § Environments and § Add a ci environment
+**Reference**: (`setup-environment`) · https://dlthub.com/docs/hub/pipeline-operations/profiles.md · `README.md`
+§ Environments and § Add a ci environment
 
 Parse `$ARGUMENTS`: the name of the new environment. Ask when it is missing.
 

@@ -54,14 +54,16 @@ lines survive into the merge.
 
 ## Branches
 
-- `devel` is where all work goes. `master` is the release branch and the GitHub default: users
-  install from it.
-- A PR to `master` comes only from `devel` (release) or `hotfix/<name>` (hotfix).
+- `devel` is where all work goes. Feature PRs target `devel`.
+- `production` is the release branch: dlt 1.33.0 and later install the toolkits from it. A release
+  merges `devel` into `production`.
+- `master` is the GitHub default branch, which dlt older than 1.33.0 installs from. It is locked:
+  never target it, never merge into it, and never change the repository's default branch.
 - Don't create branches unless asked. Don't switch the branch a worktree is on without asking.
 
 ## Pull requests
 
-- Feature PRs **target `devel`**. Agents may **NEVER** merge to `master`.
+- Feature PRs **target `devel`**. Agents may **NEVER** merge to `production` or `master`.
 - Describe the change clearly enough for someone without prior context.
 - **Creating a PR requires the branch to be pushed already.** If `gh pr create` would need a push,
   stop and ask the user to push.
@@ -73,7 +75,8 @@ lines survive into the merge.
 - **Don't merge PRs.** No `gh pr merge`, no auto-merge.
 - **Don't force-push, ever.** If history needs rewriting, describe it and let the user do it.
 - **Don't `--amend` pushed commits**, and never use `--no-verify` or skip hooks/signing.
-- **Don't touch `master`**: it's the release branch (`devel → master` on release day).
+- **Don't touch `production` or `master`**: `production` is the release branch (`devel → production`
+  on release day), and `master` is locked for dlt older than 1.33.0.
 
 ## Safe read-only commands (no confirmation needed)
 

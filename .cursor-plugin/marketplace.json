@@ -13,7 +13,7 @@
       "name": "dlthub-setup",
       "source": "./workbench/dlthub-setup",
       "description": "Start here. Sets up a dltHub workspace with dlthub-init: dlt, the dltHub toolkits and their MCP server for your coding agent.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "Apache-2.0",
       "category": "data",
       "tags": [

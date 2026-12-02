@@ -59,7 +59,7 @@ async def test_job_inspector_runs_and_links_its_summary(
     assert trace["loop_type"] == NULL_LOOP
     assert trace["inputs"]["failed_run_id"] == FAILED_RUN_ID
     assert trace["unresolved_placeholders"] == []
-    # skills load on demand after dlt 1.33.0a4; up to it the loop inlines them
+    # dlt 1.33.0 loads skills on demand; before it the loop inlines them
     offered = (trace.get("native_skills") or []) + (trace.get("inlined_skills") or [])
     assert "dlthub-platform:debug-workspace-deployment" in offered
     assert "init:troubleshoot-pipeline-run" in offered

@@ -44,7 +44,7 @@ A toolkit is a Claude Code plugin. It can contain:
   - `agents/` is the host's own subagents folder; dlt does not install an agent definition from there.
   - The folder holds `AGENT.md`, an optional `agent.py` (`validate_input`, `validate_output`) and the modules it imports. An agent folder imports only its own files.
   - No README in the folder: a document beside a definition drifts from it. What an author or an operator needs is in `create-background-agent`, a skill under `workbench/dlthub-platform/skills/` (background agents run on the dltHub platform).
-  - Install path: `.claude/dlthub/agents/<toolkit>/<name>/` on dlt 1.31.0, under `dlthub/` so it never mixes with the host's native agents. dlt 1.30.1a1 wrote it flat, without the `<toolkit>` segment.
+  - Install path: `.claude/dlthub/agents/<toolkit>/<name>/`, under `dlthub/` so it never mixes with the host's native agents.
 
 ### Rules hold only what a skill cannot
 Rules are loaded on every turn. A rule **never repeats the procedure of a skill**: no skill steps, commands, checklists, reference detail, or intent → skill tables that restate skill descriptions. It keeps what the agent needs before any skill is open (vocabulary, principles, safety lines, the workflow), with a one-line pointer to the skill for the rest.
@@ -108,6 +108,7 @@ Put links to the authoritative docs (for example, the dlt docs) in each skill, c
 
 ## Repo rules
 - Commits and PRs follow `.claude/rules/git-github.md`: one-line Conventional Commits, no footers, commit only when asked (`/commit`).
+- Branches: work goes to `devel` and releases to `production`. `master` stays the locked GitHub default for dlt older than 1.33.0: never target it.
 - Python in `tools/`, `tests/`, `.github/scripts/` and toolkit scripts follows `.claude/rules/heresy.md`.
 
 ## New Toolkit
