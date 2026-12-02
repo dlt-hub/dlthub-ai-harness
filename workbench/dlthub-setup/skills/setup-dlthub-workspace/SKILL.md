@@ -25,7 +25,7 @@ Parse `$ARGUMENTS`: it is the user's task, with or without a leading `--`, for e
 ## 2. Show the plan
 
 ```
-uvx --prerelease allow dlthub-init@latest --dry-run
+uvx dlthub-init@latest --dry-run
 ```
 
 It lists the files it creates or merges and the dependencies it adds, and changes nothing. Show
@@ -37,12 +37,11 @@ If it stops with `Multiple AI coding agents detected`, add `--agent <this agent>
 ## 3. Set up
 
 ```
-uvx --prerelease allow dlthub-init@latest -y
+uvx dlthub-init@latest -y
 ```
 
 - It merges into an existing project: it keeps the existing dependencies and files and never
   overwrites the settings files. It detects this coding agent and installs the dependencies.
-- `--prerelease allow` lets it use the dlt pre-release that the toolkits need.
 - It sends usage telemetry. Add `--no-telemetry` when the user asks.
 - If it fails, show the error to the user and stop.
 

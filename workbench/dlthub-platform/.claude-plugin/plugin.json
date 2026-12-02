@@ -1,7 +1,7 @@
 {
   "name": "dlthub-platform",
   "description": "Platform toolkit (dltHub): deploy your dlthub workspace to the dltHub platform, schedule, maintain and debug its jobs, serve notebooks and data apps, and run background agents on them.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": {
     "name": "ScaleVector GmbH"
   },

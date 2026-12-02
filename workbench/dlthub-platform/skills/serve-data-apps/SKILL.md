@@ -54,7 +54,7 @@ WARNING: profile `access` has no settings files: 2 jobs (`jobs.sales_notebook`, 
 ```
 
 Offer read-only credentials for `access`: (`configure-job-profiles`), step 3. An app that writes declares it with
-`__access__ = {"data": ["read", "write"]}`: ask the user first.
+`__access__ = {"data": ["read", "write"]}`, in the `with app.setup:` cell of a marimo notebook: ask the user first.
 
 ## 4. Serve it
 

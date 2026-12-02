@@ -9,9 +9,8 @@ argument-hint: "[job-or-run-id] [environment]"
 Each batch job is a Snowflake task. Each job run is a job service, and the dltHub app keeps the record of every job
 run. The `dlthub snowflake` commands read all three, so start with them.
 
-**Reference**: `uv run dlthub snowflake <command> --help` · in a clone of the plugin repository
-(`dlthub-on-snowflake-starter`), `README.md` § Daily commands and `docs/ARCHITECTURE.md` § Job runs on Snowflake
-tasks and § Pause, cancel and timeouts
+**Reference**: `uv run dlthub snowflake <command> --help` · `README.md` § Daily commands · `docs/ARCHITECTURE.md`
+§ Job runs on Snowflake tasks and § Pause, cancel and timeouts
 
 Parse `$ARGUMENTS`: a job or a run id, and the environment, both optional.
 
