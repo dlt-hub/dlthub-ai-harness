@@ -80,12 +80,15 @@ uv remove pandas plotly && uv add --group notebooks pandas plotly
 # reports/github_report.py, a marimo notebook
 import marimo
 
-__require__ = {"dependency_groups": ["notebooks"]}
-
 app = marimo.App()
+
+with app.setup:
+    # in the setup cell, so marimo keeps it when it saves the notebook
+    __require__ = {"dependency_groups": ["notebooks"]}
 ```
 
-A function job opts in with `require={"dependency_groups": ["notebooks"]}` on its decorator, for example
+A marimo notebook sets it in its `with app.setup:` cell: marimo drops a statement outside a cell when it saves the
+notebook. A Streamlit app or an MCP server sets it at the top of the module. A function job opts in with `require={"dependency_groups": ["notebooks"]}` on its decorator, for example
 `@run.interactive`. Check with `--show-manifest` that each interactive job lists the group in
 `require.dependency_groups`.
 

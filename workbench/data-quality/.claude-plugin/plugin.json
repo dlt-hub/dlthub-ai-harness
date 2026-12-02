@@ -1,7 +1,7 @@
 {
   "name": "data-quality",
   "description": "Develop data quality checks and metrics on the data of a dlt pipeline, run them after every load, and debug a failed check down to its rows and the load that brought them.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "ScaleVector GmbH"
   },
