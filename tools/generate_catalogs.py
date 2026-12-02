@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the launcher catalogs for Cursor and Codex.
+"""Generate the launcher catalogs and manifests for Cursor, Codex and Cortex.
 
 The launcher (dlthub-setup) installs the other toolkits with the dlthub CLI.
 Add --check to fail on stale files. Both modes also fail when the launcher
@@ -56,7 +56,7 @@ def meta_of(plugin: dict) -> dict:
 
 
 def launcher_manifests(plugin: dict) -> dict[str, dict]:
-    """Return the Cursor and Codex manifests keyed by path in the launcher folder."""
+    """Return the Cursor, Codex and Cortex manifests keyed by launcher folder path."""
     codex = {
         **meta_of(plugin),
         "skills": "./skills/",
@@ -73,7 +73,12 @@ def launcher_manifests(plugin: dict) -> dict[str, dict]:
             "composerIcon": plugin["icon"],
         },
     }
-    return {".cursor-plugin/plugin.json": meta_of(plugin), ".codex-plugin/plugin.json": codex}
+    return {
+        ".cursor-plugin/plugin.json": meta_of(plugin),
+        ".codex-plugin/plugin.json": codex,
+        # Cortex Code reads this before the Claude manifest.
+        ".cortex-plugin/plugin.json": meta_of(plugin),
+    }
 
 
 def codex_errors(folder: Path, codex: dict) -> list[str]:

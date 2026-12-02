@@ -65,7 +65,7 @@ Two MCP servers give the agent context during the workflow. You do not copy and 
 | Toolkit | Phase | Workflow entry | What it does                                                                                                              | Example prompts | Availability |
 |---------|-------|---------------|---------------------------------------------------------------------------------------------------------------------------|---------------|--------------|
 | `quick-start` | Setup | `quick-start` | Guided end-to-end run from data to dashboard in 3–5 prompts; routes to the right entry skill based on a chosen depth      | *"Use quick-start to take me through the full workflow with the GitHub API"* | Run `/quick-start:quick-start` |
-| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Sets up the workspace with `uvx --prerelease allow dlthub-init@latest` (dlt, the `init` toolkit, the dependencies), then installs the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor and Codex | *"Set up dlthub"* or *"Use dlt to load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace -- <task>` |
+| `dlthub-setup` | Setup | `setup-dlthub-workspace` | The marketplace entry point. Sets up the workspace with `uvx --prerelease allow dlthub-init@latest` (dlt, the `init` toolkit, the dependencies), then installs the toolkit for your task (`dlthub ai toolkit install`). Works in Claude Code, Cursor, Codex and Cortex Code | *"Set up dlthub"* or *"Use dlt to load data from the Stripe API"* in a project without dlthub | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/setup-dlthub-workspace -- <task>` |
 | `rest-api-pipeline` | Build | `find-source` | Scaffold, debug, and validate REST API ingestion pipelines                                                                | *"Use find-source to load data from the Stripe API into DuckDB"* | [Try it out yourself!](https://dlthub.com/docs/hub/ai-harness/introduction)<br>Run `/find-source` |
 | `sql-database-pipeline` | Build | `find-sql-database-source` | Scaffold, debug, and validate SQL database ingestion pipelines                                                            | *"Use find-sql-database-source to load tables from my Postgres database into DuckDB"* | Run `/find-sql-database-source` |
 | `filesystem-pipeline` | Build | `create-filesystem-pipeline` | Load files (CSV, Parquet, JSONL, or custom) from local disk, S3, GCS, Azure, or SFTP into a destination                   | *"Use create-filesystem-pipeline to load my S3 CSV files into DuckDB"* | [Sign up](https://auth.dlthub.com/sign-up) |
@@ -216,7 +216,17 @@ A new plugin becomes active after `/reload-plugins` or in a new session.
 
 If your project commits `.claude/settings.json`, remove each `<toolkit>@dlthub-ai-workbench` key under `enabledPlugins`. An old key does not load the plugin and shows no error.
 
-**Other hosts (maintainers).** `tools/generate_catalogs.py` makes the `dlthub-setup` catalogs for Cursor and Codex from the Claude files. Do not edit generated files. Edit the source and run `uv run python tools/generate_catalogs.py`. CI fails when they differ.
+### Cortex Code plugin
+
+Install the `dlthub-setup` plugin from its GitHub folder:
+
+```
+cortex plugin install https://github.com/dlt-hub/dlthub-ai-harness/tree/production/workbench/dlthub-setup
+```
+
+Start a new Cortex Code session, then say what you want to do with dlt. The `setup-dlthub-workspace` skill sets up the workspace for Cortex Code (`.cortex/`, `CORTEX.md`) as in Claude Code.
+
+**Other hosts (maintainers).** `tools/generate_catalogs.py` makes the `dlthub-setup` catalogs and manifests for Cursor, Codex and Cortex Code from the Claude files. Do not edit generated files. Edit the source and run `uv run python tools/generate_catalogs.py`. CI fails when they differ.
 
 ```
 SOURCE (you edit these)
@@ -230,6 +240,7 @@ GENERATED (do not edit)
   workbench/dlthub-setup/.cursor-plugin/plugin.json  → Cursor manifest
   .agents/plugins/marketplace.json                → Codex catalog
   workbench/dlthub-setup/.codex-plugin/plugin.json   → Codex manifest
+  workbench/dlthub-setup/.cortex-plugin/plugin.json  → Cortex Code manifest
 ```
 
 
