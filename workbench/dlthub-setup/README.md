@@ -2,7 +2,7 @@
 
 dltHub Setup is the entry point to the dltHub AI harness. It sets up a dltHub workspace in your project, then installs the toolkit for your task. A toolkit gives your coding assistant the skills, rules and MCP server for one kind of data work, for example a REST API pipeline.
 
-Works in Claude Code, Cursor and Codex.
+Works in Claude Code, Cursor, Codex and Cortex Code.
 
 ## What it does
 
@@ -21,12 +21,14 @@ The plugin holds only instructions. It has no hooks, no MCP server and no code o
 
 - If `uv` is missing, the skill installs it with the standalone installer from the [uv install guide](https://docs.astral.sh/uv/getting-started/installation/). The installer comes from astral.sh.
 - `uvx --prerelease allow dlthub-init@latest` downloads the newest `dlthub-init` and dlt, pre-releases included, from PyPI. It writes `.dlt/`, the dependency file (`pyproject.toml`, merged when it exists) and `.gitignore`, and installs the dependencies from PyPI with `uv sync`. It sends usage telemetry. To turn it off, ask the skill to add `--no-telemetry`.
-- It downloads the toolkits from the `dlt-hub/dlthub-ai-harness` repository on GitHub and writes their skills, rules and MCP server config to your coding assistant's folder, for example `.claude/` and `.mcp.json`. In Cortex Code it also adds the MCP server to `~/.snowflake/cortex/mcp.json`.
+- It downloads the toolkits from the `dlt-hub/dlthub-ai-harness` repository on GitHub and writes their skills, rules and MCP server config to your coding assistant's folder, for example `.claude/` and `.mcp.json`. In Cortex Code it writes `.cortex/` and `CORTEX.md`, and the MCP server goes to `.cortex/mcp.json`.
 - `dlthub ai toolkit install` downloads the toolkit for your task from the same repository.
 
 The skill reads files in your project folder to check what is installed. It does not upload them.
 
 ## How to use it
+
+### Claude Code
 
 In Claude Code 2.1.275 or later, install the plugin in one step:
 
@@ -40,6 +42,18 @@ In older versions, add the marketplace first:
 /plugin marketplace add dlt-hub/dlthub-ai-harness
 /plugin install dlthub-setup@dlthub-ai-harness
 ```
+
+### Cortex Code
+
+Install the plugin from the GitHub folder:
+
+```
+cortex plugin install https://github.com/dlt-hub/dlthub-ai-harness/tree/production/workbench/dlthub-setup
+```
+
+Start a new Cortex Code session to load it.
+
+### Use it
 
 After the install, say what you want to do with dlt, for example:
 

@@ -28,8 +28,11 @@ Parse `$ARGUMENTS`: it is the user's task, with or without a leading `--`, for e
 uvx --prerelease allow dlthub-init@latest --dry-run
 ```
 
-It lists the files it creates or merges and the dependencies it adds, and changes nothing. Show
-this list and the task to the user and ask them to approve it. If they refuse, stop.
+It lists the workspace files it creates or merges and the dependencies it adds, and changes
+nothing. The list leaves out the files for this coding agent: the skills, rules and MCP server
+config that go to its folder (`.claude/` and `.mcp.json`, `.cursor/`, `.agents/` and `.codex/`
+in Codex, `.cortex/` and `CORTEX.md` in Cortex Code). Show the list, these agent files and the
+task to the user and ask them to approve it. If they refuse, stop.
 
 If it stops with `Multiple AI coding agents detected`, add `--agent <this agent>` (`claude`,
 `cursor`, `codex` or `cortex`) to this command and the next one.

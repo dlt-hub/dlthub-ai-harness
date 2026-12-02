@@ -1,6 +1,6 @@
 {
   "name": "dlthub-setup",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Start here. Sets up a dltHub workspace with dlthub-init: dlt, the dltHub toolkits and their MCP server for your coding agent.",
   "author": {
     "name": "dltHub",
