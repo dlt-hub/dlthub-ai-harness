@@ -27,12 +27,12 @@ Build a minimal single-endpoint REST API pipeline and get it running on dltHub P
 
 These are the mistakes an agent makes without this skill. Avoid them:
 
-- ❌ **Reading any `*.secrets.toml` file directly** — this is NEVER allowed. Opening `.dlt/secrets.toml`, `.dlt/dev.secrets.toml`, or `.dlt/prod.secrets.toml` dumps credential values (API keys, tokens, private keys) into the conversation context. Use `secrets_view_redacted` with `path=` instead — it shows `***` for all values.
-- ❌ **Writing any `*.secrets.toml` file directly** — this is NEVER allowed. Never write or edit any `*.secrets.toml` file yourself. Use `secrets_update_fragment` with `path=` to write credential structure, and leave values empty (`""`) for the user to fill in.
-- ❌ **`@dlt.resource` or a plain function** — not recognized as a platform job. Always use `@run.pipeline`.
-- ❌ **`destination_type` written via `secrets_update_fragment`** — the MCP secrets tool normalizes `destination_type` to `type`, which the cloud runtime does not recognize. Always write `destination_type` directly to the profile config file (`.dlt/dev.config.toml` or `.dlt/prod.config.toml`) with a file edit.
-- ❌ **Running `python <source>_pipeline.py` directly** — always use `uv run dlthub local run --profile dev --non-interactive load_<source>` instead. Running the file directly bypasses the dltHub job system and won't behave the same as a platform run.
-- ❌ **Running `uvx dlthub-init` as a bash command** — running it from within this session would interfere with the new workspace's AI assistance setup. Always tell the user to run it themselves in a separate terminal.
+- **Reading any `*.secrets.toml` file directly** — this is NEVER allowed. Opening `.dlt/secrets.toml`, `.dlt/dev.secrets.toml`, or `.dlt/prod.secrets.toml` dumps credential values (API keys, tokens, private keys) into the conversation context. Use `secrets_view_redacted` with `path=` instead — it shows `***` for all values.
+- **Writing any `*.secrets.toml` file directly** — this is NEVER allowed. Never write or edit any `*.secrets.toml` file yourself. Use `secrets_update_fragment` with `path=` to write credential structure, and leave values empty (`""`) for the user to fill in.
+- **`@dlt.resource` or a plain function** — not recognized as a platform job. Always use `@run.pipeline`.
+- **`destination_type` written via `secrets_update_fragment`** — the MCP secrets tool normalizes `destination_type` to `type`, which the cloud runtime does not recognize. Always write `destination_type` directly to the profile config file (`.dlt/dev.config.toml` or `.dlt/prod.config.toml`) with a file edit.
+- **Running `python <source>_pipeline.py` directly** — always use `uv run dlthub local run --profile dev --non-interactive load_<source>` instead. Running the file directly bypasses the dltHub job system and won't behave the same as a platform run.
+- **Running `uvx dlthub-init` in this project** — the workspace exists already. Another run only merges into its files.
 
 ## Output contract
 
@@ -58,6 +58,8 @@ Print to the user: `- [ ] Set up workspace`
 uv run dlthub workspace list --non-interactive
 ```
 
+If it fails with `invalid choice: 'workspace'`, the project has no dltHub platform client: `dlthub init` leaves it out for Cortex Code. Run `uv add dlthub-client`, then list again.
+
 Present the workspaces to the user **by name** — do not show raw UUIDs; keep the name → UUID mapping to yourself for the connect command. Let them know: **if they want to build a pipeline with their own data, dltHub recommends using a dedicated workspace — not the playground.** The playground is for onboarding only.
 
 Ask: **"Which workspace do you want to deploy to — an existing one from the list, or a new one? If new, what name would you like?"**
@@ -68,6 +70,8 @@ Ask: **"Which workspace do you want to deploy to — an existing one from the li
 uv run dlthub workspace connect <workspace_uuid> --non-interactive   # connect to existing (UUID of the picked name)
 uv run dlthub workspace connect <name> --create --non-interactive    # create and connect to new
 ```
+
+If the user belongs to several organizations, the command stops and prints the `dlthub workspace connect` commands with `--org-id` for each organization: run the one for the organization of the picked workspace, or the one the user chooses for the new workspace.
 
 Print to the user: `- [x] Set up workspace`
 
@@ -309,14 +313,15 @@ If it fails, inspect logs:
 uv run dlthub job logs load_<source> --non-interactive
 ```
 
-Once successful:
+Once successful, open the workspace in the dltHub web app:
 
 ```bash
 uv run dlthub show --non-interactive
 ```
-[Completion Block] Print to the user:
 
 Print to the user: `- [x] Deploy to dltHub`
+
+Then print the completion block to the user:
 
 ```
 Your pipeline is deployed and running on dltHub Platform.
