@@ -1,7 +1,7 @@
 {
   "name": "one-shot",
   "description": "Try dltHub end to end: deploy a sample pipeline to the dltHub platform in one go after uvx dlthub-start. Requires dltHub Platform.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "ScaleVector GmbH"
   },
