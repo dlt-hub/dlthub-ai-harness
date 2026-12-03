@@ -10,6 +10,10 @@ Plan and write a dbt project (staging, intermediate, marts) for the CDM, and run
 
 The runner `dlthub.dbt.run` is a prototype (dlt-hub/dlthub PR #463, branch `feat/dbt-runtime-job`), not released and not documented yet. This skill describes what it does.
 
+TODO: when dlthub#463 is released, update this skill to the released runner: link its docs page, pin the dlthub version in step 3, remove the prototype setup and the workarounds marked `TODO: remove when dlthub#463 is released`, and check every statement about what the runner does.
+
+**Use only `dlthub.dbt.run`**, never `dlt.dbt.package`. `dlt.dbt.package` is dlt's older way to run a dbt package: it does not report the run to dltHub, store the schema of the models or create a load id. The dbt page of the dlt docs shows `dlt.dbt.package`: do not copy its code into this project.
+
 **Requires** (from `generate-cdm`), read `_name` from `taxonomy.json` to determine `<cdm-name>`:
 - `.dlthub/ontology/<cdm-name>/taxonomy.json` — table→concept mappings and natural keys
 - `.dlthub/ontology/<cdm-name>/<pipeline_name>.dbml` — annotated source schemas
@@ -64,7 +68,7 @@ Write the plan per layer and show it to the user:
 For every mart:
 - **Grain** — one row per what, and the key that proves it
 - **Source tables** — which `source()` tables it reads, through which staging models
-- **Materialization**, and a **snapshot** for each entity that the CDM marks as SCD type 2 ([snapshots](https://docs.getdbt.com/docs/build/snapshots))
+- **Materialization**, and the history of each entity that the CDM marks as SCD type 2. `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`, so a [snapshot](https://docs.getdbt.com/docs/build/snapshots) is never built. Tell the user, and let them choose: a snapshot that is built only once the runner runs snapshots, or an incremental model that appends the changed rows now. TODO: open decision for the team: snapshots flagged as not built, or an incremental model for SCD type 2. Verify when dlthub#463 is released
 - **Seeds** for static mappings (for example spellings of one value mapped to one label) ([seeds](https://docs.getdbt.com/docs/build/seeds))
 
 Tests ([data tests](https://docs.getdbt.com/docs/build/data-tests)):
@@ -87,6 +91,7 @@ uv add "dlthub[dbt]" dbt-<adapter>
 - The `dbt` extra brings `dbt-core`, not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
 - dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace.
 - Add `target/`, `logs/` and `dbt_packages/` of the dbt project to `.gitignore`: dbt writes them on every run.
+- Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra.
 
 **Prototype setup** — `dlthub.dbt` is not in a dlthub release yet. Copy it from a clone of the dlthub repo on branch `feat/dbt-runtime-job` into the workspace (ask the user for the path of the clone):
 
@@ -98,7 +103,7 @@ TODO: remove when dlthub#463 is released.
 
 ### 4. Write the project, the sources and the staging models
 
-Ask the user where the dbt project goes, for example `dbt_<cdm-name>/` in the project root. Follow dbt's [project structure guide](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) (`models/staging/`, `models/intermediate/`, `models/marts/`, `seeds/`, `snapshots/`, `macros/`, `tests/`), and `using-dbt-for-analytics-engineering` where it is installed.
+Ask the user where the dbt project goes, for example `dbt_<cdm-name>/` in the project root. Follow dbt's [project structure guide](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) (`models/staging/`, `models/intermediate/`, `models/marts/`, `seeds/`, `macros/`, `tests/`), and `using-dbt-for-analytics-engineering` where it is installed.
 
 **`dbt_project.yml`**
 - the layer materializations of the plan (`+materialized` per folder)
@@ -121,7 +126,7 @@ Write one `.sql` file per model of the plan, with a `.yml` per folder for descri
 - Read only through `{{ source() }}` (staging) and `{{ ref() }}` (everything else). Structure each model as CTEs.
 - Put mappings in seeds, not in `CASE WHEN` lists.
 - Use dbt's [cross-database macros](https://docs.getdbt.com/reference/dbt-jinja-functions/cross-database-macros) (`dbt.datediff`, `dbt.date_trunc`, `dbt.type_string`, …) for anything dialect-specific, so the same SQL runs on DuckDB locally and on the warehouse.
-- Write each SCD type 2 entity as a snapshot in `snapshots/`.
+- Write the history of each SCD type 2 entity as the user chose in step 2. A snapshot goes in `snapshots/`, and the report of step 8 says that it was not built.
 - Write singular tests in `tests/`, and set `severity: warn` where the plan says so.
 
 ### 6. Add `_dlt_load_id` to every model
@@ -134,9 +139,13 @@ Add `macros/dlt_load_id.sql`:
 {%- endmacro %}
 ```
 
-Select `{{ dlt_load_id() }} as _dlt_load_id` in every model and snapshot. The runner passes the load id of the dbt run as the `load_id` variable; outside the runner the macro falls back to the start time of the dbt run. The load id marks the data dbt produced: never pass the load id of the ingest pipeline.
+Select `{{ dlt_load_id() }} as _dlt_load_id` in every model.
 
-The runner creates one load id per run, and when the run succeeds it stores that id as a row in `_dlt_loads` of the target dataset. `_dlt_load_id` of a model then joins to `_dlt_loads.load_id`, as for tables that dlt loads: it tells which run wrote a row and whether that run completed.
+- **The runner creates the load id.** `dlthub.dbt.run` creates one load id on every run and passes it to the project as the `load_id` variable. Never create or pass a load id yourself, and never the load id of the ingest pipeline: the load id marks the data that dbt produced.
+- **The models write it.** dbt adds no column by itself: a model without the macro has no `_dlt_load_id`.
+- Outside the runner, the macro falls back to the start time of the dbt run.
+
+When the run succeeds, the runner stores its load id as a row in `_dlt_loads` of the target dataset. `_dlt_load_id` of a model then joins to `_dlt_loads.load_id`, as for tables that dlt loads: it tells which run wrote a row and whether that run completed.
 
 ### 7. Write the run script — STOP for approval
 
@@ -160,15 +169,18 @@ dlthub.__path__.append(str(WORKSPACE_DIR / "_dlthub"))
 import dlthub.dbt  # noqa: E402
 
 
+# the destination of the source pipeline; on DuckDB one destination object for both,
+# so the models and the sources are in the same database file
+DESTINATION = "<destination>"
+# at the module level, so that a job can run the same pipeline
+dbt_pipeline = dlt.pipeline("<cdm_name>_dbt", destination=DESTINATION, dataset_name="<target_dataset>")
+
+
 def run_<cdm_name>_dbt() -> None:
-    # the destination of the source pipeline; on DuckDB one destination object for both,
-    # so the models and the sources are in the same database file
-    destination = "<destination>"
-    pipeline = dlt.pipeline("<cdm_name>_dbt", destination=destination, dataset_name="<target_dataset>")
     outcome = dlthub.dbt.run(
-        pipeline,
+        dbt_pipeline,
         project_dir="<dbt_project_dir>",
-        source_dataset=dlt.dataset(destination, "<source_dataset_name>"),
+        source_dataset=dlt.dataset(DESTINATION, "<source_dataset_name>"),
         raise_on_error=False,
         count_rows=True,  # DuckDB and Databricks adapters report no row counts
     )
@@ -181,7 +193,7 @@ if __name__ == "__main__":
     run_<cdm_name>_dbt()
 ```
 
-- `pipeline` is what the run is reported as; dbt writes the models into its dataset and runs with its destination's credentials.
+- `dbt_pipeline` is what the run is reported as; dbt writes the models into its dataset and runs with its destination's credentials.
 - `source_dataset` must be on the same destination. On DuckDB, pass the same destination object (for example `dlt.destinations.duckdb("<source_pipeline>.duckdb")`) to the pipeline and to `dlt.dataset`.
 - `count_rows=True`: without it, models on DuckDB and Databricks have no row count (their adapters report none). It runs `count(*)` on each model that has no count.
 - `raise_on_error=False` returns dbt's error in `outcome.error`; the script raises it after printing the trace.
@@ -225,7 +237,7 @@ Check:
 - no null keys
 - foreign keys of facts resolve to their dimensions
 - counts are plausible against the source tables
-- `_dlt_load_id` of every table and view the run built equals the newest `load_id` in `_dlt_loads` of the target dataset. A different value means the macro fell back to the start time, so the runner's id did not reach the model. Snapshot rows keep the id of the run that inserted them: only the rows inserted by this run carry the newest id.
+- `_dlt_load_id` of every table and view the run built equals the newest `load_id` in `_dlt_loads` of the target dataset. A different value means the macro fell back to the start time, so the runner's id did not reach the model. Rows that an incremental model kept from an earlier run keep the id of that run.
 
 **Tell the user clearly that the declared dbt tests did not run.** `dlthub.dbt.run` runs `dbt run` only; `unique` and `not_null` tests become schema hints, nothing executes them. The checks above are the only ones that ran.
 
@@ -235,13 +247,14 @@ If all checks pass, ask the user what to do next:
 dbt models validated. What would you like to do next?
   1. Explore and visualise the models → data-exploration toolkit
   2. Data quality checks on the models → data-quality toolkit
-  3. Deploy the models as a job after the ingestion → prepare-deployment
+  3. Run the models as a job after the ingestion, in a chain → run-transformations-in-jobs
+  4. Deploy the models → prepare-deployment
 ```
 
-For a deployment, pass on the pipeline name, the dbt project folder and the run script. A DuckDB file is on the disk of the machine that runs the job: deployed jobs on different machines don't share it.
+For a chain, use (`run-transformations-in-jobs`): the job runs `dbt_pipeline` of the run script. For a deployment, pass on the pipeline name, the dbt project folder and the run script. A DuckDB file is on the disk of the machine that runs the job: deployed jobs on different machines don't share it.
 
 ## Output
 
-- the dbt project, for example `dbt_<cdm-name>/`: `dbt_project.yml`, `models/staging/_sources.yml`, staging, intermediate and mart models with their `.yml`, seeds, snapshots, singular tests, `macros/dlt_load_id.sql`
+- the dbt project, for example `dbt_<cdm-name>/`: `dbt_project.yml`, `models/staging/_sources.yml`, staging, intermediate and mart models with their `.yml`, seeds, snapshots (when the user chose them), singular tests, `macros/dlt_load_id.sql`
 - `transformations/<cdm-name>_dbt.py` (by default) — runs the project with `dlthub.dbt.run`; the models load into the target dataset
 - `_dlthub/dbt/` — prototype copy of `dlthub.dbt` (TODO: remove when dlthub#463 is released)
