@@ -41,6 +41,8 @@ Pick the kind of job (`from dlt.hub import run`):
   and call that function at the end of the load job. Both pipelines use the same named destination and dataset.
   The checks themselves are the work of the **data-quality** toolkit.
 - **A transformation is a `@run.pipeline` job** on the function that runs it, like a load.
+- **A dbt project is a `@run.pipeline` job** on the pipeline that runs it with `dlthub.dbt.run`: one project,
+  one pipeline, one job, named like its pipeline. It needs the dbt adapter of each destination it runs on.
 - **Other work is a `@run.job`**: table maintenance such as compaction or vacuum of Delta tables, an export,
   a notification. Start it after the load with a follow-up trigger. When it only reads, declare read data access
   (`configure-job-profiles`, step 3).
@@ -124,6 +126,7 @@ or add `--job-ref <job ref>`.
 | `ConfigFieldMissingException` for a job argument | no value in `[jobs.<module>]` of the active profile | set it in the config file of the profile, or pass `-c` |
 | missing credentials | the secrets file of the active profile has no value | (`setup-secrets`) |
 | a job does not find the table that another pipeline loaded | both pipelines name `duckdb`, so each one has a database file of its own | give them one named destination |
+| a dbt job fails (`DBTProcessingError` or another runner error in the output) | a model, the dbt project or its adapter | the (`debug-dbt-run`) skill of the **transformations** toolkit, with the job and the failing model |
 
 4. To start from a clean state, ask the user first. Then run `dlthub local clean`.
 
