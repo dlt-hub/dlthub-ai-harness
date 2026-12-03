@@ -16,7 +16,7 @@ started, steps 1–2 · `uv run python admin/install.py --help`
 
 - The admin works in a clone of the `dlthub-on-snowflake-starter` repository, with `uv`, docker and the Snowflake
   CLI. The install runs the `make` targets and `admin/` of that repository: when `admin/install.py` is missing, stop
-  and tell the admin that the install cannot run from here.
+  and tell the admin that dltHub on Snowflake is in Private Preview, available after contacting dltHub.
 - If the user is not an admin, stop. Write them the message for their admin from `setup-snowflake-workspace`
   step 6.
 
