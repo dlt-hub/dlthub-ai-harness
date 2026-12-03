@@ -91,7 +91,7 @@ uv add "dlthub[dbt]" dbt-<adapter>
 - The `dbt` extra brings `dbt-core`, not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
 - dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace.
 - Add `target/`, `logs/` and `dbt_packages/` of the dbt project to `.gitignore`: dbt writes them on every run.
-- Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra.
+- Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra. On Python 3.14 the install fails: that `pydantic-core` has no wheel for it. Use Python 3.13 or lower in the workspace.
 
 **Prototype setup** — `dlthub.dbt` is not in a dlthub release yet. Copy it from a clone of the dlthub repo on branch `feat/dbt-runtime-job` into the workspace (ask the user for the path of the clone):
 
@@ -210,17 +210,7 @@ uv run python transformations/<cdm-name>_dbt.py
 
 The runner runs `dbt deps`, `dbt seed` and `dbt run`. Since nothing compiles the models before a run, run the staging layer first: pass `run_params=["--select", "staging"]` to `dlthub.dbt.run`, fix what fails, then run without it. Report per model: status, execution time and rows (from `outcome.results` and the trace).
 
-If the run fails, read the error before going on — do not go to step 9:
-
-| what failed | error |
-|---|---|
-| a model | `DBTProcessingError` with the failed models and dbt's messages |
-| dbt before any model ran: `dbt deps`, a project that does not compile, the connection | `DBTProcessingError` with dbt's error |
-| the dbt subprocess died | `CalledProcessError` |
-| the arguments or configuration of `dlthub.dbt.run` (for example a `source_dataset` on another destination) | `DbtJobConfigurationError` |
-| the report, after dbt built the models | `DbtRunReportFailed`: the models are built |
-
-Fix the model and run again; for a connection or credentials error, use `setup-secrets`; for a failure you can't place, say so to the user. A planned `debug-dbt-run` skill will take this over.
+If the run fails, do not go to step 9: find the cause and fix it with (`debug-dbt-run`), then come back here.
 
 ### 9. Validate with `dlt.dataset()`
 

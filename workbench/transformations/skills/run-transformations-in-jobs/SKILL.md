@@ -246,8 +246,7 @@ auto_refresh_pipeline_mode = "drop_sources"
 | snapshot | not built: the runner does not run snapshots |
 
 - An incremental model with `on_schema_change: fail` fails the job when its columns change. A refresh run of the
-  job rebuilds it. To rebuild only that model, run the job once with `--select <model> --full-refresh` in
-  `run_params`, after a yes.
+  job rebuilds it. The other fixes, with what each one loses, are in (`debug-dbt-run`), section 5.
 - TODO: verify when dlthub#463 is released: what `auto_refresh_pipeline_mode` does to the pipeline of a dbt job.
   Until then, say to the user that this is not known.
 
@@ -278,8 +277,8 @@ uv run dlthub local run transform_daily_costs --start 2026-11-01T00:00:00Z --end
   microbatch models process only the window that `--start` and `--end` give.
 - **The newest `load_id` in `_dlt_loads`** of the models' dataset equals `_dlt_load_id` of the models that the run
   built: the run completed.
-- A failed dbt job ends the local run with the runner's error (`DBTProcessingError` and others): use the
-  debug-dbt-run skill (planned) or the error table of (`create-dbt-models`), step 8.
+- A failed dbt job ends the local run with the runner's error (`DBTProcessingError` and others): use
+  (`debug-dbt-run`).
 
 Done when the datasets hold what two windows and one refresh should give. Freshness, the catch-up and the
 cascade can only be seen in a deployment.
