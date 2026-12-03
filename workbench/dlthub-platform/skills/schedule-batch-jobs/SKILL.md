@@ -46,9 +46,11 @@ Draw the chain for the user: which job runs on a schedule, which jobs follow it,
 | a job that never reads data that is still loading | a freshness check | [freshness checks](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#freshness-checks) |
 | a reload that goes down a chain | a freshness check on each link: step 5 | [refresh cascade](https://dlthub.com/docs/hub/pipeline-operations/triggers.md#refresh-cascade) |
 
-- A transformation after its ingestion is a follow-up job of the ingestion job. When it processes the window of the
-  scheduler, its incremental takes the interval of the job: the transformations docs above.
-- A dbt job follows the same pattern.
+- A transformation or a dbt job after its ingestion gets the same schedule and `interval` as the ingestion job, and a
+  freshness check on it. Then it processes the same window, and a refresh of the ingestion reaches it. Its
+  incremental takes the interval of the job: the transformations docs above. The chain in code is
+  **transformations** → `run-transformations-in-jobs`.
+- A follow-up trigger (`.success`) fits only a job that needs no window and no refresh: it gets neither.
 - The declaration in code is (`define-and-debug-jobs-locally`), step 2. Its step 5 runs a window or a refresh run
   on this machine first.
 
@@ -99,7 +101,7 @@ uv run dlthub job trigger <selector> --refresh  # every deployed job that matche
 | a job with a freshness check on it | starts when that refresh run completes, with `refresh` true and its own interval from `interval.start`. The jobs with a freshness check on it follow in the same way, down the chain |
 | a job that only follows with `.success` | starts after the refresh run, with `refresh` false: it reloads nothing |
 | a job with `refresh_propagation="block"` | gets no refresh, and nothing behind it |
-| a dbt job | open: what a refresh does to a dbt job is not decided yet. Get a yes and say that the outcome is not yet known |
+| a dbt job | `dlthub.dbt.run` ignores the refresh signal: the job reloads its models only when its code passes `--full-refresh` in a refresh run (**transformations** → `run-transformations-in-jobs`, step 5). Read the job code and say which models it rebuilds. What `auto_refresh_pipeline_mode` does to the pipeline of a dbt job is not verified yet: say so |
 
 <!-- TODO: verify when dlthub#463 is released -->
 
