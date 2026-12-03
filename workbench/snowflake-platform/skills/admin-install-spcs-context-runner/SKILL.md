@@ -29,7 +29,7 @@ Ask the admin for:
   the role, never the key; do not read `connections.toml`).
 - `DATABASE`: the database of the workspaces, for example `ANALYTICS`. The shared schema `DLTHUB_SHARED` goes there.
   Empty means the database of the connection.
-- Other names than the defaults (`DLTHUB_APP`, `DLTHUB_JOBS_POOL`, `DLTHUB_JOBS_WH`,
+- Other names than the defaults (`DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`, `DLTHUB_JOBS_POOL`, `DLTHUB_JOBS_WH`,
   `DLTHUB_DEFAULT_WORKSPACE_ACCESS`): only when the account has rules for names. They need
   `uv run python admin/install.py` with the options of `--help`, and every user must then set them in
   `[snowflake.deploy]`.
@@ -75,8 +75,8 @@ make grant-role CONNECTION=admin DATABASE=ANALYTICS ROLE=DATA_ENGINEER
 
 ## 6. Check and hand over
 
-- In Snowsight, the admin opens the app `DLTHUB_APP`: its status page shows the organization and the connected
-  workspaces. There are none before the first deploy.
+- In Snowsight, the admin opens the app `DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`: its status page shows the
+  organization and the connected workspaces. There are none before the first deploy.
 - Tell the admin what to send to the users: the role, the database, and any names that are not the defaults. The
   users then run (`setup-snowflake-workspace`).
 - Tell the admin what the app does today: it works in the Isolated residency level only, so nothing leaves the

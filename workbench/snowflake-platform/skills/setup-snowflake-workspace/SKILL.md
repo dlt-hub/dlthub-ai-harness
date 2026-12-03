@@ -101,8 +101,8 @@ connection_name = "dlthub"   # else the default Snowflake connection
 
 - Pick a short name for what the workspace does. Changing it later creates a new workspace schema.
 - If the admin installed the runner with other names than the defaults, add them under `[snowflake.deploy]`:
-  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app` (`DLTHUB_APP`) and
-  `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
+  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app`
+  (`DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`) and `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
 
 **STOP**: show the two settings and get a yes before you write them.
 
