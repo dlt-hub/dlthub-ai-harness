@@ -33,8 +33,8 @@ The ids are in `.dlt/config.toml` after the first deploy (`[runtime] organizatio
 
 ## 2. Show the status page
 
-In Snowsight, open the app (`DLTHUB_APP`) under the apps of the account. Its status page shows whether the app is
-connected, the organization, and the connected workspace deployments with their environment, the last job run and the
+In Snowsight, open the app (`DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`) under the apps of the account. Its status page
+shows whether the app is connected, the organization, and the connected workspace deployments with their environment, the last job run and the
 job runs of the last 7 days. Roles with the application roles `ADMIN` or `WORKSPACE_DEPLOYER` can open it. Snowsight
 asks for a warehouse to run it.
 
