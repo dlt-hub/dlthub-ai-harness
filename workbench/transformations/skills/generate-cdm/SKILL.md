@@ -115,7 +115,7 @@ Required `note` fields per table type:
 
 ## Update after the destination context changed
 
-`create-ontology` hands over a list of changes of `destination-context.md` only when a key, a grain or a measure changed. Change the tables of `CDM.dbml` that the list touches and nothing else. Show the user each change and wait for confirmation. Then hand the list over to `create-transformation`.
+`create-ontology` hands over a list of changes of `destination-context.md` only when a key, a grain or a measure changed. Change the tables of `CDM.dbml` that the list touches and nothing else. Show the user each change and wait for confirmation. Then hand the list over to the skill that built the model: `create-transformation`, or `create-dbt-models` for a dbt project.
 
 ## Output
 
@@ -129,4 +129,8 @@ Please review `.dlthub/ontology/<cdm-name>/CDM.dbml` — it contains the full da
 Let me know if anything looks wrong or needs changing before we move on.
 ```
 
-Wait for explicit confirmation before handing over to `create-transformation` skill. It also offers the destination toolkit of the destination, which can build the model in the destination's own way.
+Wait for explicit confirmation, then hand over to the engine that builds the model (step 4 of the workflow):
+- `create-transformation` — `@dlt.hub.transformation` functions in a dlt pipeline, the default
+- `create-dbt-models` — a dbt project run with `dlthub.dbt.run`, when the user wants dbt
+
+When the conversation does not say which, ask the user. Both skills also offer the destination toolkit of the destination, which can build the model in the destination's own way.

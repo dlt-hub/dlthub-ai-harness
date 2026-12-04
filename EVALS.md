@@ -84,6 +84,17 @@ Defines which workspaces to create and test against:
 }
 ```
 
+`external_skills` adds the skills of another GitHub repo to a workspace, to test a skill next to skills that users install from elsewhere, such as dbt Labs' agent skills. `ref` pins the commit, and every folder under `path` that holds a `SKILL.md` is copied:
+
+```json
+"with-dbt-agent-skills": {
+  "toolkits": ["transformations"],
+  "external_skills": [
+    {"repo": "dbt-labs/dbt-agent-skills", "ref": "<commit sha>", "path": "skills/dbt/skills"}
+  ]
+}
+```
+
 ### trigger-eval.json
 
 Array of queries with expected trigger behavior:
