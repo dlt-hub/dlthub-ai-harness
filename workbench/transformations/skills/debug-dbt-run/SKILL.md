@@ -9,13 +9,12 @@ argument-hint: "[pipeline-name]"
 Find why `dlthub.dbt.run` failed and fix the dbt project, the run script or the environment. A transformation
 written as `@dlt.hub.transformation` functions is the work of (`debug-transformation`).
 
-The runner `dlthub.dbt.run` is a prototype (dlt-hub/dlthub PR #463, branch `feat/dbt-runtime-job`), not released
-and not documented yet. This skill describes what it does.
-
-TODO: when dlthub#463 is released, link the runner's docs page, remove the prototype errors in section 2 and check
-every statement about what the runner does.
+The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. TODO: link its
+docs page once it is published.
 
 **Essential Reading**
+- The runner's README, in the installed package: `dlthub/dbt/README.md` under the `site-packages` of the workspace
+  venv. Its "When the run fails" section maps each failure to the step of the trace and the exception
 - dbt's guide to debugging errors: https://docs.getdbt.com/guides/debug-errors
 - Incremental models whose columns change: https://docs.getdbt.com/docs/build/incremental-models#what-if-the-columns-of-my-incremental-model-change
 - Cross-database macros: https://docs.getdbt.com/reference/dbt-jinja-functions/cross-database-macros
@@ -38,7 +37,8 @@ Parse `$ARGUMENTS`:
 - **Reproduce on the destination where the run failed.** A warehouse error does not show on local DuckDB. Ask
   before you query a production destination.
 - **STOP before a full refresh or a drop.** Name the models and what they lose, and get an explicit yes.
-- **Do not guess the runner's behavior.** When this skill doesn't answer a question about it, say so to the user.
+- **Do not guess the runner's behavior.** When neither this skill nor the runner's README answers a question about
+  it, say so to the user.
 
 ## 1. Find the failure class
 
@@ -96,19 +96,15 @@ dbt did not run. The fix is in the environment or the run script.
 
 | Error | Cause | Fix |
 |---|---|---|
-| `MissingDependencyException` naming `dlthub[dbt]` | `dbt-core` is not installed | `uv add "dlthub[dbt]" dbt-<adapter>`, see (`create-dbt-models`) step 3 |
+| `MissingDependencyException` naming `dlthub[dbt]` | `dbt-core` is not installed | `uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>`, see (`create-dbt-models`) step 3 |
+| `ModuleNotFoundError: No module named 'dlthub.dbt'` | `dlthub` is older than 0.33.1a0: a `dlthub[dbt]` without a pin resolves to the stable 0.33.0 | pin `dlthub[dbt]==0.33.1a0`, see (`create-dbt-models`) step 3 |
+| `MissingDependencyException` about the versions of `dlthub` and `dlt` | `dlt[hub]` accepts only the `dlthub` of its own minor version | `dlt[hub]` 1.33 for `dlthub` 0.33.1a0 |
 | `No dbt_project.yml found in dbt project dir` | `project_dir` is relative to the workspace directory, not to the working directory of the process | fix `project_dir` in the call or in `[dbt_job]` of the config |
 | `source_dataset ... is not on the destination of the pipeline` | dbt reads and writes with one connection | the same named destination for both; on DuckDB the same destination object, see (`create-dbt-models`) step 7 |
 | `has no destination`, `dbt needs a SQL destination` | the pipeline passed to the runner | a pipeline with a SQL destination |
 | `dbt must write manifest.json and run_results.json` | `--no-write-json` in `run_params` or `DBT_WRITE_JSON` turned off | remove both |
 | `DestinationConnectionError` with DuckDB's `Could not set lock on file` | another process holds the database file: an MCP server, a notebook, a dashboard, another run. The message names its PID | ask the user to close it, then run again |
 | `DestinationConnectionError` with another reason | the destination's credentials in the active profile, or the network | (`setup-secrets`) |
-
-Errors of the prototype setup. TODO: remove when dlthub#463 is released.
-- `MissingDependencyException` for `dlt[hub]` although `dlthub` is installed: the run script imports `dlthub` before
-  `dlt`. Import `dlt` first.
-- `ModuleNotFoundError: No module named 'dlthub.dbt'`: the copy in `_dlthub/dbt/` is missing, or the run script
-  does not append `_dlthub` to `dlthub.__path__`. Copy it again as in (`create-dbt-models`) step 3.
 
 ## 3. dbt stopped before any model ran
 

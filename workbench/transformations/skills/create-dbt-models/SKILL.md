@@ -8,9 +8,9 @@ argument-hint: "[pipeline-name]"
 
 Plan and write a dbt project (staging, intermediate, marts) for the CDM, and run it with `dlthub.dbt.run` on the destination of the source pipeline. The `@dlt.hub.transformation` engine is (`create-transformation`); this skill is the dbt engine for the same model.
 
-The runner `dlthub.dbt.run` is a prototype (dlt-hub/dlthub PR #463, branch `feat/dbt-runtime-job`), not released and not documented yet. This skill describes what it does.
+The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. Its README is in the installed package, at `dlthub/dbt/README.md` under the `site-packages` of the workspace venv: read it when this skill doesn't answer a question about the runner.
 
-TODO: when dlthub#463 is released, update this skill to the released runner: link its docs page, pin the dlthub version in step 3, remove the prototype setup and the workarounds marked `TODO: remove when dlthub#463 is released`, and check every statement about what the runner does.
+TODO: link the docs page of `dlthub.dbt.run` once it is published, and pin the first stable `dlthub` release that ships it in step 3.
 
 **Use only `dlthub.dbt.run`**, never `dlt.dbt.package`. `dlt.dbt.package` is dlt's older way to run a dbt package: it does not report the run to dltHub, store the schema of the models or create a load id. The dbt page of the dlt docs shows `dlt.dbt.package`: do not copy its code into this project.
 
@@ -32,7 +32,7 @@ Parse `$ARGUMENTS`:
 - **Never call the dbt CLI** (`dbt parse`, `dbt compile`, `dbt show`, `dbt test`, `dbt run`). The project has no `profiles.yml`: dbt gets its profile and credentials from the dlt destination, only inside `dlthub.dbt.run`. Errors of a model show only in a run (step 8).
 - **Credentials stay with dlt.** The runner hands the destination's credentials from the dlt config to dbt only while it runs. Never write a `profiles.yml`, credentials in `dbt_project.yml`, dbt `vars`, environment variables or the run script, and never print them. When the destination credentials are missing or fail, use `setup-secrets`.
 - **Models read only through `source()` and `ref()`.** No hard-coded schema or dataset names.
-- **Do not guess the runner's behavior.** When this skill doesn't answer a question about it, ask the user.
+- **Do not guess the runner's behavior.** When neither this skill nor the runner's README answers a question about it, ask the user.
 
 ## Steps
 
@@ -68,7 +68,7 @@ Write the plan per layer and show it to the user:
 For every mart:
 - **Grain** — one row per what, and the key that proves it
 - **Source tables** — which `source()` tables it reads, through which staging models
-- **Materialization**, and the history of each entity that the CDM marks as SCD type 2. `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`, so a [snapshot](https://docs.getdbt.com/docs/build/snapshots) is never built. Tell the user, and let them choose: a snapshot that is built only once the runner runs snapshots, or an incremental model that appends the changed rows now. TODO: open decision for the team: snapshots flagged as not built, or an incremental model for SCD type 2. Verify when dlthub#463 is released
+- **Materialization**, and the history of each entity that the CDM marks as SCD type 2. `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`, so a [snapshot](https://docs.getdbt.com/docs/build/snapshots) is never built. Tell the user, and let them choose: a snapshot that is built only once the runner runs snapshots, or an incremental model that appends the changed rows now. TODO: open decision for the team: snapshots flagged as not built, or an incremental model for SCD type 2
 - **Seeds** for static mappings (for example spellings of one value mapped to one label) ([seeds](https://docs.getdbt.com/docs/build/seeds))
 
 Tests ([data tests](https://docs.getdbt.com/docs/build/data-tests)):
@@ -85,28 +85,22 @@ Ask the user to confirm the plan. Do not write any file before they approve.
 ### 3. Install dependencies
 
 ```
-uv add "dlthub[dbt]" dbt-<adapter>
+uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>
 ```
 
-- The `dbt` extra brings `dbt-core`, not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
-- dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace.
+- **Pin the exact version.** `dlthub.dbt` is in `dlthub` 0.33.1a0 and later, and the latest stable release (0.33.0) does not have it: without the pin, the lock resolves to 0.33.0 and the import of `dlthub.dbt` fails. The workspace needs `dlt[hub]` 1.33: it accepts `dlthub` 0.33.x only.
+- The `dbt` extra brings `dbt-core` (1.9 or later, below 2), not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
+- dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace. A deployment installs them from the same `pyproject.toml`.
 - Add `target/`, `logs/` and `dbt_packages/` of the dbt project to `.gitignore`: dbt writes them on every run.
 - Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra. On Python 3.14 the install fails: that `pydantic-core` has no wheel for it. Use Python 3.13 or lower in the workspace.
 
-**Prototype setup** — `dlthub.dbt` is not in a dlthub release yet. Copy it from a clone of the dlthub repo on branch `feat/dbt-runtime-job` into the workspace (ask the user for the path of the clone):
-
-```
-rsync -a --delete --exclude __pycache__ --exclude README.md <dlthub-clone>/packages/dlthub/dlthub/dbt/ _dlthub/dbt/
-```
-
-TODO: remove when dlthub#463 is released.
-
 ### 4. Write the project, the sources and the staging models
 
-Ask the user where the dbt project goes, for example `dbt_<cdm-name>/` in the project root. Follow dbt's [project structure guide](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) (`models/staging/`, `models/intermediate/`, `models/marts/`, `seeds/`, `macros/`, `tests/`), and `using-dbt-for-analytics-engineering` where it is installed.
+Ask the user where the dbt project goes, for example `dbt_<cdm-name>/` in the project root. Name the project `<cdm_name>` in `dbt_project.yml`: the runner names the dlt schema of the models `dbt_<project name>`. Follow dbt's [project structure guide](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) (`models/staging/`, `models/intermediate/`, `models/marts/`, `seeds/`, `macros/`, `tests/`), and `using-dbt-for-analytics-engineering` where it is installed.
 
 **`dbt_project.yml`**
 - the layer materializations of the plan (`+materialized` per folder)
+- no `+schema` and no custom `generate_schema_name`: all models go into the dataset of the pipeline. A run is reported, and its schema and `_dlt_loads` row stored, for one dataset only; models in other schemas get no row counts and no schema
 - `vars` with the local `source_dataset_name` and `destination_dataset_name` as defaults; the runner passes the real ones, so the same project runs in every profile
 - no `profiles.yml`: the runner passes its own profile, built from the dlt destination, and overrides the `profile` of the project. Set `profile` to the project name.
 
@@ -154,20 +148,8 @@ When the run succeeds, the runner stores its load id as a row in `_dlt_loads` of
 Output file: `transformations/<cdm-name>_dbt.py` by default; follow the workspace's layout if it has one.
 
 ```python
-from pathlib import Path
-
-# TODO: remove when dlthub#463 is released: import dlt before dlthub, otherwise dlt.hub
-# raises MissingDependencyException (dlt[hub]) though dlthub is installed
 import dlt
-
-import dlthub
-
-WORKSPACE_DIR = Path(__file__).resolve().parent.parent
-# TODO: remove when dlthub#463 is released: dlthub.dbt is a copy in _dlthub/ until then
-dlthub.__path__.append(str(WORKSPACE_DIR / "_dlthub"))
-
-import dlthub.dbt  # noqa: E402
-
+import dlthub.dbt
 
 # the destination of the source pipeline; on DuckDB one destination object for both,
 # so the models and the sources are in the same database file
@@ -182,7 +164,7 @@ def run_<cdm_name>_dbt() -> None:
         project_dir="<dbt_project_dir>",
         source_dataset=dlt.dataset(DESTINATION, "<source_dataset_name>"),
         raise_on_error=False,
-        count_rows=True,  # DuckDB and Databricks adapters report no row counts
+        count_rows=True,  # most adapters report no row counts, DuckDB's none at all
     )
     print(outcome.trace)
     if not outcome.succeeded:
@@ -195,7 +177,7 @@ if __name__ == "__main__":
 
 - `dbt_pipeline` is what the run is reported as; dbt writes the models into its dataset and runs with its destination's credentials.
 - `source_dataset` must be on the same destination. On DuckDB, pass the same destination object (for example `dlt.destinations.duckdb("<source_pipeline>.duckdb")`) to the pipeline and to `dlt.dataset`.
-- `count_rows=True`: without it, models on DuckDB and Databricks have no row count (their adapters report none). It runs `count(*)` on each model that has no count.
+- `count_rows=True`: the adapter gives a row count only for tables and incremental models on Postgres and BigQuery, and incremental models on Snowflake; views and every model on DuckDB have none. It runs `count(*)` on each table and incremental model that has no count: the size of the table after the run, not the rows it wrote. Views are counted only with `count_views=True`, which executes them.
 - `raise_on_error=False` returns dbt's error in `outcome.error`; the script raises it after printing the trace.
 
 Show the user the plan-to-file mapping (models, seeds, snapshots, tests, macro) and the run script. Wait for their approval.
@@ -214,10 +196,10 @@ If the run fails, do not go to step 9: find the cause and fix it with (`debug-db
 
 ### 9. Validate with `dlt.dataset()`
 
-The runner stores the schema of the models in the target dataset, so `dlt.dataset()` reads them:
+The runner stores the schema of the models in the target dataset as `dbt_<project name>`, so `dlt.dataset()` reads them:
 
 ```python
-models = dlt.dataset("<destination>", "<target_dataset>")
+models = dlt.dataset("<destination>", "<target_dataset>", schema="dbt_<cdm_name>")
 print(models.row_counts().df())
 ```
 
@@ -247,4 +229,4 @@ For a chain, use (`run-transformations-in-jobs`): the job runs `dbt_pipeline` of
 
 - the dbt project, for example `dbt_<cdm-name>/`: `dbt_project.yml`, `models/staging/_sources.yml`, staging, intermediate and mart models with their `.yml`, seeds, snapshots (when the user chose them), singular tests, `macros/dlt_load_id.sql`
 - `transformations/<cdm-name>_dbt.py` (by default) — runs the project with `dlthub.dbt.run`; the models load into the target dataset
-- `_dlthub/dbt/` — prototype copy of `dlthub.dbt` (TODO: remove when dlthub#463 is released)
+- `dlthub[dbt]==0.33.1a0` and the dbt adapter in `pyproject.toml`

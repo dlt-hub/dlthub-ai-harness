@@ -10,9 +10,10 @@ argument-hint: "[first-job]"
 - The worked example, GitHub Actions costs in three datasets: https://dlthub.com/docs/hub/transformations/run-in-jobs.md
 - Freshness checks: https://dlthub.com/docs/hub/pipeline-operations/triggers.md#freshness-checks
 - The refresh cascade: https://dlthub.com/docs/hub/pipeline-operations/triggers.md#refresh-cascade
-- For a dbt step, `dlthub.dbt.run`: not documented yet. TODO: link its docs page, with how microbatch models get
-  the interval, when dlthub#463 is released. Use only `dlthub.dbt.run`, never `dlt.dbt.package`, dlt's older way
-  to run dbt that the dbt page of the dlt docs shows.
+- For a dbt step, `dlthub.dbt.run` (in `dlthub` 0.33.1a0, see (`create-dbt-models`) step 3): no docs page yet.
+  Read its README in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace
+  venv. TODO: link its docs page once it is published. Use only `dlthub.dbt.run`, never `dlt.dbt.package`, dlt's
+  older way to run dbt that the dbt page of the dlt docs shows.
 
 A chain has one job for each step: an ingestion job, then one job for each transformation. Each job has its own
 pipeline and its own dataset. Freshness checks connect the jobs: a job runs only on data that the job before it
@@ -75,12 +76,13 @@ marts_pipeline = dlt.pipeline(
   the credentials of its destination: no `profiles.yml`.
 - **The models read the dataset of the step before it**: `source_dataset=ingest_pipeline.dataset()`, on the same
   named destination. dbt gets its name as the `source_dataset_name` var.
-- **A step after a dbt step reads the models** with `dlt.dataset("warehouse", "github_actions_marts")`: the runner
-  stores the schema of the models in their dataset.
+- **A step after a dbt step reads the models** with
+  `dlt.dataset("warehouse", "github_actions_marts", schema="dbt_<project name>")`: the runner stores the schema of
+  the models in their dataset under that name.
 - **A project that reads several datasets** has one var per source schema, with the old name as the default.
-  `dlthub.dbt.run` takes no dbt vars yet: set them in `.dlt/config.toml` under `[dbt_package_runner]` as
-  `package_additional_vars = { hubspot_dataset = "hubspot_raw" }` (TODO: remove when `dlthub.dbt.run` takes dbt
-  vars). Never name a var `source_dataset_name`, `destination_dataset_name` or `load_id`: the runner sets them.
+  `dlthub.dbt.run` has no argument for dbt vars: set them in `.dlt/config.toml` under `[dbt_package_runner]` as
+  `package_additional_vars = { hubspot_dataset = "hubspot_raw" }`. Never name a var `source_dataset_name`,
+  `destination_dataset_name` or `load_id`: the runner sets them.
 
 ## 2. Connect the jobs with freshness checks
 
@@ -116,7 +118,7 @@ def transform_actions_costs() -> None:
 **A dbt job** joins the chain the same way, and passes its window and its refresh to the runner:
 
 ```python
-import dlthub.dbt  # until dlthub#463 is released, import it as the run script of create-dbt-models does
+import dlthub.dbt
 
 
 @run.pipeline(
@@ -208,8 +210,8 @@ joins on.
     )
 ```
 
-TODO: verify `dq.run` on the pipeline of `dlthub.dbt.run`, and replace these checks with dbt's tests when the
-runner runs them (dlthub#463).
+`dq.run` reads the models through the schema that the runner stored. TODO: replace these checks with dbt's tests
+when the runner runs them.
 
 ## 5. Refresh and backfill the chain
 
@@ -247,8 +249,8 @@ auto_refresh_pipeline_mode = "drop_sources"
 
 - An incremental model with `on_schema_change: fail` fails the job when its columns change. A refresh run of the
   job rebuilds it. The other fixes, with what each one loses, are in (`debug-dbt-run`), section 5.
-- TODO: verify when dlthub#463 is released: what `auto_refresh_pipeline_mode` does to the pipeline of a dbt job.
-  Until then, say to the user that this is not known.
+- What `auto_refresh_pipeline_mode` does to the pipeline of a dbt job is not known: say so to the user. TODO:
+  verify on a deployed chain.
 
 **STOP**: name the jobs that the refresh reaches and what each one drops, and the dbt models that it rebuilds. Get
 an explicit yes.
@@ -270,8 +272,10 @@ uv run dlthub local run transform_daily_costs --start 2026-11-01T00:00:00Z --end
 
 **A dbt job** prints the trace of the run: status, time and rows per model.
 
-- **Rows are empty** for models on DuckDB and Databricks, views and microbatch models, unless the job passes
-  `count_rows=True`. Then check the counts in the dataset with `dlt.dataset()`.
+- **Rows are empty** for most models: the adapter counts only tables and incremental models on Postgres and
+  BigQuery, and incremental models on Snowflake. `count_rows=True` counts the other tables and incremental models
+  (their size after the run, not the rows written), `count_views=True` also the views. Check the counts in the
+  dataset with `dlt.dataset()`.
 - **dbt's own output is not printed** at `log_level` WARNING or above.
 - **Run the second window too.** Incremental models take their merge path only from the second run on, and
   microbatch models process only the window that `--start` and `--end` give.
