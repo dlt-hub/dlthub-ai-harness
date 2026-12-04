@@ -48,7 +48,11 @@ one that fails with the skill named, then come back.
    (`debug-dbt-run`). A workspace with both runs both. Tell the engine from the job's code. Syntax that works on
    DuckDB may fail on BigQuery, Snowflake or Postgres.
 6. dbt projects: no dev-only limits in models or vars (move them into the config of the `dev` profile), no
-   `--full-refresh` in the run parameters, and `target/`, `logs/` and `dbt_packages/` in `.gitignore`.
+   `--full-refresh` in the run parameters, and `target/`, `logs/` and `dbt_packages/` in `.gitignore`. Model and
+   column names are in snake_case and nothing sets `quoting`: the naming rule of the (`create-dbt-models`) skill of
+   the **transformations** toolkit. Dev often runs on DuckDB and prod on Snowflake or Postgres. There unquoted
+   names fold (to upper case on Snowflake, as dlt's own tables do), and the runner does not find a name that dbt
+   quoted in another case: that model gets no columns in the dlt schema and no row count.
 
 **STOP**: show what fails and the plan, and get a yes before you edit code.
 

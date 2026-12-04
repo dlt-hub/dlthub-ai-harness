@@ -42,7 +42,9 @@ Pick the kind of job (`from dlt.hub import run`):
   The checks themselves are the work of the **data-quality** toolkit.
 - **A transformation is a `@run.pipeline` job** on the function that runs it, like a load.
 - **A dbt project is a `@run.pipeline` job** on the pipeline that runs it with `dlthub.dbt.run`: one project,
-  one pipeline, one job, named like its pipeline. It needs the dbt adapter of each destination it runs on.
+  one pipeline, one job, named like its pipeline. It needs the dbt adapter of each destination it runs on. Name
+  the pipeline, and so the job, and the target dataset in snake_case, like the dbt project and its models: the
+  naming rule of the (`create-dbt-models`) skill of the **transformations** toolkit.
 - **Other work is a `@run.job`**: table maintenance such as compaction or vacuum of Delta tables, an export,
   a notification. Start it after the load with a follow-up trigger. When it only reads, declare read data access
   (`configure-job-profiles`, step 3).

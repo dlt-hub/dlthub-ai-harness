@@ -60,6 +60,7 @@ The answer is usually in the log. Read it whole once, then work through it:
 - **A dbt job** (its code calls `dlthub.dbt.run`, or the log names a runner error such as `DBTProcessingError`):
   - **Platform-level failures stay here:** a `[setup]` failure (often a missing or conflicting dbt adapter), a missing secret of the job's profile, or a source dataset that its producer did not deliver (the producer rule above).
   - **Everything inside dbt goes to** the (`debug-dbt-run`) skill of the **transformations** toolkit. Hand over the environment, the job, the run number, the log lines and the failing model.
+  - **So does the warning `Relations that the dbt run completed were not found in dataset`**: the job run completes, but the models it names have no columns in the dlt schema and no row count. Their names are quoted or not in snake_case.
 - **Read the job definition when config looks suspect.** Profile, trigger, dependency groups and the arguments the job takes are all in it: see Step 3.
 
 ### Find the failed pipeline step
