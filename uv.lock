@@ -1,14 +1,14 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.15' and (platform_python_implementation == 'PyPy' or sys_platform == 'emscripten')",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
-    "(python_full_version >= '3.15' and platform_python_implementation == 'PyPy') or (python_full_version >= '3.15' and sys_platform == 'emscripten')",
-    "(python_full_version == '3.14.*' and platform_python_implementation == 'PyPy') or (python_full_version == '3.14.*' and sys_platform == 'emscripten')",
-    "python_full_version < '3.14' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and (platform_python_implementation == 'PyPy' or sys_platform == 'emscripten')",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version < '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version < '3.14' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten' or python_full_version < '3.12' and (platform_python_implementation == 'PyPy' or sys_platform == 'emscripten')",
 ]
 
 [[package]]
@@ -475,7 +475,7 @@ wheels = [
 
 [[package]]
 name = "dlt"
-version = "1.33.0a5"
+version = "1.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -507,9 +507,9 @@ dependencies = [
     { name = "tzdata" },
     { name = "win-precise-time", marker = "python_full_version < '3.13' and os_name == 'nt'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5a/c4/0804df6256b7e8d00492a41347956521ecb4db21ee300b9921fc01fb70a1/dlt-1.33.0a5.tar.gz", hash = "sha256:d5a59f95014cd670b97debbc376ef6dff5a628786dfce7f5bdd5bb52ce3a192f", size = 1354936, upload-time = "2026-12-01T07:30:52.409Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/11/bd/ab4a545eb49ba9f56f6795244cfa5a38e71c81faa27f4cdf7a4f60b11760/dlt-1.33.0.tar.gz", hash = "sha256:0a107848a848b1924f40127f401a6b3288f384f92a3c49f6fadd3b258a429539", size = 1364246, upload-time = "2026-12-02T22:57:25.066Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/39/3ad2961db501891096d8c92f8ed7c525664b16885ae1ceb91cae30987a3f/dlt-1.33.0a5-py3-none-any.whl", hash = "sha256:da04f5d631e1dbcb1ed913ce0bac61c68ca0f946d4cb954feb08eb02c96bd1b8", size = 1652160, upload-time = "2026-12-01T07:30:47.597Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/20/84ea3d6ec5468e4f63535d8afd9b93a47ed02fff5db39f2dae1ae4640e6f/dlt-1.33.0-py3-none-any.whl", hash = "sha256:9eaca253a17af574e108abfc64cb2a5f1eccae765723f2e13c9a7e0c0a77dc7a", size = 1661465, upload-time = "2026-12-02T22:57:19.358Z" },
 ]
 
 [package.optional-dependencies]
@@ -520,11 +520,11 @@ hub = [
 
 [[package]]
 name = "dlthub"
-version = "0.33.0a1"
+version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/df/14/a1f8d8b0b5717d0217ba85d7b35bfa8bfbd4f8931e4b04bc8ae4d1aab6a3/dlthub-0.33.0a1.tar.gz", hash = "sha256:dcf2408bbecbd3e9b32612d29980176eb064a8be377563ecf44afd300b921dda", size = 199093, upload-time = "2026-11-30T23:26:33.459Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/f3/f89d5b51f48509e234f748c91f78eb10da12c5ac563e584e3c1fd0a9d261/dlthub-0.33.0.tar.gz", hash = "sha256:a45392f0c3b78ad8bd549ec681508b969b99e48c12fc9f7f51e999dc6582398d", size = 199099, upload-time = "2026-12-02T19:36:03.154Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0c/54/17382151eb232616a86719fb25fa76952a0ff27b9814465ff1c534370b19/dlthub-0.33.0a1-py3-none-any.whl", hash = "sha256:2283966d10c2cdbfdeb55c0b2652c9764947d2dbb7bf922455919b46fac198c3", size = 261370, upload-time = "2026-11-30T23:26:31.454Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/37/359c98a2c751ca9164c56ab3ecc3e544305849c4186e4a3dddcd658f5134/dlthub-0.33.0-py3-none-any.whl", hash = "sha256:bf309614754f103a8567e0c7fe286679cb4aff8afacfdd5d948724c321b4b6ce", size = 261343, upload-time = "2026-12-02T19:36:00.886Z" },
 ]
 
 [[package]]
@@ -588,7 +588,7 @@ test = [
 
 [[package]]
 name = "dlthub-client"
-version = "0.33.0a0"
+version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -602,9 +602,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/55/14b36c8e8be1125621225208e2809aa3f439d9c4b7fdbd61f477a8c22224/dlthub_client-0.33.0a0.tar.gz", hash = "sha256:3e0d8025fa9e1db0acb942eece3b0f127db8ac238b8c199b83c802f10c8900f4", size = 327027, upload-time = "2026-11-29T21:28:39.483Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/dc/02b1c3e90d3feafa7fffadd7fcbd7b2fec652bfb843af95e44304aa6221e/dlthub_client-0.33.0.tar.gz", hash = "sha256:5249beaa34445cd2be9311ca4897167236d96cfde8f92c13d323843d2ec4b2ea", size = 327088, upload-time = "2026-12-02T22:12:00.525Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/33/62ed8a867ab6108afe157e94645762895fba4a3e5ccef9f1d2fd5e9f6ad2/dlthub_client-0.33.0a0-py3-none-any.whl", hash = "sha256:912ccd33e9fb7dfe7489e50e5c29f1b6bfadf63d94556a3f6398199dd22d166a", size = 550311, upload-time = "2026-11-29T21:28:42.969Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/7a/99f24e19dadf6df5c168bed6d3f3b824e5df4ba4e147a9b8532c916e9f9c/dlthub_client-0.33.0-py3-none-any.whl", hash = "sha256:b6d08b13662b00d911e9474e3121b92a0c630562cc63c444f68e754187a05d81", size = 550285, upload-time = "2026-12-02T22:11:58.251Z" },
 ]
 
 [[package]]
@@ -847,8 +847,8 @@ name = "httpcore2"
 version = "2.13.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
-    { name = "truststore", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
+    { name = "h11" },
+    { name = "truststore" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/cb/f3/1db7aa2bc2524062192bb0e0323969492d1883152a232fe36eea65f4e35c/httpcore2-2.13.1.tar.gz", hash = "sha256:e0aa977abe17e69a3b820a24542a6fa88702676d83880b8d194dcd18408e5103", size = 68071, upload-time = "2026-09-23T07:47:22.372Z" }
 wheels = [
@@ -946,7 +946,7 @@ name = "importlib-metadata"
 version = "9.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "zipp", marker = "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')" },
+    { name = "zipp" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a9/01/15bb152d77b21318514a96f43af312635eb2500c96b55398d020c93d86ea/importlib_metadata-9.0.0.tar.gz", hash = "sha256:a4f57ab599e6a2e3016d7595cfd72eb4661a5106e787a95bcc90c7105b831efc", size = 56405, upload-time = "2026-03-20T06:42:56.999Z" }
 wheels = [
@@ -2378,7 +2378,7 @@ name = "pyzmq"
 version = "27.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "python_full_version < '3.15' and implementation_name == 'pypy'" },
+    { name = "cffi", marker = "implementation_name == 'pypy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/04/0b/3c9baedbdf613ecaa7aa07027780b8867f57b6293b6ee50de316c9f3222b/pyzmq-27.1.0.tar.gz", hash = "sha256:ac0765e3d44455adb6ddbf4417dcce460fc40a05978c08efdf2948072f6db540", size = 281750, upload-time = "2025-09-08T23:10:18.157Z" }
 wheels = [
@@ -2797,8 +2797,8 @@ name = "secretstorage"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
-    { name = "jeepney", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
+    { name = "cryptography" },
+    { name = "jeepney" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [

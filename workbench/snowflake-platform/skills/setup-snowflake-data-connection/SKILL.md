@@ -13,8 +13,8 @@ has profiles of its own, `ci-write` and `ci-read` for example (`add-environment-
 same with them.
 
 **Reference**: (`configure-job-profiles`) steps 2 and 3 · (`setup-secrets`) ·
-https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake · in a clone of the plugin repository
-(`dlthub-on-snowflake-starter`), `README.md` § Loading into Snowflake and § Environments
+https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake · `README.md` § Loading into Snowflake and
+§ Environments
 
 Ask one question per step. Write nothing until step 7.
 

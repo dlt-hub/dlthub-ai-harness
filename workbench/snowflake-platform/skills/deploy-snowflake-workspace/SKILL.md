@@ -9,9 +9,8 @@ argument-hint: "[job-name] [environment]"
 Deploy builds a workspace image from your code, pushes it to Snowflake and creates one Snowflake task per batch
 job. Then each job run is a job service that runs the image.
 
-**Reference**: `uv run dlthub snowflake deploy --help` · in a clone of the plugin repository
-(`dlthub-on-snowflake-starter`), `README.md` § Daily commands and `docs/ARCHITECTURE.md` § Concept mapping and
-§ Limitations
+**Reference**: `uv run dlthub snowflake deploy --help` · `README.md` § Daily commands · `docs/ARCHITECTURE.md`
+§ Concept mapping and § Limitations
 
 Before you start, (`prepare-deployment`) found the workspace ready (the jobs, their triggers, a local debug run of each
 job, production-safe scripts), and the workspace setup and the data connection are done. When one is missing, go

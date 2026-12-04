@@ -1,6 +1,3 @@
-# TEMPORARY: docs root (remove before merge)
-* Read the dlt and dlthub docs from https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/devel/ in place of https://dlthub.com/docs/: every docs link below, and every one in the skills, has its counterpart there (for example `.../docs/devel/hub/pipeline-operations/profiles.md`). The `llms.txt` indexes are not built for devel: read https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/llms.txt and https://feat-snowflake-improvements-docs.services4758.workers.dev/docs/hub/llms.txt, and open the pages they list under `.../docs/devel/`.
-
 # setup
 * If the project root has no workspace (no `.dlt/.workspace`), create it with `uvx dlthub-init@latest`: it adds the workspace, its dependencies and the `init` toolkit for this agent. If it fails, run `uvx --from dlt@latest dlthub init --agent`.
 * In a new session, verify that `uv run dlthub --version` works, unless a uv command already ran. If it fails, run `uv sync` in the project root and check again.

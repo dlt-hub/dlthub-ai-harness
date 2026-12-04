@@ -9,12 +9,11 @@ argument-hint: "[connection-name]"
 Get one local workspace ready to deploy to Snowflake. At the end, `uv run dlthub snowflake info` shows the
 connection, the role and the workspace schema without errors.
 
-**Reference**: `uv run dlthub snowflake info --help` · in a clone of the plugin repository
-(`dlthub-on-snowflake-starter`), `README.md` § Getting started, step 3, and `docs/ARCHITECTURE.md` § Data residency
-options and § Limitations
+**Reference**: `uv run dlthub snowflake info --help` · `README.md` § Getting started, step 3 ·
+`docs/ARCHITECTURE.md` § Data residency options and § Limitations
 
-The runner must be installed in the account, and the user's role must be granted (`README.md` § Getting started,
-steps 1–2). Both are admin work: when a step below fails because of them, go to step 6.
+The runner must be installed in the account, and the user's role must be granted. Both are admin work: when a step
+below fails because of them, go to step 6.
 
 **Handed over from another toolkit?** The pipelines or transformation scripts and their destination are in the
 session already: carry them into this setup and the job declaration without discovering them again.
@@ -52,7 +51,9 @@ docker info --format '{{.ServerVersion}}'
 - `snow` missing: the user installs the Snowflake CLI (https://docs.snowflake.com/en/developer-guide/snowflake-cli/installation/installation).
 - `docker info` fails: the user starts docker. Deploy cannot build images without it.
 
-The workspace runs on `dlt`, `dlthub` and `dlthub-snowflake`. If `dlthub-client` is installed
+The workspace runs on `dlt`, `dlthub` and `dlthub-snowflake`, each a dependency in `pyproject.toml`, so that
+`uv sync` keeps them. `uv run dlthub ai status` warns when `dlthub-snowflake` is not one and prints the `uv add`
+command to run. If `dlthub-client` is installed
 (`uv pip show dlthub-client`), remove it: its commands and MCP tools collide with the Snowflake ones. Drop the `hub`
 extra from the `dlt` dependency and depend on `dlthub` directly in `pyproject.toml` (`uv remove dlthub-client` if it
 is a direct dependency), then run `uv sync`.
@@ -64,7 +65,7 @@ uses (`setup-snowflake-destination`, step 2). Its role is the role that the admi
 Snowflake tasks as this role, and the jobs run as it.
 
 **Never read `~/.snowflake/connections.toml` or a key file.** Ask the user for the connection name (`$ARGUMENTS`
-when given). If they have none, show them the block to add, from `README.md` § Getting started, step 3:
+when given). If they have none, show them the block to add:
 
 ```toml
 [dlthub]
@@ -100,8 +101,8 @@ connection_name = "dlthub"   # else the default Snowflake connection
 
 - Pick a short name for what the workspace does. Changing it later creates a new workspace schema.
 - If the admin installed the runner with other names than the defaults, add them under `[snowflake.deploy]`:
-  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app` (`DLTHUB_APP`) and
-  `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
+  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app`
+  (`DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`) and `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
 
 **STOP**: show the two settings and get a yes before you write them.
 
@@ -152,7 +153,7 @@ Errors that name an admin mean the runner is not installed, or the role has no g
 them. Write the user a short message for their admin with:
 - the account and the role from step 2;
 - the command from the error, or `make grant-role CONNECTION=<admin connection> DATABASE=<database> ROLE=<role>`;
-- a pointer to `admin/README.md` of the plugin repository.
+- a pointer to `admin/README.md` of the `dlthub-on-snowflake-starter` repository.
 
 The admin can run (`admin-install-spcs-context-runner`) in their own session.
 

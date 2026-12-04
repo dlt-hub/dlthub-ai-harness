@@ -34,7 +34,6 @@ auto_refresh_pipeline_mode = "drop_data"
 - A refresh run keeps the results of earlier data quality checks.
 - dlt warns about a job that sets the mode together with `refresh_propagation="block"`: block stops its refresh
   runs.
-- It needs dlt 1.30.1a0 or later, for local and for remote runs.
 
 ## Which jobs a refresh reaches
 

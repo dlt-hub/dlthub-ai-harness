@@ -1,7 +1,7 @@
 {
   "name": "dlthub-init-skills",
   "description": "Build a minimal custom REST API pipeline and deploy it to the dltHub platform after running uvx dlthub-init. Requires dltHub Platform.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "ScaleVector GmbH"
   },

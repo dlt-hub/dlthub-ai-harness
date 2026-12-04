@@ -56,7 +56,7 @@ with no change in what the agent found.
 - List what the agent decides with, and prefer skills to rules.
 - A skill from a toolkit that is not a declared dependency is optional: the run skips it where the
   workspace did not install it. A rule must come from the toolkit or a dependency.
-- Up to dlt 1.33.0a4 pydantic-ai inlined every listed skill too, so size an agent on an older
+- Before dlt 1.33.0 pydantic-ai inlined every listed skill too, so size an agent on an older
   runtime as if each skill were a rule.
 
 ## Data: hook or restore

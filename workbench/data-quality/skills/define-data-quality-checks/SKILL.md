@@ -52,12 +52,12 @@ that table does not make for you:
   [derive checks from schema hints](https://dlthub.com/docs/hub/data-quality.md#derive-checks-from-schema-hints).
 - **A key without a hint**: `is_primary_key` when the column identifies a record, `is_unique` when nulls are allowed.
 - **A key that must exist in another table**: this needs the `references` hint on the resource, then `references()`
-  checks it. See [references](https://dlthub.com/docs/hub/data-quality.md#references). Until the hint is loaded, the
+  checks it. See [references](https://dlthub.com/docs/hub/data-quality.md#reference-check). Until the hint is loaded, the
   query of step 1 is the trial.
 - **A rule on rows**: `case("<SQL condition>", name="<readable_name>")`. A row fails when the condition is null, so
   write `col IS NULL OR col >= 0` when nulls are fine.
 - **Freshness**: take `max_age` from the lag you measured in step 1, with a margin. See
-  [freshness](https://dlthub.com/docs/hub/data-quality.md#freshness).
+  [freshness](https://dlthub.com/docs/hub/data-quality.md#freshness-check).
 - **A rule on a rate** ("at most 1% nulls"): built-in row checks pass only with 0 failing rows. This is a
   [custom check](https://dlthub.com/docs/hub/data-quality/advanced.md#custom-checks-and-metrics).
 
