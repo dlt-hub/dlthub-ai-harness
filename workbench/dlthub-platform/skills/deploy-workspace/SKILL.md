@@ -46,6 +46,8 @@ uv run dlthub deploy --show-requirements    # what the platform installs; needs 
   [Dependency groups](https://dlthub.com/docs/hub/pipeline-operations/job-configuration.md#dependency-groups).
 - **Every file of the project folder is uploaded**, unless `.gitignore` excludes it. Exclude data, state and
   scratch folders: a large upload fails with `HTTP 413`.
+- **A dbt job needs its adapter on the platform.** `--show-requirements` must list the dbt adapter of the
+  destination of each environment that you deploy to. When it doesn't, go back to (`prepare-deployment`), item 4.
 
 ## 2. Check what the deployment changes
 
@@ -135,7 +137,11 @@ uv run dlthub run <job> -f      # deploys the code first, starts one job run, fo
 - `skipped the job because one or more upstream freshness checks failed`: the upstream job has no completed job
   run yet. Run the upstream job first. No job run is recorded for a skipped start.
 - After a good job run, check the data with the toolkit that built the pipeline, for example
-  **rest-api-pipeline** → `validate-data`.
+  **rest-api-pipeline** → `validate-data`. A dbt job: the job run runs `dbt deps`, `dbt seed` and `dbt run` only,
+  no dbt tests and no snapshots. A model has a row count only where the dbt adapter reports one (tables and
+  incremental models on Postgres and BigQuery, incremental models on Snowflake) or the job sets `count_rows`.
+  Check the models with the validation step of **transformations** → `create-dbt-models` (or
+  `connect-dbt-project` for an existing project).
 
 ## 5. Switch the schedules of the new jobs on
 
