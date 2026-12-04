@@ -38,8 +38,10 @@ one that fails with the skill named, then come back.
 3. `write_disposition` is what the user wants in production: `merge` or `append` for incremental loads, `replace`
    only for full refreshes.
 4. Every package that the jobs import is in `pyproject.toml` and `uv.lock`: a deployment installs only those.
-   A dbt job also needs `dlthub[dbt]` and the dbt adapter of each destination it runs on: dbt loads an adapter by
-   name, so no import shows it.
+   A dbt job also needs `dlthub[dbt]==0.33.1a0` and the dbt adapter of each destination it runs on: dbt loads an
+   adapter by name, so no import shows it. Pin the exact version: the stable `dlthub` 0.33.0 has no `dlthub.dbt`,
+   and `dlt[hub]` 1.33 accepts only `dlthub` 0.33.x. The runner's docs are its README in the installed package,
+   `dlthub/dbt/README.md` under the `site-packages` of the workspace venv.
 5. Transformations: when the production destination differs from dev, check the SQL dialect of each
    transformation job first, with the skill of its engine in the **transformations** toolkit. A job that runs
    `@dlt.hub.transformation` functions: (`debug-transformation`). A job that calls `dlthub.dbt.run`:

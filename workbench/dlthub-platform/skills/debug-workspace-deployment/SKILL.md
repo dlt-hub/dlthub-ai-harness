@@ -71,8 +71,7 @@ The log names the job's failure. For a pipeline job, the trace names the step an
    `load`) before you raise `max_chars`. A `load` failure rarely needs the `extract` metrics.
 3. `dlthub_get_pipeline_run` for a partial load: some load packages are complete and others are not.
 
-For a dbt job, a trace with only a failed `extract` step means dbt stopped before it ran a model: in `deps`, `seed`, parse, compile or the connection. A failed `load` step lists each model that failed, with dbt's message.
-<!-- TODO: verify when dlthub#463 is released -->
+For a dbt job, read the step and the exception together. A failed `extract` step with `DBTProcessingError` means dbt stopped before it ran a model: in `dbt deps`, `dbt seed`, or a project that does not compile. A failed `extract` step with `DbtJobConfigurationError` is a wrong argument or config of `dlthub.dbt.run`, and with `DbtRunReportFailed` dbt built the models and only the report failed. A failed `load` step lists each model that failed, with dbt's message (`DBTProcessingError`, or `IncrementalSchemaOutOfSyncError` for an incremental model whose columns changed). The runner's README in the installed package (`dlthub/dbt/README.md` under `site-packages`) has the full table.
 
 An agent job's structured output comes back from `dlthub_get_job_run_result` or `uv run dlthub job runs result <run id>`, and is also written to the end of its run log under a `Result` banner; `workspace-tasks-reference.md` says how to read both.
 
@@ -89,7 +88,7 @@ uv run dlthub deploy --show-requirements            # what the platform installs
 Common causes when the log points at configuration:
 
 - **Missing dependencies** in `pyproject.toml`: all packages must be declared, not just installed locally.
-- **A dbt adapter missing for the destination of the job's profile**, or a dbt project that expects its own `profiles.yml`: (`prepare-deployment`), item 4 of "Safe for production".
+- **`dlthub[dbt]` or the dbt adapter missing for the destination of the job's profile**: (`prepare-deployment`), item 4 of "Safe for production". dbt never reads a `profiles.yml` in a job: it connects with the destination and credentials of the job's pipeline.
 - **Another dlt version than on this machine**: the `[setup]` lines of the log show what was installed (`+ dlt==...`). Without `uv.lock` the platform installs the latest release of every dependency that is not pinned. Run `uv lock` and deploy.
 - **Secrets not configured for the profile of the job**: a job runs with the profile that the deployment gave it, in its environment. The run record names it, `prod` for example: ask the user to check its secrets file, `.dlt/prod.secrets.toml`. Never open it yourself.
 - **A variable not set in the scope the run used**: `dlthub_list_variables` lists the names per scope, one per profile

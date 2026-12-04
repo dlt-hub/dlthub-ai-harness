@@ -137,10 +137,11 @@ uv run dlthub run <job> -f      # deploys the code first, starts one job run, fo
 - `skipped the job because one or more upstream freshness checks failed`: the upstream job has no completed job
   run yet. Run the upstream job first. No job run is recorded for a skipped start.
 - After a good job run, check the data with the toolkit that built the pipeline, for example
-  **rest-api-pipeline** → `validate-data`. A dbt job: the job run does not run its dbt tests, and row counts can be
-  empty. Check the models with the validation step of **transformations** → `create-dbt-models` (or
+  **rest-api-pipeline** → `validate-data`. A dbt job: the job run runs `dbt deps`, `dbt seed` and `dbt run` only,
+  no dbt tests and no snapshots. A model has a row count only where the dbt adapter reports one (tables and
+  incremental models on Postgres and BigQuery, incremental models on Snowflake) or the job sets `count_rows`.
+  Check the models with the validation step of **transformations** → `create-dbt-models` (or
   `connect-dbt-project` for an existing project).
-  <!-- TODO: verify when dlthub#463 is released -->
 
 ## 5. Switch the schedules of the new jobs on
 

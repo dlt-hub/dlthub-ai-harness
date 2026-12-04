@@ -103,7 +103,7 @@ uv run dlthub job trigger <selector> --refresh  # every deployed job that matche
 | a job with `refresh_propagation="block"` | gets no refresh, and nothing behind it |
 | a dbt job | `dlthub.dbt.run` ignores the refresh signal: the job reloads its models only when its code passes `--full-refresh` in a refresh run (**transformations** → `run-transformations-in-jobs`, step 5). Read the job code and say which models it rebuilds. What `auto_refresh_pipeline_mode` does to the pipeline of a dbt job is not verified yet: say so |
 
-<!-- TODO: verify when dlthub#463 is released -->
+<!-- TODO: verify on a deployed chain what a refresh run with auto_refresh_pipeline_mode does to a dbt job -->
 
 - So a chain that must reload together needs a freshness check on each link, not only a follow-up trigger.
 - `--dry-run` lists the jobs that the selector matches, not the ones that the refresh reaches. Read them from
