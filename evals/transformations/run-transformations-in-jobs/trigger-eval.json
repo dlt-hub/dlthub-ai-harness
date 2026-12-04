@@ -32,6 +32,14 @@
     "should_trigger": true
   },
   {
+    "query": "run my dbt models after the ingestion",
+    "should_trigger": true
+  },
+  {
+    "query": "the hubspot load job runs hourly. the dbt marts should run right after it on the same window, and a refresh should rebuild the incremental models",
+    "should_trigger": true
+  },
+  {
     "query": "make my transformation incremental on created_at",
     "should_trigger": false,
     "by_workspace": {
@@ -108,6 +116,26 @@
       "with-rest-api-and-transformations": {
         "should_trigger": false,
         "expect": "troubleshoot-pipeline-run"
+      }
+    }
+  },
+  {
+    "query": "write dbt models for my CDM and run them once locally",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-dbt-models"
+      }
+    }
+  },
+  {
+    "query": "my dbt job fails with DBTProcessingError in stg_deals when I run it with dlthub local run",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "debug-dbt-run"
       }
     }
   }
