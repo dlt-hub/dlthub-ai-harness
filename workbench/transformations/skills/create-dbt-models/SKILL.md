@@ -226,6 +226,10 @@ dbt models validated. What would you like to do next?
 
 For a chain, use (`run-transformations-in-jobs`): the job runs `dbt_pipeline` of the run script. For a deployment, pass on the pipeline name, the dbt project folder and the run script. A DuckDB file is on the disk of the machine that runs the job: deployed jobs on different machines don't share it.
 
+## Update after the destination context changed
+
+`create-ontology` or `generate-cdm` hands over a list of changes of `destination-context.md`. Change only the models that read a table, a join or a filter of the list, and their tests. Show the user each change, wait for confirmation, then run and validate the changed models as in steps 8 and 9. The destination toolkit then brings its own objects on the model in sync.
+
 ## Output
 
 - the dbt project, for example `dbt_<cdm-name>/`: `dbt_project.yml`, `models/staging/_sources.yml`, staging, intermediate and mart models with their `.yml`, seeds, snapshots (when the user chose them), singular tests, `macros/dlt_load_id.sql`
