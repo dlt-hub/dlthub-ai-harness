@@ -1,6 +1,6 @@
 ---
 name: run-transformations-in-jobs
-description: "Use when transformations or dbt models should run as jobs after their ingestion: a transformation or a dbt project (dlthub.dbt.run) that waits for fresh data, a check that stops the jobs behind it, a refresh or backfill of the chain, the interval of microbatch models, for a chain of jobs, one pipeline and dataset per step, connected with freshness checks. Not for the incremental (create-incremental-transformation), writing dbt models (create-dbt-models) or one job and its triggers (define-and-debug-jobs-locally)."
+description: "Use when transformations or dbt models should run as jobs after their ingestion: a transformation or a dbt project (dlthub.dbt.run) that waits for fresh data, a check that stops the jobs behind it, a refresh or backfill of the chain, the interval of microbatch models, for a chain of jobs, one pipeline and dataset per step, connected with freshness checks. Not for the incremental (create-incremental-transformation), writing dbt models (create-dbt-models), a dbt project that does not run with dlthub.dbt.run yet (connect-dbt-project) or one job and its triggers (define-and-debug-jobs-locally)."
 argument-hint: "[first-job]"
 ---
 
@@ -27,8 +27,8 @@ The docs page has the full example. This skill says what to decide and what to c
 **Requires:** the transformations run ((`create-transformation`)) and are incremental
 ((`create-incremental-transformation`)).
 
-**A dbt step requires:** the models run with `dlthub.dbt.run` and were validated ((`create-dbt-models`), or the
-skill for an existing dbt project). Table and view models rebuild in every job run. Incremental and microbatch models are
+**A dbt step requires:** the models run with `dlthub.dbt.run` and were validated ((`create-dbt-models`), or
+(`connect-dbt-project`) for an existing dbt project). Table and view models rebuild in every job run. Incremental and microbatch models are
   the user's choice in the project: this skill gives them the interval and the refresh.
 
 ## Blockers
