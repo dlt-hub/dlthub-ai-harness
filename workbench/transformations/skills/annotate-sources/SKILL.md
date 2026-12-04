@@ -25,6 +25,10 @@ All `.dlthub/ontology/` files are written under `<project_root>/.dlthub/ontology
 
 ## Steps
 
+### 0. Check for a dbt project
+
+Run `git ls-files '*dbt_project.yml' ':!:**/dbt_packages/**'`. When the repo has a dbt project that no Python file runs with `dlthub.dbt.run`, ask the user: build a new data model (continue here), or run the existing project on dltHub (use (`connect-dbt-project`) and stop here).
+
 ### 1. Check dlt pipelines exist
 
 Use `list_pipelines` MCP tool to list all local dlt pipelines.

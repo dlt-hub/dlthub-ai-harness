@@ -1,7 +1,7 @@
 # Transformations workflow
 
 ## Workflow Entry
-**ALWAYS** start with (`annotate-sources`).
+**ALWAYS** start with (`annotate-sources`). A dbt project in this repo that the user wants to run on dltHub starts at (`connect-dbt-project`) instead.
 
 ## Core workflow
 1. (`annotate-sources`)
@@ -12,7 +12,7 @@
    - (`create-dbt-models`) — a dbt project run with `dlthub.dbt.run`, when the user wants dbt
 
 ## Extend and harden
-(`create-incremental-transformation`), (`run-transformations-in-jobs`), (`debug-transformation`), (`debug-dbt-run`)
+(`create-incremental-transformation`), (`run-transformations-in-jobs`), (`debug-transformation`), (`debug-dbt-run`), (`connect-dbt-project`) to resync the sources of a dbt project after a source pipeline changed
 
 ## Handover to other toolkits
 
@@ -21,4 +21,4 @@
 
 ### Outgoing (from transformations)
 - **data-exploration** — from (`create-dbt-models`) when the models are validated and the user wants to explore or visualise them; pass on the destination and the target dataset
-- **data-quality** — from (`create-dbt-models`) when the user wants checks on the models; pass on the destination, the target dataset and that the declared dbt tests did not run
+- **data-quality** — from (`create-dbt-models`) or (`connect-dbt-project`) when the user wants checks on the models; pass on the destination, the target dataset and that the declared dbt tests did not run

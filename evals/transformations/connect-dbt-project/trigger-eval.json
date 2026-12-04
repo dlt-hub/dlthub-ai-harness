@@ -1,0 +1,22 @@
+[
+  {"query": "I already have a dbt project in ./analytics that runs with cron and dbt Cloud, can I just run it on dltHub instead?", "should_trigger": true},
+  {"query": "our dbt project in this repo runs from an Airflow DAG today. make it run with dlthub.dbt.run on the same snowflake data that dlt loads", "should_trigger": true},
+  {"query": "the hubspot pipeline has new tables since last week, update the sources of my dbt project so it sees them", "should_trigger": true},
+  {"query": "make the dbt project in dbt/ use dlt's destination credentials instead of our profiles.yml", "should_trigger": true},
+  {"query": "our dbt sources read a hard-coded raw schema. make them work with the dev and prod datasets of the dlt pipelines", "should_trigger": true},
+  {"query": "we have the jaffle_shop dbt models on top of the postgres data dlt loads. hook them up to the dltHub dbt runner", "should_trigger": true},
+  {"query": "the stripe pipeline renamed a few columns and dropped the disputes table, check what that breaks in my dbt sources.yml", "should_trigger": true},
+  {"query": "move the dbt models we run with dbt run in github actions over to dltHub, the workspace is already in this repo", "should_trigger": true},
+  {"query": "my dbt project has +schema staging and marts configs. how do I run it with the dlthub dbt runner without changing where the tables go?", "should_trigger": true},
+  {"query": "sources.yml in my dbt project is out of date with what dlt loads now, sync it", "should_trigger": true},
+  {"query": "build dbt models for my CDM: staging, intermediate and marts", "should_trigger": false},
+  {"query": "I want to model the data we loaded from hubspot and stripe into a customer 360", "should_trigger": false},
+  {"query": "run my dbt models every hour after the hubspot ingestion job, they already run with dlthub.dbt.run", "should_trigger": false},
+  {"query": "dlthub.dbt.run fails with DBTProcessingError on fct_orders, why?", "should_trigger": false},
+  {"query": "refactor stg_orders in my dbt project to use CTEs and rename the columns to our conventions", "should_trigger": false},
+  {"query": "add a staging model for the new hubspot tickets table to my dbt project", "should_trigger": false},
+  {"query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches", "should_trigger": false},
+  {"query": "write @dlt.hub.transformation functions that fill the CDM tables", "should_trigger": false},
+  {"query": "deploy my dbt job to dltHub and schedule it daily", "should_trigger": false},
+  {"query": "add unique and not_null tests to the marts of my dbt project", "should_trigger": false}
+]

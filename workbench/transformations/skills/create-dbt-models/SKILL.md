@@ -1,6 +1,6 @@
 ---
 name: create-dbt-models
-description: "Use when the user wants dbt models for their data model or their loaded data: a dbt project with staging, intermediate and mart models, built from the CDM of generate-cdm or from a business prompt, run on the pipeline's destination with dltHub's dbt runner (dlthub.dbt.run). Not for @dlt.hub.transformation scripts (create-transformation), an existing dbt project, incremental or microbatch models, or deploying the models."
+description: "Use when the user wants dbt models for their data model or their loaded data: a dbt project with staging, intermediate and mart models, built from the CDM of generate-cdm or from a business prompt, run on the pipeline's destination with dltHub's dbt runner (dlthub.dbt.run). Not for @dlt.hub.transformation scripts (create-transformation), an existing dbt project (connect-dbt-project), incremental or microbatch models, or deploying the models."
 argument-hint: "[pipeline-name]"
 ---
 
@@ -225,6 +225,8 @@ dbt models validated. What would you like to do next?
 ```
 
 For a chain, use (`run-transformations-in-jobs`): the job runs `dbt_pipeline` of the run script. For a deployment, pass on the pipeline name, the dbt project folder and the run script. A DuckDB file is on the disk of the machine that runs the job: deployed jobs on different machines don't share it.
+
+When the source pipeline gains, changes or drops tables later, (`connect-dbt-project`) resyncs `_sources.yml` with the dlt schema.
 
 ## Update after the destination context changed
 
