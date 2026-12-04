@@ -186,6 +186,10 @@ chain of jobs, the refresh of a dbt job is described in (`run-transformations-in
 - **A warning `Could not store the dlt schema`** does not fail the run: the models are built, but `dlt.dataset()`
   cannot read them and `_dlt_loads` has no row for the run. Usually the destination user cannot create
   `_dlt_version` and `_dlt_loads` in the dataset. Ask the user for the rights, or set `store_schema = false`.
+- **A warning `Relations that the dbt run completed were not found in dataset`** does not fail the run: the named
+  models are built, but they have no columns in the dlt schema and no row count. dbt quoted their names
+  (`quoting: identifier: true`, or a name not in snake_case such as `DimCustomer` on Postgres). Rename them in
+  snake_case and remove the quoting, see the naming rule of (`create-dbt-models`).
 - **`DbtRunResultsMissing`**: dbt finished without an error and wrote no `run_results.json` in the target folder.
   Check that the target folder is where the runner looks (section 1). If it is, the cause is not known: say so to the
   user.
