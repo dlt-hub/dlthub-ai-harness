@@ -1,6 +1,6 @@
 ---
 name: run-transformations-in-jobs
-description: "Use when transformations should run as jobs after their ingestion: a transformation that waits for fresh data, a check that stops the jobs behind it, a refresh or backfill of the chain, for a chain of jobs, one pipeline and dataset per step, connected with freshness checks. Not for the incremental (create-incremental-transformation) or one job and its triggers (define-and-debug-jobs-locally)."
+description: "Use when transformations or dbt models should run as jobs after their ingestion: a transformation or a dbt project (dlthub.dbt.run) that waits for fresh data, a check that stops the jobs behind it, a refresh or backfill of the chain, the interval of microbatch models, for a chain of jobs, one pipeline and dataset per step, connected with freshness checks. Not for the incremental (create-incremental-transformation), writing dbt models (create-dbt-models) or one job and its triggers (define-and-debug-jobs-locally)."
 argument-hint: "[first-job]"
 ---
 
@@ -15,15 +15,26 @@ A chain has one job for each step: an ingestion job, then one job for each trans
 pipeline and its own dataset. Freshness checks connect the jobs: a job runs only on data that the job before it
 finished, a failed check stops everything behind it, and a refresh of the first job reloads the whole chain.
 
+A step runs `@dlt.hub.transformation` functions or a dbt project with `dlthub.dbt.run`, and a chain can mix both.
+Find the engine of each step in its code first, and ask the user only when the code leaves it unclear. **For a dbt
+step, also read [dbt-jobs.md](dbt-jobs.md)**: it adds to steps 1, 2, 4, 5 and 6.
+
 The docs page has the full example. This skill says what to decide and what to check.
 
-**Requires:** the transformations run ((`create-transformation`)) and are incremental
-((`create-incremental-transformation`)).
+**Requires**
+- A transformation step: it runs ((`create-transformation`)) and is incremental
+  ((`create-incremental-transformation`)).
+- A dbt step: the models run with `dlthub.dbt.run` and were validated ((`create-dbt-models`), or the skill for an
+  existing dbt project).
 
 ## Blockers
 
 - **A refresh run drops or truncates data** in every job of the chain that sets `auto_refresh_pipeline_mode`.
   Name the jobs and get a yes.
+- **A refresh run of a dbt job rebuilds** its incremental and microbatch models from `interval.start` ([dbt-jobs.md](dbt-jobs.md), step 5).
+  Name the models and get a yes.
+- **The dbt tests of a project do not run in a job.** `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`
+  only: declared tests block nothing, and snapshots are not built. Block bad data with step 4 of [dbt-jobs.md](dbt-jobs.md).
 - **A local run is one job.** `dlthub local run` checks no freshness, starts no job behind it and passes no
   refresh on. The chain works as a chain only when it is deployed: that is the work of the installed platform
   toolkit, which also says what its platform supports. Start it with (`prepare-deployment`).
@@ -79,6 +90,9 @@ def transform_actions_costs() -> None:
   and no refresh.
 - **A rollup widens its window** before it runs its transformation:
   `dlt.current.interval.apply_full_days().apply_lag("0 0 * * *", count=3)`.
+
+- **Freshness waits for a job that runs on a schedule.** A job that an event starts counts as fresh after any
+  earlier success.
 
 ## 3. Know when a job starts
 
@@ -145,7 +159,8 @@ auto_refresh_pipeline_mode = "drop_sources"
   `dlt.current.interval.update(start=...)`.
 - **To reload one step and all behind it**, refresh that job, not the first one.
 
-**STOP**: name the jobs that the refresh reaches and what each one drops. Get an explicit yes.
+**STOP**: name the jobs that the refresh reaches and what each one drops, and the dbt models that it rebuilds. Get
+an explicit yes.
 
 ## 6. Test the chain on this machine
 
@@ -162,11 +177,12 @@ uv run dlthub local run transform_daily_costs --start 2026-11-01T00:00:00Z --end
   missing.
 - A check that fails ends the local run with exit code `1`.
 
-Done when the three datasets hold what two windows and one refresh should give. Freshness, the catch-up and the
+Done when the datasets hold what two windows and one refresh should give. Freshness, the catch-up and the
 cascade can only be seen in a deployment.
 
 ## Handovers
 
 - The cursor, the range and the write disposition of a transformation → (`create-incremental-transformation`).
+- The models, sources and tests of a dbt project → (`create-dbt-models`).
 - A job, its triggers and a failed local run → (`define-and-debug-jobs-locally`).
 - A deployment, a remote run or a schedule → (`prepare-deployment`): it hands over to the platform toolkit.

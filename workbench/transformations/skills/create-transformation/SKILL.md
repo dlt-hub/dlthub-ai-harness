@@ -1,6 +1,6 @@
 ---
 name: create-transformation
-description: "Use when the user wants the code that fills their data model: SQL or ibis transformations from the source tables into the CDM tables, run as a dlt pipeline, for a dlthub transformation script that loads the CDM tables."
+description: "Use when the user wants the code that fills their data model: SQL or ibis transformations from the source tables into the CDM tables, run as a dlt pipeline, for a dlthub transformation script that loads the CDM tables. Not for dbt models (create-dbt-models)."
 argument-hint: "[pipeline-name]"
 ---
 

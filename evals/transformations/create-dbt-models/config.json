@@ -1,0 +1,23 @@
+{
+  ".eval-workspaces": {
+    "with-rest-api-and-transformations": {
+      "toolkits": [
+        "rest-api-pipeline",
+        "transformations"
+      ]
+    },
+    "with-dbt-agent-skills": {
+      "toolkits": [
+        "rest-api-pipeline",
+        "transformations"
+      ],
+      "external_skills": [
+        {
+          "repo": "dbt-labs/dbt-agent-skills",
+          "ref": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+          "path": "skills/dbt/skills"
+        }
+      ]
+    }
+  }
+}
