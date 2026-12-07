@@ -57,6 +57,10 @@ The answer is usually in the log. Read it whole once, then work through it:
   - **A producer with a completed run** points at configuration: compare `[destination.<name>]` (type, location, project, dataset) in `.dlt/config.toml` and the profile's config with the producer's run record. A dataset "not found in location", or a table missing from a dataset a completed run loaded, means the two point at different places.
 - **Check the neighbouring runs before calling a failure intermittent.** Recurrence is the test. `uv run dlthub job runs list <name_or_selector>` shows the runs before and after this one. If they are clean, the failure is a one-off. If you did not look, you do not know. `dlthub_list_pipelines {"pipeline_name": "<name>", "days": 7}` gives the failures and the success ratio of the week.
 - **A job that did not run at all may have been skipped.** A start that a freshness check stops leaves no job run. Started by hand it prints `The runtime skipped the job because one or more upstream freshness checks failed` with the upstream job and the reason: the fix is the upstream job (`schedule-batch-jobs`).
+- **A dbt job** (its code calls `dlthub.dbt.run`, or the log names a runner error such as `DBTProcessingError`):
+  - **Platform-level failures stay here:** a `[setup]` failure (often a missing or conflicting dbt adapter), a missing secret of the job's profile, or a source dataset that its producer did not deliver (the producer rule above).
+  - **Everything inside dbt goes to** the (`debug-dbt-run`) skill of the **transformations** toolkit. Hand over the environment, the job, the run number, the log lines and the failing model.
+  - **So does the warning `Relations that the dbt run completed were not found in dataset`**: the job run completes, but the models it names have no columns in the dlt schema and no row count. Their names are quoted or not in snake_case.
 - **Read the job definition when config looks suspect.** Profile, trigger, dependency groups and the arguments the job takes are all in it: see Step 3.
 
 ### Find the failed pipeline step
@@ -67,6 +71,8 @@ The log names the job's failure. For a pipeline job, the trace names the step an
 2. `dlthub_get_pipeline_run_trace` of the failed one, at the default `detail`. Narrow `step` (`extract`, `normalize`,
    `load`) before you raise `max_chars`. A `load` failure rarely needs the `extract` metrics.
 3. `dlthub_get_pipeline_run` for a partial load: some load packages are complete and others are not.
+
+For a dbt job, read the step and the exception together. A failed `extract` step with `DBTProcessingError` means dbt stopped before it ran a model: in `dbt deps`, `dbt seed`, or a project that does not compile. A failed `extract` step with `DbtJobConfigurationError` is a wrong argument or config of `dlthub.dbt.run`, and with `DbtRunReportFailed` dbt built the models and only the report failed. A failed `load` step lists each model that failed, with dbt's message (`DBTProcessingError`, or `IncrementalSchemaOutOfSyncError` for an incremental model whose columns changed). The runner's README in the installed package (`dlthub/dbt/README.md` under `site-packages`) has the full table.
 
 An agent job's structured output comes back from `dlthub_get_job_run_result` or `uv run dlthub job runs result <run id>`, and is also written to the end of its run log under a `Result` banner; `workspace-tasks-reference.md` says how to read both.
 
@@ -83,6 +89,7 @@ uv run dlthub deploy --show-requirements            # what the platform installs
 Common causes when the log points at configuration:
 
 - **Missing dependencies** in `pyproject.toml`: all packages must be declared, not just installed locally.
+- **`dlthub[dbt]` or the dbt adapter missing for the destination of the job's profile**: (`prepare-deployment`), item 4 of "Safe for production". dbt never reads a `profiles.yml` in a job: it connects with the destination and credentials of the job's pipeline.
 - **Another dlt version than on this machine**: the `[setup]` lines of the log show what was installed (`+ dlt==...`). Without `uv.lock` the platform installs the latest release of every dependency that is not pinned. Run `uv lock` and deploy.
 - **Secrets not configured for the profile of the job**: a job runs with the profile that the deployment gave it, in its environment. The run record names it, `prod` for example: ask the user to check its secrets file, `.dlt/prod.secrets.toml`. Never open it yourself.
 - **A variable not set in the scope the run used**: `dlthub_list_variables` lists the names per scope, one per profile
@@ -108,6 +115,8 @@ Then, after the user agrees:
 - **Stop a job run that should not continue** → (`maintain-dlthub-jobs`), step 4.
 - **A fix in the code or in a trigger** → (`define-and-debug-jobs-locally`), then deploy and run the job once:
   `uv run dlthub run <job> -f` (`deploy-workspace`, step 6).
+- **A fix in a dbt model** → (`debug-dbt-run`) of the **transformations** toolkit, then deploy and run the job
+  once.
 - **A changed secret or variable** → (`maintain-dlthub-jobs`), step 6. It needs no deployment.
 - **Wrong data is loaded and must be loaded again** → a refresh run, only after the user confirms: it drops or
   truncates production data, and it reaches other jobs (`schedule-batch-jobs`, step 5).
