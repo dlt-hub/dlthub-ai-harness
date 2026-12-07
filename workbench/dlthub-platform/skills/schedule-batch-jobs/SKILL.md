@@ -101,7 +101,7 @@ uv run dlthub job trigger <selector> --refresh  # every deployed job that matche
 | a job with a freshness check on it | starts when that refresh run completes, with `refresh` true and its own interval from `interval.start`. The jobs with a freshness check on it follow in the same way, down the chain |
 | a job that only follows with `.success` | starts after the refresh run, with `refresh` false: it reloads nothing |
 | a job with `refresh_propagation="block"` | gets no refresh, and nothing behind it |
-| a dbt job | `dlthub.dbt.run` ignores the refresh signal: the job reloads its models only when its code passes `--full-refresh` in a refresh run (**transformations** → `run-transformations-in-jobs`, step 5). Read the job code and say which models it rebuilds. What `auto_refresh_pipeline_mode` does to the pipeline of a dbt job is not verified yet: say so |
+| a dbt job | `dlthub.dbt.run` ignores the refresh signal: the job reloads its models only when its code passes `--full-refresh` in a refresh run (**transformations** → `run-transformations-in-jobs`, `dbt-jobs.md` step 5). Read the job code and say which models it rebuilds. What `auto_refresh_pipeline_mode` does to the pipeline of a dbt job is not verified yet: say so |
 
 <!-- TODO: verify on a deployed chain what a refresh run with auto_refresh_pipeline_mode does to a dbt job -->
 
