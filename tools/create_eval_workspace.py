@@ -11,9 +11,18 @@ config.json format:
     {
         ".eval-workspaces": {
             "init-only": {"toolkits": []},
-            "with-rest-api": {"toolkits": ["rest-api-pipeline"]}
+            "with-rest-api": {"toolkits": ["rest-api-pipeline"]},
+            "with-dbt-agent-skills": {
+                "toolkits": ["transformations"],
+                "external_skills": [
+                    {"repo": "<owner>/<repo>", "ref": "<commit>", "path": "<skills folder>"}
+                ]
+            }
         }
     }
+
+`external_skills` copies the skills of another GitHub repo into the workspace, at a pinned commit,
+to test a skill next to skills that users install from elsewhere.
 """
 
 import argparse
@@ -22,10 +31,12 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EVALS_DIR = ROOT / "evals" / ".evals"
+SKILLS_ROOTS = {"claude": ".claude", "cursor": ".cursor", "codex": ".agents"}
 
 
 def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess:
@@ -132,9 +143,25 @@ def create_single_workspace(
     return workspace
 
 
+def install_external_skills(workspace: Path, sources: list[dict], agent: str = "claude") -> None:
+    """Copy the skills of other GitHub repos, at a pinned commit, into the workspace."""
+    skills_dir = workspace / SKILLS_ROOTS[agent] / "skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    for source in sources:
+        with tempfile.TemporaryDirectory() as clone_dir:
+            run(
+                ["git", "clone", "--quiet", f"https://github.com/{source['repo']}.git", clone_dir],
+                cwd=workspace,
+            )
+            run(["git", "checkout", "--quiet", source["ref"]], cwd=Path(clone_dir))
+            for skill_md in sorted((Path(clone_dir) / source["path"]).glob("*/SKILL.md")):
+                print(f"  Installing skill: {skill_md.parent.name} ({source['repo']})")
+                shutil.copytree(skill_md.parent, skills_dir / skill_md.parent.name)
+
+
 def report_workspace(workspace: Path, agent: str = "claude") -> None:
     """Print workspace contents for the agent's install layout."""
-    skills_root = {"claude": ".claude", "cursor": ".cursor", "codex": ".agents"}[agent]
+    skills_root = SKILLS_ROOTS[agent]
     skills_dir = workspace / skills_root / "skills"
     if skills_dir.is_dir():
         skills = [d.name for d in sorted(skills_dir.iterdir()) if d.is_dir()]
@@ -182,6 +209,7 @@ def create_workspaces(eval_dir: Path, agent: str = "claude") -> list[Path]:
         print(f"  toolkits: {toolkits or '(init only)'}")
 
         create_single_workspace(workspace, dlt_pkg, toolkits, agent)
+        install_external_skills(workspace, ws_config.get("external_skills", []), agent)
         report_workspace(workspace, agent)
         created.append(workspace)
 

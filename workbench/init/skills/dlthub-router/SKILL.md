@@ -1,6 +1,6 @@
 ---
 name: dlthub-router
-description: "Use when the user asks 'what can you do', 'what can I build', 'what are toolkits', 'where do I start', or seems unsure what to do next after setup, and when no installed toolkit matches the user's goal: a dlt pipeline from a REST API, a SQL database or files, reports and dashboards, transformations, data models, data quality checks, a failed deployed job or a background agent without a platform toolkit, Snowflake without its destination toolkit, or a handover to a toolkit that is not installed, for the toolkit to install and start. Not for a request to deploy or schedule (prepare-deployment), an installed toolkit that matches, or a task in progress (debugging a pipeline, adding endpoints)."
+description: "Use when the user asks 'what can you do', 'what can I build', 'what are toolkits', 'where do I start', or seems unsure what to do next after setup, and when no installed toolkit matches the user's goal: a dlt pipeline from a REST API, a SQL database or files, reports and dashboards, transformations, data models, dbt models, data quality checks, a failed deployed job or a background agent without a platform toolkit, Snowflake without its destination toolkit, or a handover to a toolkit that is not installed, for the toolkit to install and start. Not for a request to deploy or schedule (prepare-deployment), an installed toolkit that matches, or a task in progress (debugging a pipeline, adding endpoints)."
 ---
 
 # dlthub-router
@@ -17,7 +17,7 @@ ingest from REST / HTTP APIs — production-grade pipeline                      
 ingest from SQL databases (Postgres, MySQL, Snowflake…)                              → sql-database-pipeline | find-sql-database-source
 load files (CSV/Parquet/JSONL) from disk/S3/GCS/Azure/SFTP                           → filesystem-pipeline   | create-filesystem-pipeline
 explore & profile loaded data, build charts & dashboards                             → data-exploration      | explore-data
-transform & model loaded data (dimensional / Kimball)                                → transformations       | annotate-sources
+transform & model loaded data (dimensional / Kimball), also as dbt models            → transformations       | annotate-sources
 add data quality checks (nulls, keys, freshness, references); a check failed         → data-quality          | setup-data-quality
 optimize / speed up a slow or memory-heavy pipeline — parallelism, workers, batching → performance           | optimize-performance
 guided end-to-end tour, ingest to dashboard (uses the real toolkits)                 → quick-start           | quick-start

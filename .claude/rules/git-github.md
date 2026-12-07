@@ -64,7 +64,9 @@ lines survive into the merge.
 ## Pull requests
 
 - Feature PRs **target `devel`**. Agents may **NEVER** merge to `production` or `master`.
-- Describe the change clearly enough for someone without prior context.
+- **Very short, concise descriptions**, clear to someone without prior context. Open with what changes for the
+  user or the agent in the toolkits: a skill or rule that behaves differently, a skill added or removed. Then the
+  technical details, only those a reviewer needs.
 - **Creating a PR requires the branch to be pushed already.** If `gh pr create` would need a push,
   stop and ask the user to push.
 - Confirm the title and body with the user before running `gh pr create` or `gh pr edit`.
