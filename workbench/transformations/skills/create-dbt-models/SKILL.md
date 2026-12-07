@@ -10,7 +10,7 @@ Plan and write a dbt project (staging, intermediate, marts) for the CDM, and run
 
 The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. Its README is in the installed package, at `dlthub/dbt/README.md` under the `site-packages` of the workspace venv: read it when this skill doesn't answer a question about the runner.
 
-TODO: link the docs page of `dlthub.dbt.run` once it is published, and pin the first stable `dlthub` release that ships it in step 3.
+<!-- TODO: link the docs page of `dlthub.dbt.run` once it is published, and pin the first stable `dlthub` release that ships it in step 3. -->
 
 **Use only `dlthub.dbt.run`**, never `dlt.dbt.package`. `dlt.dbt.package` is dlt's older way to run a dbt package: it does not report the run to dltHub, store the schema of the models or create a load id. The dbt page of the dlt docs shows `dlt.dbt.package`: do not copy its code into this project.
 
@@ -50,7 +50,7 @@ import dlt
 
 pipeline = dlt.pipeline("<pipeline_name>", destination="<destination>", dataset_name="<dataset_name>")
 dataset = pipeline.dataset()
-print(dataset.row_counts().df())
+print(dataset.row_counts().fetchall())
 schema = dataset.<table_name>.schema()  # authoritative column list
 ```
 
@@ -69,7 +69,7 @@ Write the plan per layer and show it to the user:
 For every mart:
 - **Grain** — one row per what, and the key that proves it
 - **Source tables** — which `source()` tables it reads, through which staging models
-- **Materialization**, and the history of each entity that the CDM marks as SCD type 2. `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`, so a [snapshot](https://docs.getdbt.com/docs/build/snapshots) is never built. Tell the user, and let them choose: a snapshot that is built only once the runner runs snapshots, or an incremental model that appends the changed rows now. TODO: open decision for the team: snapshots flagged as not built, or an incremental model for SCD type 2
+- **Materialization**, and the history of each entity that the CDM marks as SCD type 2. `dlthub.dbt.run` runs `dbt deps`, `dbt seed` and `dbt run`, so a [snapshot](https://docs.getdbt.com/docs/build/snapshots) is never built. Tell the user, and let them choose: a snapshot that is built only once the runner runs snapshots, or an incremental model that appends the changed rows now. <!-- TODO: open decision for the team: snapshots flagged as not built, or an incremental model for SCD type 2 -->
 - **Seeds** for static mappings (for example spellings of one value mapped to one label) ([seeds](https://docs.getdbt.com/docs/build/seeds))
 
 Tests ([data tests](https://docs.getdbt.com/docs/build/data-tests)):
@@ -85,6 +85,10 @@ Ask the user to confirm the plan. Do not write any file before they approve.
 
 ### 3. Install dependencies
 
+**Check the Python version of the workspace first**: on Python 3.14 the install fails. The `dbt` extra pins
+`pydantic<2.12`, and its `pydantic-core` has no wheel for 3.14. Use Python 3.13 or lower: `uv python pin 3.13`,
+and lower `requires-python` in `pyproject.toml` when it excludes 3.13. Tell the user why.
+
 ```
 uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>
 ```
@@ -93,7 +97,7 @@ uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>
 - The `dbt` extra brings `dbt-core` (1.9 or later, below 2), not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
 - dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace. A deployment installs them from the same `pyproject.toml`.
 - Add `target/`, `logs/` and `dbt_packages/` of the dbt project to `.gitignore`: dbt writes them on every run.
-- Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra. On Python 3.14 the install fails: that `pydantic-core` has no wheel for it. Use Python 3.13 or lower in the workspace.
+- Read the lock diff after `uv add`. The `dbt` extra pins `pydantic<2.12`: when that downgrades a package the workspace uses, tell the user, and add `dbt-core` and the adapter without the extra.
 
 ### 4. Write the project, the sources and the staging models
 
@@ -201,7 +205,7 @@ The runner stores the schema of the models in the target dataset as `dbt_<projec
 
 ```python
 models = dlt.dataset("<destination>", "<target_dataset>", schema="dbt_<cdm_name>")
-print(models.row_counts().df())
+print(models.row_counts().fetchall())
 ```
 
 Check:

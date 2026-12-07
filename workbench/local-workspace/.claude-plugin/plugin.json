@@ -1,7 +1,7 @@
 {
   "name": "local-workspace",
   "description": "Declare, run, debug and test dlt jobs on this machine, set up environments and job profiles, harden a workspace and prepare it for deployment. init and the platform toolkits depend on it.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": {
     "name": "ScaleVector GmbH"
   },
