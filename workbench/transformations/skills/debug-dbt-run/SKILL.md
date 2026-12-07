@@ -9,8 +9,8 @@ argument-hint: "[pipeline-name]"
 Find why `dlthub.dbt.run` failed and fix the dbt project, the run script or the environment. A transformation
 written as `@dlt.hub.transformation` functions is the work of (`debug-transformation`).
 
-The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. TODO: link its
-docs page once it is published.
+The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. <!-- TODO: link its
+docs page once it is published. -->
 
 **Essential Reading**
 - The runner's README, in the installed package: `dlthub/dbt/README.md` under the `site-packages` of the workspace
@@ -96,6 +96,7 @@ dbt did not run. The fix is in the environment or the run script.
 
 | Error | Cause | Fix |
 |---|---|---|
+| `uv add "dlthub[dbt]..."` fails building `pydantic-core` | the workspace runs Python 3.14: the `dbt` extra pins `pydantic<2.12`, which has no wheel for it | Python 3.13 or lower, see (`create-dbt-models`) step 3 |
 | `MissingDependencyException` naming `dlthub[dbt]` | `dbt-core` is not installed | `uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>`, see (`create-dbt-models`) step 3 |
 | `ModuleNotFoundError: No module named 'dlthub.dbt'` | `dlthub` is older than 0.33.1a0: a `dlthub[dbt]` without a pin resolves to the stable 0.33.0 | pin `dlthub[dbt]==0.33.1a0`, see (`create-dbt-models`) step 3 |
 | `MissingDependencyException` about the versions of `dlthub` and `dlt` | `dlt[hub]` accepts only the `dlthub` of its own minor version | `dlt[hub]` 1.33 for `dlthub` 0.33.1a0 |
