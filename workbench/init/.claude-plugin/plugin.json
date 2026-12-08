@@ -1,7 +1,7 @@
 {
   "name": "init",
   "description": "Shared rules, the workspace with its profiles and environments, secrets handling, troubleshooting and the workspace MCP server used by the other dlthub toolkits.",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "author": {
     "name": "ScaleVector GmbH"
   },

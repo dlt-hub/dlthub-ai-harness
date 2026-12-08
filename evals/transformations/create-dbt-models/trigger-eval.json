@@ -1,0 +1,162 @@
+[
+  {
+    "query": "I finished the CDM for hubspot and stripe, now build it as dbt models instead of the python transformations: staging, intermediate and marts",
+    "should_trigger": true
+  },
+  {
+    "query": "can you turn .dlthub/ontology/crm/CDM.dbml into a dbt project? our analytics team only knows dbt",
+    "should_trigger": true
+  },
+  {
+    "query": "we load salesforce with dlt into snowflake. I want a dbt project on top with stg_ models, a dim_account and a fct_opportunity mart",
+    "should_trigger": true
+  },
+  {
+    "query": "write dbt models for monthly revenue per customer from the stripe tables in my duckdb pipeline stripe_pipeline",
+    "should_trigger": true
+  },
+  {
+    "query": "set up dbt in this workspace and build the marts for the data model we just designed, run them with the dlthub dbt runner",
+    "should_trigger": true
+  },
+  {
+    "query": "use dlthub.dbt.run to build models for my github_events dataset: one staging model per table and a daily contributor activity mart",
+    "should_trigger": true
+  },
+  {
+    "query": "my boss wants the claims and policies data modeled in dbt, with unique, not_null and relationships tests on the keys. dlt already loads the data",
+    "should_trigger": true
+  },
+  {
+    "query": "build the facts and dimensions from generate-cdm as dbt sql models, not as @dlt.hub.transformation functions",
+    "should_trigger": true
+  },
+  {
+    "query": "I need a dbt project with a seed for the product line spellings and history for customers, built from the pipedrive data that dlt loaded",
+    "should_trigger": true
+  },
+  {
+    "query": "turn these business questions into dbt marts: churn by plan and MRR by month. the sources are the chargebee tables in the chargebee_raw dataset",
+    "should_trigger": true
+  },
+  {
+    "query": "write the SQL transformations that fill dim_customer and fact_orders from the raw tables and load them with a dlt pipeline",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      }
+    }
+  },
+  {
+    "query": "build the CDM tables from my source tables with ibis transformations",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "create-transformation"
+      }
+    }
+  },
+  {
+    "query": "run my dbt models every hour after the hubspot ingestion job, as a chain with freshness checks",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "run-transformations-in-jobs"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "run-transformations-in-jobs"
+      }
+    }
+  },
+  {
+    "query": "dlthub.dbt.run fails with DBTProcessingError: Database Error in model stg_orders, column customer_id not found",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "debug-dbt-run"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "debug-dbt-run"
+      }
+    }
+  },
+  {
+    "query": "I already have a dbt project in ./analytics that runs with cron and dbt Cloud, can I just run it on dltHub instead?",
+    "should_trigger": false
+  },
+  {
+    "query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches",
+    "should_trigger": false
+  },
+  {
+    "query": "deploy the dbt models we built to production and schedule them nightly",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "prepare-deployment"
+      }
+    }
+  },
+  {
+    "query": "design the facts and dimensions for my crm data: grain, surrogate keys, scd type 2 for customers",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "generate-cdm"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "generate-cdm"
+      }
+    }
+  },
+  {
+    "query": "IncrementalSchemaOutOfSyncError on fct_orders after I added a discount column to the source",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "debug-dbt-run"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "debug-dbt-run"
+      }
+    }
+  },
+  {
+    "query": "map the hubspot and pipedrive tables to business concepts like customer and deal before we model anything",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "annotate-sources"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "annotate-sources"
+      }
+    }
+  }
+]

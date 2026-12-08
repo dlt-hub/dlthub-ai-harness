@@ -151,7 +151,7 @@ Contract  track subscription billing     no source table found
 
 ## Update after the destination context changed
 
-`annotate-sources` hands over a list of changes of `destination-context.md`. Change only the entities, attributes, relationships and assumptions that the list touches, in `ontology.ison` and in `ontology.md`. Show the user each change and wait for confirmation. Then hand the list over: to `generate-cdm` when a key, a grain or a measure changed, else to `create-transformation`.
+`annotate-sources` hands over a list of changes of `destination-context.md`. Change only the entities, attributes, relationships and assumptions that the list touches, in `ontology.ison` and in `ontology.md`. Show the user each change and wait for confirmation. Then hand the list over: to `generate-cdm` when a key, a grain or a measure changed, else to the skill that built the model: `create-transformation`, or `create-dbt-models` for a dbt project.
 
 ## Output
 

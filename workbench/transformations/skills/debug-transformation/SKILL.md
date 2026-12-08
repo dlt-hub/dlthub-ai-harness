@@ -1,9 +1,11 @@
 ---
 name: debug-transformation
-description: "Use when a dlthub transformation fails or produces wrong output: SQL dialect errors on another destination (DuckDB to Snowflake, BigQuery or Postgres), columns dropped from the output, a pipeline that cannot recover after a failed run, for the cause and a fixed transformation."
+description: "Use when a dlthub transformation fails or produces wrong output: SQL dialect errors on another destination (DuckDB to Snowflake, BigQuery or Postgres), columns dropped from the output, a pipeline that cannot recover after a failed run, for the cause and a fixed transformation. Not for a dbt project run with dlthub.dbt.run (debug-dbt-run)."
 ---
 
 # Debug transformation
+
+A dbt project run with `dlthub.dbt.run` (in the code, or a dbt error in the output) is the work of (`debug-dbt-run`).
 
 Diagnose and fix dlthub transformation failures. Two main failure classes: **SQL dialect incompatibility** (transformation works on dev destination, fails on production) and **pipeline state errors** (stale packages, schema drift, failed load jobs).
 
