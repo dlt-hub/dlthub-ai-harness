@@ -51,12 +51,33 @@ of this environment (`ci-write` instead of `prod`, `ci-read` instead of `access`
 - other data or another role: its own credentials in `.dlt/ci-write.secrets.toml`.
 
 An environment can also deploy as another Snowflake role: set `connection_name` under
-`[snowflake.deploy]` in the config of its write profile. That role needs the grant of the admin
-(`admin-install-spcs-context-runner`, step 5).
+`[snowflake.deploy]` in the config of its write profile. That role needs the grant of the admin for this
+environment (step 5).
 
 **STOP**: show the files you will add and what each profile connects to. Get a yes.
 
-## 5. Deploy and work with it
+## 5. Have the admin set it up in the dltHub app
+
+The app keeps the database, the compute pool, the jobs warehouse and the integration of each environment, and
+deploy reads them from there. Check:
+
+```sh
+uv run dlthub snowflake info --environment ci
+```
+
+`Environment settings` under **Deployment** says `not set up` until an admin set the environment up, once, and
+granted it to the role that deploys:
+
+```sh
+make app-init CONNECTION=<admin connection> ENVIRONMENT=ci DATABASE=<database>
+make grant-role CONNECTION=<admin connection> ENVIRONMENT=ci ROLE=<role>
+```
+
+Ask the user which database the workspace schemas of the environment go to, then write them the message for their
+admin from (`setup-snowflake-workspace`), step 6. The admin runs (`admin-install-spcs-context-runner`). Do not name
+the database or the objects in `[snowflake.deploy]` instead.
+
+## 6. Deploy and work with it
 
 ```sh
 uv run dlthub snowflake deploy --environment ci --dry-run

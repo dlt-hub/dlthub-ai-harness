@@ -41,8 +41,8 @@ The image builds on `.dlthub/snowflake/deploy/Dockerfile`. The first deploy or d
 and deploy never overwrites it. When a job needs more than Python packages in the image (system packages,
 certificates, an SSH client for a bastion host), change that file and commit it. Keep `FROM ${DLTHUB_BASE_IMAGE}` in
 its last stage, and keep keys out of the image: the job reads them from its secrets. A bastion host on port 22 needs
-an external access integration that allows it (`external_access_integration` in `[snowflake.deploy]`); the default
-one allows only port 443.
+an external access integration that allows it, which the admin sets for the environment in the dltHub app
+(`admin-install-spcs-context-runner`); the default one allows only port 443.
 
 ## 2. Check what will deploy
 
