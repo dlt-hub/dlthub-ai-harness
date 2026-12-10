@@ -9,11 +9,12 @@ argument-hint: "[connection-name]"
 Get one local workspace ready to deploy to Snowflake. At the end, `uv run dlthub snowflake info` shows the
 connection, the role and the workspace schema without errors.
 
-**Reference**: `uv run dlthub snowflake info --help` · `README.md` § Getting started, step 3 ·
+**Reference**: `uv run dlthub snowflake info --help` · `README.md` § Getting started, step 4 ·
 `docs/ARCHITECTURE.md` § Data residency options and § Limitations
 
-The runner must be installed in the account, and the user's role must be granted. Both are admin work: when a step
-below fails because of them, go to step 6.
+The runner must be installed in the account, the environment set up in the dltHub app, and the user's role granted.
+They are admin work: when a step below fails because of them, go to step 6. The app keeps the database, the compute
+pool, the jobs warehouse and the integration of each environment, so the workspace names none of them.
 
 **Handed over from another toolkit?** The pipelines or transformation scripts and their destination are in the
 session already: carry them into this setup and the job declaration without discovering them again.
@@ -75,16 +76,16 @@ authenticator = "SNOWFLAKE_JWT"
 private_key_file = "~/.snowflake/keys/jane_rsa_key.p8"
 role = "DATA_ENGINEER"     # the role that the admin granted
 warehouse = "COMPUTE_WH"   # runs the queries of the commands, not the jobs
-database = "ANALYTICS"     # the database of the install
 ```
 
-Then test it. The output shows the account, user, role and database, not the key:
+Deploy takes the database from the environment in the dltHub app: the connection needs none. Then test it. The
+output shows the account, user and role, not the key:
 
 ```sh
 snow connection test -c dlthub
 ```
 
-If the role or database is not what the admin granted, the user fixes the connection. Wait until the test passes.
+If the role is not the one the admin granted, the user fixes the connection. Wait until the test passes.
 
 ## 3. Name the workspace and the connection
 
@@ -100,9 +101,10 @@ connection_name = "dlthub"   # else the default Snowflake connection
 ```
 
 - Pick a short name for what the workspace does. Changing it later creates a new workspace schema.
-- If the admin installed the runner with other names than the defaults, add them under `[snowflake.deploy]`:
-  `compute_pool` (`DLTHUB_JOBS_POOL`), `warehouse` (`DLTHUB_JOBS_WH`), `dlthub_app`
-  (`DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`) and `external_access_integration` (`DLTHUB_DEFAULT_WORKSPACE_ACCESS`).
+- If the app has another name than `DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`, add `dlthub_app = "<app>"` under
+  `[snowflake.deploy]`. Add nothing else: the database, `compute_pool`, `warehouse` and
+  `external_access_integration` come from the environment in the app. A value there overrides the app's, and only
+  the admin decides that.
 
 **STOP**: show the two settings and get a yes before you write them.
 
@@ -116,12 +118,16 @@ A plain command works with the environment of the active profile when that profi
 default environment, `prod`. For another environment, name it: `uv run dlthub snowflake info --environment <name>`.
 The `dlthub snowflake` commands take no `--profile`.
 
-Read both sections:
+Read the three sections:
 - **dltHub**: the environment that the command worked with, the profiles with their data access, the workspace
   deployment (`Remote workspace`) and the organization. Before the first deploy, the workspace deployment has no id
   yet: that is fine.
-- **Snowflake**: the connection, `Role`, `Database`, `Workspace schema`, `Compute pool`, `Jobs warehouse` and the
-  external access integration.
+- **Snowflake connection**: the connection, its account, `Role` and `Warehouse`, which runs the queries of the
+  commands, not the jobs.
+- **Deployment**: `Environment settings` says where the database and the objects of the jobs come from: the dltHub
+  app, `not set up`, which needs the admin (step 6), or `unknown` when the command did not reach the app (the
+  `Error` line says why). Then `Database`, `Workspace schema`, `Compute pool`, `Jobs warehouse`, the external access
+  integration and the image. A value from `[snowflake.deploy]` says so.
 
 When there is an `Error` line, it says what happened, why and what to run. Do what it says, or go to step 6 when it
 names an admin.
@@ -149,10 +155,13 @@ there, and commit the file.
 
 ## 6. When the fix needs an admin
 
-Errors that name an admin mean the runner is not installed, or the role has no grant. Do not try to work around
-them. Write the user a short message for their admin with:
-- the account and the role from step 2;
-- the command from the error, or `make grant-role CONNECTION=<admin connection> DATABASE=<database> ROLE=<role>`;
+Errors that name an admin mean the runner is not installed, the environment is not set up in the app, or the role
+has no grant. Do not try to work around them, and do not set the names in `[snowflake.deploy]` instead. Write the
+user a short message for their admin with:
+- the account, the role from step 2 and the environment;
+- the command from the error: `make app-init CONNECTION=<admin connection> ENVIRONMENT=<environment>
+  DATABASE=<database>` for an environment that is not set up, `make grant-role CONNECTION=<admin connection>
+  ENVIRONMENT=<environment> ROLE=<role>` for a missing grant;
 - a pointer to `admin/README.md` of the `dlthub-on-snowflake-starter` repository.
 
 The admin can run (`admin-install-spcs-context-runner`) in their own session.
