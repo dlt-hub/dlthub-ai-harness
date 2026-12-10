@@ -24,7 +24,19 @@
     "should_trigger": true
   },
   {
-    "query": "make install-app stops with insufficient privileges on the compute pool, I ran it with my SYSADMIN connection",
+    "query": "make app-init stops with insufficient privileges on the compute pool, I ran it with my SYSADMIN connection",
+    "should_trigger": true
+  },
+  {
+    "query": "before I change anything in our snowflake account: what is installed for dlthub? the app and its version, did it come from the listing, the compute pool, the warehouse, the image repository",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm the Snowflake admin. set up the staging environment in the dltHub app, its workspaces go to the STAGING_DB database",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub snowflake deploy says environment `ci` is not set up in the dltHub app. I have ACCOUNTADMIN, what do I run?",
     "should_trigger": true
   },
   {
