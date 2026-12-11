@@ -1,0 +1,22 @@
+[
+  {"query": "my dbt run takes 20 minutes because fct_orders rebuilds 40M rows every time, only process the new orders", "should_trigger": true},
+  {"query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches", "should_trigger": true},
+  {"query": "which unique_key and incremental_strategy should my dbt model fct_tickets use on snowflake? the tickets get updated all the time", "should_trigger": true},
+  {"query": "convert the marts of the dbt project we just built to incremental models, they run with dlthub.dbt.run", "should_trigger": true},
+  {"query": "add an is_incremental filter on updated_at with a 3 day lookback to fct_deals in my dbt project", "should_trigger": true},
+  {"query": "the dbt models run as an hourly job with an interval. how do I make fct_page_views process only the window of the job run?", "should_trigger": true},
+  {"query": "the hubspot engagements table has no updated_at column, how can my dbt model still pick up only the rows of new dlt loads?", "should_trigger": true},
+  {"query": "our analytics dbt project runs on dltHub now, make the big sessions model incremental so the nightly job costs less", "should_trigger": true},
+  {"query": "should fct_orders be a microbatch model or a normal incremental merge model in dbt?", "should_trigger": true},
+  {"query": "write the dbt config for an incremental merge on order_id for my bigquery marts", "should_trigger": true},
+  {"query": "my daily_orders @dlt.hub.transformation reprocesses the whole orders table on every run, make it incremental", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "create-incremental-transformation"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "create-incremental-transformation"}}},
+  {"query": "build dbt models for my CDM: staging, intermediate and marts", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "create-dbt-models"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "create-dbt-models"}}},
+  {"query": "IncrementalSchemaOutOfSyncError on fct_orders after I added a discount column to the source", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "debug-dbt-run"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "debug-dbt-run"}}},
+  {"query": "run my dbt models every hour after the hubspot ingestion job, as a chain with freshness checks", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "run-transformations-in-jobs"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "run-transformations-in-jobs"}}},
+  {"query": "add incremental loading on updated_at to the issues endpoint of my rest api pipeline", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "adjust-endpoint"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "adjust-endpoint"}}},
+  {"query": "I already have a dbt project in ./analytics that runs with cron and dbt Cloud, can I just run it on dltHub instead?", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "connect-dbt-project"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "connect-dbt-project"}}},
+  {"query": "deploy the dbt job with the incremental models to production and schedule it nightly", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "prepare-deployment"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "prepare-deployment"}}},
+  {"query": "keep the history of customer address changes in my dbt project with a snapshot", "should_trigger": false},
+  {"query": "refactor stg_orders in my dbt project to use CTEs and rename the columns to our conventions", "should_trigger": false},
+  {"query": "the pipeline has duplicate rows after a merge load although the primary key is set", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "troubleshoot-pipeline-run"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "troubleshoot-pipeline-run"}}}
+]

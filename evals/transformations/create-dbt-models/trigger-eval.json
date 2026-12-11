@@ -101,7 +101,17 @@
   },
   {
     "query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches",
-    "should_trigger": false
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-transformations": {
+        "should_trigger": false,
+        "expect": "create-incremental-dbt-models"
+      },
+      "with-dbt-agent-skills": {
+        "should_trigger": false,
+        "expect": "create-incremental-dbt-models"
+      }
+    }
   },
   {
     "query": "deploy the dbt models we built to production and schedule them nightly",
