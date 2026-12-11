@@ -1,6 +1,6 @@
 ---
 name: connect-dbt-project
-description: "Use when the user has a dbt project in this repo that already runs on dlt-loaded data and wants it to run on dltHub with dltHub's dbt runner (dlthub.dbt.run) instead of the dbt CLI, cron, Airflow or dbt Cloud, or when a dlt pipeline changed and the project's sources.yml no longer matches the loaded tables, for a project that runs with the pipeline's credentials and sources that read the pipeline's datasets. Not for new dbt models (create-dbt-models), adding, changing or testing the models of an existing project (dbt's own skills), a dbt project in another repo, incremental or microbatch models, or writing and deploying the job (run-transformations-in-jobs, prepare-deployment)."
+description: "Use when the user has a dbt project in this repo that already runs on dlt-loaded data and wants it to run on dltHub with dltHub's dbt runner (dlthub.dbt.run) instead of the dbt CLI, cron, Airflow or dbt Cloud, or when a dlt pipeline changed and the project's sources.yml no longer matches the loaded tables, for a project that runs with the pipeline's credentials and sources that read the pipeline's datasets. Not for new dbt models (create-dbt-models), adding, changing or testing the models of an existing project (dbt's own skills), a dbt project in another repo, incremental or microbatch models (create-incremental-dbt-models), or writing and deploying the job (run-transformations-in-jobs, prepare-deployment)."
 argument-hint: "[dbt-project-dir]"
 ---
 

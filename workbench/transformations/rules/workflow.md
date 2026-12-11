@@ -12,7 +12,7 @@
    - (`create-dbt-models`) — a dbt project run with `dlthub.dbt.run`, when the user wants dbt
 
 ## Extend and harden
-(`create-incremental-transformation`), (`run-transformations-in-jobs`), (`debug-transformation`), (`debug-dbt-run`), (`connect-dbt-project`) to resync the sources of a dbt project after a source pipeline changed
+(`create-incremental-transformation`), (`create-incremental-dbt-models`), (`run-transformations-in-jobs`), (`debug-transformation`), (`debug-dbt-run`), (`connect-dbt-project`) to resync the sources of a dbt project after a source pipeline changed
 
 ## Handover to other toolkits
 

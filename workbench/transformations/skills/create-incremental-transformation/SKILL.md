@@ -1,6 +1,6 @@
 ---
 name: create-incremental-transformation
-description: "Use when a transformation should process only new or changed rows: runs take too long, it runs as a job with an interval, or the user asks about a cursor, dlt.sources.incremental, with_cursor, load ids or incremental_mode in a @dlt.hub.transformation, for a range from the scheduler interval or from the last run. Not for freshness and refresh between jobs (run-transformations-in-jobs)."
+description: "Use when a transformation should process only new or changed rows: runs take too long, it runs as a job with an interval, or the user asks about a cursor, dlt.sources.incremental, with_cursor, load ids or incremental_mode in a @dlt.hub.transformation, for a range from the scheduler interval or from the last run. Not for freshness and refresh between jobs (run-transformations-in-jobs) or incremental dbt models (create-incremental-dbt-models)."
 argument-hint: "[transformation]"
 ---
 
@@ -196,3 +196,4 @@ Done when two windows next to each other give no duplicate and no missing row.
 - The transformation as a job with a schedule and an interval → (`define-and-debug-jobs-locally`).
 - A chain of jobs that waits for fresh data, a refresh or a backfill → (`run-transformations-in-jobs`).
 - A SQL or dialect error → (`debug-transformation`).
+- A dbt model that should process only new rows → (`create-incremental-dbt-models`).
