@@ -15,8 +15,11 @@ https://dlthub.com/docs/hub/pipeline-operations/deployments.md
 ## 0. A platform toolkit is installed
 
 The platform toolkit decides how the workspace deploys, and its rule changes some steps below, for example how the
-`prod` profile is made. When none is installed, install one with the `dlthub-router` skill first, then come back
-here.
+`prod` profile is made. When none is installed, ask the user which platform to deploy to first. List the toolkits
+whose description starts with `Platform toolkit` (`uv run dlthub --non-interactive ai toolkit list`). Skip the
+question only when the user named the platform in this request. The destination, the coding agent and the repository
+do not name the platform: a workspace that loads into Snowflake can deploy to any platform. Then install the toolkit
+of the platform with the `dlthub-router` skill, and come back here.
 
 ## 1. Check that the workspace is ready
 
