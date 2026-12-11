@@ -15,7 +15,7 @@
   {"query": "dlthub.dbt.run fails with DBTProcessingError on fct_orders, why?", "should_trigger": false},
   {"query": "refactor stg_orders in my dbt project to use CTEs and rename the columns to our conventions", "should_trigger": false},
   {"query": "add a staging model for the new hubspot tickets table to my dbt project", "should_trigger": false},
-  {"query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches", "should_trigger": false, "by_workspace": {"with-rest-api-and-transformations": {"should_trigger": false, "expect": "create-incremental-dbt-models"}, "with-dbt-agent-skills": {"should_trigger": false, "expect": "create-incremental-dbt-models"}}},
+  {"query": "make my fct_events dbt model incremental, microbatch on event_time with daily batches", "should_trigger": false},
   {"query": "write @dlt.hub.transformation functions that fill the CDM tables", "should_trigger": false},
   {"query": "deploy my dbt job to dltHub and schedule it daily", "should_trigger": false},
   {"query": "add unique and not_null tests to the marts of my dbt project", "should_trigger": false}

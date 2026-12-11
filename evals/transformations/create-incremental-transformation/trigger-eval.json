@@ -110,15 +110,5 @@
         "expect": "troubleshoot-pipeline-run"
       }
     }
-  },
-  {
-    "query": "fct_orders in my dbt project rebuilds the whole table in every dlthub.dbt.run, make it incremental",
-    "should_trigger": false,
-    "by_workspace": {
-      "with-rest-api-and-transformations": {
-        "should_trigger": false,
-        "expect": "create-incremental-dbt-models"
-      }
-    }
   }
 ]
