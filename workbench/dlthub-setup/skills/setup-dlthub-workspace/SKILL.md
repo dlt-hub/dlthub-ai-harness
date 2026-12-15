@@ -25,7 +25,7 @@ Parse `$ARGUMENTS`: it is the user's task, with or without a leading `--`, for e
 ## 2. Show the plan
 
 ```
-uvx dlthub-init@latest --dry-run
+uvx --with dlt==1.33.0 dlthub-init@0.4.0 --dry-run
 ```
 
 It lists the files it creates or merges and the dependencies it adds, and changes nothing. Show
@@ -37,7 +37,7 @@ If it stops with `Multiple AI coding agents detected`, add `--agent <this agent>
 ## 3. Set up
 
 ```
-uvx dlthub-init@latest -y
+uvx --with dlt==1.33.0 dlthub-init@0.4.0 -y
 ```
 
 - It merges into an existing project: it keeps the existing dependencies and files and never

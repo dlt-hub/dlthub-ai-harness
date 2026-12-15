@@ -9,18 +9,18 @@ Works in Claude Code, Cursor and Codex.
 The plugin has one skill, `setup-dlthub-workspace`. The skill:
 
 1. Installs `uv` if it is missing.
-2. Runs `uvx dlthub-init@latest --dry-run` and shows you what it will create or change. You approve it.
-3. Runs `uvx dlthub-init@latest -y`, which creates the workspace, installs dlt and the dltHub toolkits for your coding assistant, and installs the dependencies.
+2. Runs `uvx --with dlt==1.33.0 dlthub-init@0.4.0 --dry-run` and shows you what it will create or change. You approve it.
+3. Runs `uvx --with dlt==1.33.0 dlthub-init@0.4.0 -y`, which creates the workspace, installs dlt and the dltHub toolkits for your coding assistant, and installs the dependencies.
 4. Continues with your task: `dlthub-router` installs the toolkit for it with `dlthub ai toolkit install`.
 
 All toolkits come from the `dlthub` CLI, so your project gets one copy of each toolkit.
 
 ## What it runs and downloads
 
-The plugin holds only instructions. It has no hooks, no MCP server and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
+The plugin holds instructions and declares one MCP server, `dlt-workspace-mcp` (`uv run dlthub ai mcp --stdio`, in `.mcp.json`). It is the server that the setup writes to the project, so a set-up project runs it once. Before the setup, the server cannot start: it needs the workspace. The plugin has no hooks and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
 
 - If `uv` is missing, the skill installs it with the standalone installer from the [uv install guide](https://docs.astral.sh/uv/getting-started/installation/). The installer comes from astral.sh.
-- `uvx dlthub-init@latest` downloads the newest `dlthub-init` and dlt from PyPI. It writes `.dlt/`, the dependency file (`pyproject.toml`, merged when it exists) and `.gitignore`, and installs the dependencies from PyPI with `uv sync`. It sends usage telemetry. To turn it off, ask the skill to add `--no-telemetry`.
+- `uvx --with dlt==1.33.0 dlthub-init@0.4.0` downloads `dlthub-init` 0.4.0 and dlt 1.33.0 from PyPI, pinned in the skill. It writes `.dlt/`, the dependency file (`pyproject.toml`, merged when it exists) and `.gitignore`, and installs the dependencies from PyPI with `uv sync`. It sends usage telemetry. To turn it off, ask the skill to add `--no-telemetry`.
 - It downloads the toolkits from the `dlt-hub/dlthub-ai-harness` repository on GitHub and writes their skills, rules and MCP server config to your coding assistant's folder, for example `.claude/` and `.mcp.json`. In Cortex Code it also adds the MCP server to `~/.snowflake/cortex/mcp.json`.
 - `dlthub ai toolkit install` downloads the toolkit for your task from the same repository.
 
