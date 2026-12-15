@@ -17,7 +17,7 @@ All toolkits come from the `dlthub` CLI, so your project gets one copy of each t
 
 ## What it runs and downloads
 
-The plugin holds instructions and declares one MCP server, `dlt-workspace-mcp` (`uv run dlthub ai mcp --stdio`, in `.mcp.json`). It is the server that the setup writes to the project, so a set-up project runs it once. Before the setup, the server cannot start: it needs the workspace. The plugin has no hooks and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
+The plugin holds instructions and declares one MCP server, `dlt-workspace-mcp` (`uv run dlthub ai mcp --stdio`, in `mcpServers` of `.claude-plugin/plugin.json`, for Claude Code only). It is the server that the setup writes to the project, so a set-up project runs it once. Before the setup, the server cannot start: it needs the workspace. The plugin has no hooks and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
 
 - If `uv` is missing, the skill installs it with the standalone installer from the [uv install guide](https://docs.astral.sh/uv/getting-started/installation/). The installer comes from astral.sh.
 - `uvx --with dlt==1.33.0 dlthub-init@0.4.0` downloads `dlthub-init` 0.4.0 and dlt 1.33.0 from PyPI, pinned in the skill. It writes `.dlt/`, the dependency file (`pyproject.toml`, merged when it exists) and `.gitignore`, and installs the dependencies from PyPI with `uv sync`. It sends usage telemetry. To turn it off, ask the skill to add `--no-telemetry`.

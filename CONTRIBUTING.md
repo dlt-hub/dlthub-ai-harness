@@ -67,7 +67,7 @@ A user can add the marketplace at a ref: `#production` follows the releases, a t
 
 ## Submit to directories
 
-We submit only the launcher, `workbench/dlthub-setup`. It has a README, its own Apache-2.0 `LICENSE`, no hooks and no MCP. The toolkit plugins are deprecated and are not submitted.
+We submit only the launcher, `workbench/dlthub-setup`. It has a README, its own Apache-2.0 `LICENSE` and no hooks. Its Claude `plugin.json` declares `dlt-workspace-mcp` in `mcpServers`, the server that the setup writes to the project: a `.mcp.json` file would break the Codex directory rules. The toolkit plugins are deprecated and are not submitted.
 
 **Anthropic directory.** [Submission guide](https://claude.com/docs/plugins/submit), [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
 

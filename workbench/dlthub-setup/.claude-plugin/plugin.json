@@ -15,5 +15,11 @@
   "documentationUrl": "https://dlthub.com/docs/hub/ai-harness/introduction",
   "supportUrl": "https://dlthub.com/contact",
   "privacyPolicyUrl": "https://dlthub.com/privacy-policy",
-  "termsOfServiceUrl": "https://dlthub.com/terms"
+  "termsOfServiceUrl": "https://dlthub.com/terms",
+  "mcpServers": {
+    "dlt-workspace-mcp": {
+      "command": "uv",
+      "args": ["run", "dlthub", "ai", "mcp", "--stdio"]
+    }
+  }
 }
