@@ -17,7 +17,7 @@ All toolkits come from the `dlthub` CLI, so your project gets one copy of each t
 
 ## What it runs and downloads
 
-The plugin holds instructions and declares one MCP server, `dlt-workspace-mcp` (`uv run dlthub ai mcp --stdio`, in `mcpServers` of `.claude-plugin/plugin.json`, for Claude Code only). It is the server that the setup writes to the project, so a set-up project runs it once. Before the setup, the server cannot start: it needs the workspace. The plugin has no hooks and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
+The plugin holds only instructions. It has no hooks, no MCP server and no code of its own. The skill asks you to approve its plan, then runs these commands in your project:
 
 - If `uv` is missing, the skill installs it with the standalone installer from the [uv install guide](https://docs.astral.sh/uv/getting-started/installation/). The installer comes from astral.sh.
 - `uvx --with dlt==1.33.0 dlthub-init@0.4.0` downloads `dlthub-init` 0.4.0 and dlt 1.33.0 from PyPI, pinned in the skill. It writes `.dlt/`, the dependency file (`pyproject.toml`, merged when it exists) and `.gitignore`, and installs the dependencies from PyPI with `uv sync`. It sends usage telemetry. To turn it off, ask the skill to add `--no-telemetry`.
@@ -25,6 +25,15 @@ The plugin holds instructions and declares one MCP server, `dlt-workspace-mcp` (
 - `dlthub ai toolkit install` downloads the toolkit for your task from the same repository.
 
 The skill reads files in your project folder to check what is installed. It does not upload them.
+
+## The workspace MCP server
+
+The dltHub workspace has its own MCP server, `dlt-workspace-mcp`. It is part of the workspace, not of the plugin:
+
+- The setup adds it to your project, in `.mcp.json` for Claude Code, after you approve the plan. The skill names it in the plan.
+- It runs `uv run dlthub ai mcp --stdio` in the workspace, with the workspace's own `dlt`. It needs the workspace, so the plugin does not declare it: declared in the plugin, it would start in every project.
+- Claude Code asks you to approve the servers of a project's `.mcp.json` before it starts them.
+- It lets your coding assistant inspect pipelines and their data, manage secrets without showing their values, and list the dltHub toolkits.
 
 ## How to use it
 
