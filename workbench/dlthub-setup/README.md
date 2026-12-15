@@ -15,7 +15,7 @@ The plugin has one skill, `setup-dlthub-workspace`, and no hooks, MCP server or 
 
 The skill reads files in your project to check what is installed. It does not upload them.
 
-**The workspace MCP server**, `dlt-workspace-mcp`, is part of the dltHub workspace, not of the plugin. The setup adds it to the MCP config of your coding assistant, for example `.mcp.json` in Claude Code. It lets your coding assistant inspect pipelines and their data, manage secrets without showing their values, and list the dltHub toolkits. Your coding assistant may ask you to approve it before it starts.
+**The workspace MCP server**, `dlt-workspace-mcp`, is part of the dltHub workspace, not of the plugin. It needs the workspace, so the plugin does not declare it: declared in the plugin, it would start in every project. The setup adds it to the MCP config of your coding assistant, for example `.mcp.json` in Claude Code. It lets your coding assistant inspect pipelines and their data, manage secrets without showing their values, and list the dltHub toolkits. Your coding assistant may ask you to approve it before it starts.
 
 ## How to use it
 
