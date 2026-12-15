@@ -43,6 +43,8 @@ _CODEX_MAX_CHARS = 30
 _SEMVER = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$")
 # Folder entries the skills-only Codex directory rejects.
 _CODEX_REJECTED = ("hooks", ".mcp.json", "commands", "rules")
+# The Codex ZIP ships assets/, not .claude-plugin/ where the Claude icon is.
+_CODEX_ICON = "./assets/icon.jpeg"
 
 
 def dumps(data: dict) -> str:
@@ -69,8 +71,8 @@ def launcher_manifests(plugin: dict) -> dict[str, dict]:
             "category": "Data",
             "capabilities": [],
             **{codex: plugin[claude] for claude, codex in _LISTING_URLS.items()},
-            "logo": plugin["icon"],
-            "composerIcon": plugin["icon"],
+            "logo": _CODEX_ICON,
+            "composerIcon": _CODEX_ICON,
         },
     }
     return {".cursor-plugin/plugin.json": meta_of(plugin), ".codex-plugin/plugin.json": codex}
