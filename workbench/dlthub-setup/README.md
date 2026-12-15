@@ -30,9 +30,9 @@ The skill reads files in your project folder to check what is installed. It does
 
 The dltHub workspace has its own MCP server, `dlt-workspace-mcp`. It is part of the workspace, not of the plugin:
 
-- The setup adds it to your project, in `.mcp.json` for Claude Code, after you approve the plan. The skill names it in the plan.
+- The setup adds it to the MCP config of your coding assistant, for example `.mcp.json` in Claude Code, after you approve the plan. The skill names it in the plan.
 - It runs `uv run dlthub ai mcp --stdio` in the workspace, with the workspace's own `dlt`. It needs the workspace, so the plugin does not declare it: declared in the plugin, it would start in every project.
-- Claude Code asks you to approve the servers of a project's `.mcp.json` before it starts them.
+- Your coding assistant may ask you to approve the servers of a project's MCP config before it starts them. Claude Code does.
 - It lets your coding assistant inspect pipelines and their data, manage secrets without showing their values, and list the dltHub toolkits.
 
 ## How to use it
