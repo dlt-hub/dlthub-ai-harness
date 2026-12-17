@@ -1,72 +1,61 @@
 ---
 name: setup-snowflake-workspace
-description: "Use when the Snowflake side of a workspace needs its setup before a deployment, a dlthub snowflake command fails on setup, or the user asks what runs on Snowflake today: the deploy connection and role, the workspace name, docker, the Snowflake MCP tools, the data residency levels, for a workspace ready for the SPCS Context Runner. Not for where jobs load data (setup-snowflake-data-connection)."
+description: "Use when the Snowflake side of a workspace needs its setup before a deployment, a dlthub snowflake command fails on setup, or the user asks what runs on Snowflake today: the deploy connection and role, the workspace name, docker, the Snowflake MCP tools, for a workspace ready for the SPCS Context Runner. Not for where jobs load data (setup-snowflake-data-connection) or what goes to dltHub (connect-to-dlthub)."
 argument-hint: "[connection-name]"
 ---
 
 # Set up the workspace for Snowflake
 
-Get one local workspace ready to deploy to Snowflake. At the end, `uv run dlthub snowflake info` shows the
-connection, the role and the workspace schema without errors.
+Get one local workspace ready to deploy to Snowflake. At the end, a dry run of deploy passes with the role that the
+admin granted.
 
-**Reference**: `uv run dlthub snowflake info --help` · `README.md` § Getting started, step 4 ·
-`docs/ARCHITECTURE.md` § Data residency options and § Limitations
+**Reference**: [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/installation/installation) ·
+[Profiles and environments](https://dlthub.com/docs/hub/pipeline-operations/profiles.md) ·
+[MCP in Cortex Code](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-mcp)
 
-The runner must be installed in the account, the environment set up in the dltHub app, and the user's role granted.
-They are admin work: when a step below fails because of them, go to step 6. The app keeps the database, the compute
-pool, the jobs warehouse and the integration of each environment, so the workspace names none of them.
+Parse `$ARGUMENTS`: `connection-name` (optional), the Snowflake connection that deploys.
 
 **Handed over from another toolkit?** The pipelines or transformation scripts and their destination are in the
 session already: carry them into this setup and the job declaration without discovering them again.
 
-## What runs on Snowflake today
+## Blockers
 
-Tell the user this before the setup starts, and never promise more.
-
-- **Only batch jobs.** Notebooks, dashboards, apps and MCP servers do not deploy to Snowflake.
-- **Only the Isolated residency level.** The data residency option of the dltHub app decides what leaves Snowflake
-  and what the workspace gets for it. No setting selects a level: today the app works in the first one only.
-
-| Level | What leaves Snowflake | What you get | Today |
-|---|---|---|---|
-| Isolated: Snowflake only | nothing | cron schedules, follow-up jobs, an explicit job refresh. No intervals, no freshness signals | yes |
-| 1, control plane | the jobs, their triggers and schedules, the job runs with their status | intervals, freshness triggers and constraints, job run observability, alerts, the job DAG | no |
-| 2, observability | the traces of pipeline runs, and the logs as an option | pipeline and dataset observability, lineage, log views, the job inspector agent | no |
-| 3, agentic context | the code and the configs | background agents, ontologies and taxonomies, data links between workspaces | no |
-| 4, dual deployment | access to selected data | jobs on Snowflake and on dltHub compute, data apps, the workspace MCP server | no |
-
-For the jobs of the workspace this means: a job run gets no interval, and a job that declares `freshness` does not
-run. (`deploy-snowflake-workspace`), step 1, has what to check in the jobs.
+- **The admin sets up the account**: the dltHub app, the environment in the app and the grant of the user's role.
+  The app keeps the database, the compute pool, the jobs warehouse and the integration of each environment, so the
+  workspace names none of them. When a step fails on them, go to step 6.
+- **Never read `~/.snowflake/connections.toml` or a key file.** Ask for the name of the connection.
+- **Promise only what runs on Snowflake today.** Only batch jobs deploy: no notebooks, dashboards, apps or MCP
+  servers. At `isolated`, the default data residency, nothing leaves Snowflake: cron schedules, follow-up jobs and
+  an explicit refresh work, but a job run gets no interval and no freshness check. dltHub orchestration and
+  observability work up to the maximum that the admin sets (`connect-to-dlthub`).
 
 ## 1. Check the tools
 
-Deploy builds a docker image on this machine and pushes it to Snowflake, so three tools must work:
+Deploy builds a docker image on this machine and pushes it to Snowflake:
 
 ```sh
 uv run dlthub --version
-snow --version
-docker info --format '{{.ServerVersion}}'
+snow --version                              # the Snowflake CLI
+docker info --format '{{.ServerVersion}}'   # docker runs
+docker buildx version                       # 0.26 or later
+uv run dlthub ai status                     # the packages of the workspace and the MCP config
 ```
 
 - `uv` or `dlthub` missing: set the workspace up as the dltHub workspace rule says, under **setup**.
-- `snow` missing: the user installs the Snowflake CLI (https://docs.snowflake.com/en/developer-guide/snowflake-cli/installation/installation).
-- `docker info` fails: the user starts docker. Deploy cannot build images without it.
+- `snow` missing: the user installs the Snowflake CLI (Reference). docker stopped, or buildx older than 0.26: the
+  user starts or updates docker. A CI runner without docker builds the image itself: `workspace-image.md` of
+  (`deploy-snowflake-workspace`).
+- `ai status` warns about the packages: do what it says, then `uv sync`.
 
-The workspace runs on `dlt`, `dlthub` and `dlthub-snowflake`, each a dependency in `pyproject.toml`, so that
-`uv sync` keeps them. `uv run dlthub ai status` warns when `dlthub-snowflake` is not one and prints the `uv add`
-command to run. If `dlthub-client` is installed
-(`uv pip show dlthub-client`), remove it: its commands and MCP tools collide with the Snowflake ones. Drop the `hub`
-extra from the `dlt` dependency and depend on `dlthub` directly in `pyproject.toml` (`uv remove dlthub-client` if it
-is a direct dependency), then run `uv sync`.
+Done when every command prints a version and `ai status` has no warning about the packages.
 
 ## 2. Pick the Snowflake connection
 
-Deploy uses one connection from `~/.snowflake/connections.toml`, a Snowflake connection like the ones a destination
-uses (`setup-snowflake-destination`, step 2). Its role is the role that the admin granted: deploy creates the
-Snowflake tasks as this role, and the jobs run as it.
-
-**Never read `~/.snowflake/connections.toml` or a key file.** Ask the user for the connection name (`$ARGUMENTS`
-when given). If they have none, show them the block to add:
+Deploy uses one connection from `~/.snowflake/connections.toml`, like the ones a destination uses
+(`setup-snowflake-destination`, step 2). Its role is the role that the admin granted, never `ACCOUNTADMIN`: deploy
+creates the Snowflake tasks as this role, and every job runs with all its rights. Ask the admin which role: one team
+role for all workspaces, or, for production, one role per workspace and environment that only a CI service user
+holds. Ask for the name of the connection (`$ARGUMENTS` when given). When the user has none, show the block to add:
 
 ```toml
 [dlthub]
@@ -75,98 +64,86 @@ user = "JANE"
 authenticator = "SNOWFLAKE_JWT"
 private_key_file = "~/.snowflake/keys/jane_rsa_key.p8"
 role = "DATA_ENGINEER"     # the role that the admin granted
-warehouse = "COMPUTE_WH"   # runs the queries of the commands, not the jobs
+warehouse = "COMPUTE_WH"   # runs the queries of the commands, not the jobs; deploy takes the database from the app
 ```
 
-Deploy takes the database from the environment in the dltHub app: the connection needs none. Then test it. The
-output shows the account, user and role, not the key:
+- The commands connect without secondary roles: a grant that the user holds only through a secondary role does not
+  count.
+- Every command opens one connection. With single sign-on and no token cache, each one opens the browser. A key pair
+  (`SNOWFLAKE_JWT`) opens none. `run <job> -f` deploys, runs and follows in one command, and the MCP server keeps its
+  connection.
 
 ```sh
-snow connection test -c dlthub
+snow connection test -c dlthub   # the account, the user and the role; never the key
 ```
 
-If the role is not the one the admin granted, the user fixes the connection. Wait until the test passes.
+Done when the test passes with the granted role. Another role: the user fixes the connection.
 
 ## 3. Name the workspace and the connection
 
-Two settings in `.dlt/config.toml`. The workspace name becomes the name of the workspace deployment and of
-the workspace schema (`DLTHUB_<NAME>`):
+Two settings in `.dlt/config.toml`. The workspace name names the workspace deployment and the workspace schema
+(`DLTHUB_<NAME>`):
 
 ```toml
 [workspace.settings]
-name = "github_actions"
+name = "github_actions"      # short, for what the workspace does
 
 [snowflake.deploy]
 connection_name = "dlthub"   # else the default Snowflake connection
 ```
 
-- Pick a short name for what the workspace does. Changing it later creates a new workspace schema.
-- If the app has another name than `DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`, add `dlthub_app = "<app>"` under
-  `[snowflake.deploy]`. Add nothing else: the database, `compute_pool`, `warehouse` and
-  `external_access_integration` come from the environment in the app. A value there overrides the app's, and only
-  the admin decides that.
+- Pick the name once. A new name later deploys a new workspace deployment into a new schema, and the Snowflake tasks
+  of the old schema keep their schedules: pause them first (`maintain-snowflake-jobs`).
+- An app not named `DLTHUB_ON_SNOWPARK_CONTAINER_SERVICES`: add `dlthub_app = "<app>"` to `[snowflake.deploy]`.
+- Add nothing else. `database`, `compute_pool`, `warehouse` and `image_repository` only change the objects of an
+  environment that the admin set up, and the admin decides them. The workspace's own integration
+  (`egress_hosts` or `workspace_integration`) is (`deploy-snowflake-workspace`), step 6.
 
-**STOP**: show the two settings and get a yes before you write them.
+**STOP**: show the settings and get a yes before you write them.
 
 ## 4. Check the setup
 
 ```sh
-uv run dlthub snowflake info
+uv run dlthub snowflake info               # the connection, the role, the environment and its workspace schema
+uv run dlthub snowflake deploy --dry-run   # checks that the role sees the app and the objects of the environment
 ```
 
-A plain command works with the environment of the active profile when that profile is a remote one, then with the
-default environment, `prod`. For another environment, name it: `uv run dlthub snowflake info --environment <name>`.
-The `dlthub snowflake` commands take no `--profile`.
+`info` does not check the grants. The dry run checks that the role sees the app, the pool, the warehouse and the
+integrations, and it creates no objects. A missing `EXECUTE TASK` or privilege on the database shows only at the
+first deploy. An error says what to run: do it. One that names an admin: step 6.
 
-Read the three sections:
-- **dltHub**: the environment that the command worked with, the profiles with their data access, the workspace
-  deployment (`Remote workspace`) and the organization. Before the first deploy, the workspace deployment has no id
-  yet: that is fine.
-- **Snowflake connection**: the connection, its account, `Role` and `Warehouse`, which runs the queries of the
-  commands, not the jobs.
-- **Deployment**: `Environment settings` says where the database and the objects of the jobs come from: the dltHub
-  app, `not set up`, which needs the admin (step 6), or `unknown` when the command did not reach the app (the
-  `Error` line says why). Then `Database`, `Workspace schema`, `Compute pool`, `Jobs warehouse`, the external access
-  integration and the image. A value from `[snowflake.deploy]` says so.
+The first command connects the workspace to the dltHub app and writes the ids that the app gave to
+`.dlt/config.toml`. Commit it, so CI and the other users reach the same workspace deployment. Commit
+`.dlthub/snowflake/deploy/` too: the Dockerfile and the record of each deploy. Never commit a secrets file: deploy
+pushes the secrets to Snowflake from the machine that deploys.
 
-When there is an `Error` line, it says what happened, why and what to run. Do what it says, or go to step 6 when it
-names an admin.
+Done when the dry run ends without an error.
 
-## 5. Give Cortex Code the Snowflake tools
+## 5. Give the agent the Snowflake tools
 
-The dlt workspace MCP server serves read-only Snowflake tools (`snowflake_info`, `snowflake_list_jobs`,
-`snowflake_list_job_runs`, `snowflake_get_run_logs`, `snowflake_list_secrets`) when it runs with the `snowflake`
-feature. Each tool takes an `environment` argument, as the commands take `--environment`. Check:
+The dlt workspace MCP server serves read-only Snowflake tools with its `snowflake` feature. `uv run dlthub ai status`
+checks the MCP config of Cortex Code and prints the fix: do it. Cortex Code Desktop reads `.cortex/mcp.json` of the
+project: commit it. Another agent: `uv run dlthub ai toolkit install snowflake-platform --overwrite`.
 
-```sh
-uv run dlthub ai status
-```
-
-It checks the MCP config that this Cortex Code surface reads. When the server is missing or serves no Snowflake
-tools, it prints the fix and how to reload, and you do what it says. In the CLI, for example:
-
-```sh
-cortex mcp remove dlt-workspace-mcp   # only when it is registered without the snowflake feature
-cortex mcp add dlt-workspace-mcp uv run dlthub ai mcp --stdio --features +snowflake
-```
-
-In Desktop, the fix is the entry it prints, put into `mcpServers` of `.cortex/mcp.json`. Keep the other servers
-there, and commit the file.
+Done when the Snowflake tools answer for this workspace. They load after the server restarts: ask the user to reload
+it or to restart the session.
 
 ## 6. When the fix needs an admin
 
-Errors that name an admin mean the runner is not installed, the environment is not set up in the app, or the role
-has no grant. Do not try to work around them, and do not set the names in `[snowflake.deploy]` instead. Write the
-user a short message for their admin with:
-- the account, the role from step 2 and the environment;
-- the command from the error: `make app-init CONNECTION=<admin connection> ENVIRONMENT=<environment>
-  DATABASE=<database>` for an environment that is not set up, `make grant-role CONNECTION=<admin connection>
-  ENVIRONMENT=<environment> ROLE=<role>` for a missing grant;
-- a pointer to `admin/README.md` of the `dlthub-on-snowflake-starter` repository.
+Never work around an admin error, and never set the names of objects in `[snowflake.deploy]` instead. Write the
+user a short message for their admin: the account, the app, the role of step 2, the environment, and the command
+that the error printed. Name the admin skill that the admin runs in their own session:
 
-The admin can run (`admin-install-spcs-context-runner`) in their own session.
+- the app is not installed or not set up → (`admin-init-context-runner`);
+- another environment is not set up, or the role has no grant on it → (`admin-add-environment-and-grants`);
+- the app links no organization, or the level is more than the maximum → (`admin-link-and-set-data-residency`);
+- the app is older than `dlthub-snowflake` uses → (`admin-upgrade-context-runner`).
 
-## Next
+A newer app is the user's: `uv sync --upgrade-package dlthub-snowflake`. A new `dlthub-snowflake` deploys only on
+the base image of its own version, which the admin pushes to each environment (`admin-upgrade-context-runner`).
 
-The workspace is set up. Continue with the workflow: the data connection (`setup-snowflake-data-connection`), then
-deploy (`deploy-snowflake-workspace`).
+## Handovers
+
+- The workspace is set up → (`setup-snowflake-data-connection`), then (`deploy-snowflake-workspace`).
+- A second environment, ci or staging → (`add-environment-to-snowflake`).
+- Orchestration or observability in dltHub → (`connect-to-dlthub`).

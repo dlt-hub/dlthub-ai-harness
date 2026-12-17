@@ -1,132 +1,125 @@
 ---
 name: deploy-snowflake-workspace
-description: "Use when declared jobs that ran locally should run on Snowflake: deploy or redeploy after a code change, the first job run there, schedules and follow-up triggers, or the user asks which jobs can run on Snowflake, for a deployment with the SPCS Context Runner and its first job runs. Not for the first setup (setup-snowflake-workspace) or failed job runs (maintain-snowflake-jobs)."
+description: "Use when declared jobs that ran locally should run on Snowflake: deploy or redeploy after a code change, the first job run there, schedules and follow-up triggers, a job needs more CPU, memory or a GPU, environment variables, or egress to an API or host outside Snowflake (require.instance, egress_hosts, workspace_integration, external access integration), or the user asks which jobs can run on Snowflake, for a deployment with the SPCS Context Runner, the instance of each job and its first job runs. Not for the first setup (setup-snowflake-workspace) or failed job runs (maintain-snowflake-jobs)."
 argument-hint: "[job-name] [environment]"
 ---
 
 # Deploy and run on Snowflake
 
-Deploy builds a workspace image from your code, pushes it to Snowflake and creates one Snowflake task per batch
-job. Then each job run is a job service that runs the image.
+Deploy builds a **workspace image** from the code, pushes it to Snowflake and makes each batch job a Snowflake task
+in the workspace schema. Each job run is a job service that runs the image. A new job runs once by hand, with the
+user watching, before its schedule is on.
 
-**Reference**: `uv run dlthub snowflake deploy --help` · `README.md` § Daily commands · `docs/ARCHITECTURE.md`
-§ Concept mapping and § Limitations
+**Reference**: [Deployments](https://dlthub.com/docs/hub/pipeline-operations/deployments.md) ·
+[Triggers](https://dlthub.com/docs/hub/pipeline-operations/triggers.md) ·
+[job-instance.md](job-instance.md): size, compute pool, environment variables and egress of a job ·
+[workspace-image.md](workspace-image.md): what goes into the image, the Dockerfile, an image built in CI
 
-Before you start, (`prepare-deployment`) found the workspace ready (the jobs, their triggers, a local debug run of each
-job, production-safe scripts), and the workspace setup and the data connection are done. When one is missing, go
-back to it.
+Parse `$ARGUMENTS`: `job-name` (optional), the job to run first, and `environment` (optional). For another
+environment than the default one, name it on every call: (`add-environment-to-snowflake`) has the rule.
 
-Parse `$ARGUMENTS`: `job-name` and `environment`, both optional. The commands below work with the environment of the
-active profile when that profile is a remote one, then with the default environment, `prod`. For another one, add
-`--environment <name>` to every command, and pass `environment` to the Snowflake MCP tools. Never make a profile
-active or set an environment variable for it. A new environment starts in (`add-environment-to-snowflake`).
+## Blockers
 
-## 1. What Snowflake runs, and what it does not
+- **The workspace is ready.** (`prepare-deployment`) checked the jobs, a local run of each and the scripts; a dry
+  run passed (`setup-snowflake-workspace`); the data connection is set (`setup-snowflake-data-connection`). Go back
+  to the one that is missing.
+- **Say where you deploy**: the environment and the workspace schema from `uv run dlthub snowflake info`, for
+  example "`prod` → `ANALYTICS.DLTHUB_GITHUB_ACTIONS`".
+- **Ask first** for a schedule, a timeout, a concurrency limit, an instance size or a GPU: each spends credits on
+  every job run ([job-instance.md](job-instance.md), `job-runs.md` of (`maintain-snowflake-jobs`)). One yes covers
+  one change.
 
-Check the jobs against the limits before anything deploys, and tell the user which jobs will not run:
+## 1. Check the jobs against what Snowflake runs
 
-| In the workspace | On Snowflake today |
-|---|---|
-| a notebook, a dashboard, an app, an MCP server | not deployed: deploy skips it with `<job>: the job is interactive. Deploy skips it` |
-| a job that declares `freshness` | deploy stops and deploys nothing: ``data residency `isolated` does not support freshness``. Ask the user: a follow-up trigger on its upstream (`job.success`) in place of the constraint, or leave the job out |
-| a job that reads the interval of the scheduler | a job run gets no interval. A job can take one from its Snowflake task: see `dlthub_snowflake.current.task_interval` |
-| a trigger other than `every`, `schedule`, `job.success` and `job.fail`, for example `tag` or `webhook` | deploy skips the trigger with `has no Snowflake equivalent`. The job deploys and starts only by hand |
-| an agent job | not tested on Snowflake: tell the user before you deploy one |
+Tell the user which jobs will not run as they do locally, before anything deploys:
 
-The reason is the residency level of the dltHub app: (`setup-snowflake-workspace`), **What runs on Snowflake today**.
+- **A job that declares `freshness`**: at `isolated`, deploy stops. Ask: a `job.success` trigger on the upstream
+  job, leave the job out, or a higher level (`connect-to-dlthub`).
+- **A job that takes the interval of the scheduler**: at `isolated`, it gets none. It can take the window of its
+  Snowflake task: `dlthub_snowflake.current.task_interval(run_context['refresh'])` around its pipeline runs. From
+  `control_plane` up, dltHub gives the interval.
+- **Notebooks, dashboards, apps and MCP servers** do not deploy. Only `every`, `schedule` (five-field cron),
+  `job.success`, `job.fail` and manual triggers do, only the first timed trigger of a job becomes its schedule, and
+  a follow-up needs an upstream batch job of this workspace. Deploy skips the rest and warns.
+- **An agent job** is not tested on Snowflake: say so before it deploys.
 
-The image installs only what `uv.lock` has: a package that a job imports must be in it (`uv add <package>`).
+The image installs only what `uv.lock` pins: a package that a job imports must be there (`uv add <package>`).
 
-The image builds on `.dlthub/snowflake/deploy/Dockerfile`. The first deploy or dry run creates it from a template,
-and deploy never overwrites it. When a job needs more than Python packages in the image (system packages,
-certificates, an SSH client for a bastion host), change that file and commit it. Keep `FROM ${DLTHUB_BASE_IMAGE}` in
-its last stage, and keep keys out of the image: the job reads them from its secrets. A bastion host on port 22 needs
-an external access integration that allows it, which the admin sets for the environment in the dltHub app
-(`admin-install-spcs-context-runner`); the default one allows only port 443.
-
-## 2. Check what will deploy
+## 2. Read the plan
 
 ```sh
-uv run dlthub snowflake deploy --show-manifest     # every job with its type, triggers and profile; needs no connection
-uv run dlthub snowflake deploy --show-dockerfile   # the Dockerfile of the workspace image; needs no connection
-uv run dlthub snowflake deploy --dry-run           # the plan with its warnings, and the SQL in .dlthub/snowflake/deploy/<environment>/
+uv run dlthub snowflake deploy --dry-run   # the SQL goes to .dlthub/snowflake/deploy/<environment>/
 ```
 
-The manifest lists the interactive jobs too. The plan of the dry run says which jobs and triggers deploy skips.
+Read the dry run with the user:
+- **jobs**: the new, the updated and the archived ones. An archived job's Snowflake task is suspended, never
+  dropped: its history stays. A job that comes back is a new job.
+- **triggers**: the schedule of each job, and every trigger and job that deploy skips.
+- **profiles and secrets**: the profile of each job and the secrets files that deploy pushes. Names only.
+- **the image**: a job that needs system packages, certificates or an SSH client →
+  [workspace-image.md](workspace-image.md).
 
-Read the plan with the user:
-- **jobs**: new, changed, removed and unchanged. A removed job drops its Snowflake task.
-- **triggers**: which schedule each job gets, and every trigger that deploy skipped.
-- **profiles and secrets**: the profile each job runs with, and the secrets files that deploy pushes. Names only.
-- **warnings**: for example a job with read access that falls back to `prod`, or a skipped interactive job.
-- **the jobs of step 1 that will not run**, each with its reason.
-
-**STOP**: get an explicit yes for the plan. A deploy changes Snowflake tasks that may run on a schedule.
+**STOP**: show the environment, the workspace schema, the changes and the jobs of step 1 that will not run. Get an
+explicit yes.
 
 ## 3. Deploy
 
 ```sh
-uv run dlthub snowflake deploy
+uv run dlthub snowflake deploy --paused   # the first deploy, or a deploy with new scheduled jobs
+uv run dlthub snowflake deploy            # a deploy that changes deployed jobs only
 ```
 
-- `--paused` keeps the schedules of new and changed Snowflake tasks suspended. Offer it for the first deploy: the
-  user runs each job by hand first, then resumes the schedules.
-- The first deploy connects the workspace to the dltHub app and writes the ids it got to `.dlt/config.toml`
-  (`[runtime] organization_id`, `[workspace.environment.<environment>] workspace_id`). Commit that file.
-- Deploy writes the record of the deployment to `.dlthub/snowflake/deploy/<environment>/`. Commit it too: it shows
-  what is deployed.
-- Deploy changes only the Snowflake tasks whose job or shared settings changed. Run it again after every code change.
+- `--paused` keeps new schedules suspended: a new job, a job back from the archive, or a job that had no schedule
+  before. A deployed job keeps its state, paused or on.
+- Deploy changes only the Snowflake tasks whose job or shared settings changed, one at a time. It is not one
+  transaction: when a change fails, deploy restores that task, and the next deploy finishes the rest. When the
+  image build fails, the deployed jobs stay as they were.
+- Deploy while jobs run: a job run keeps the version that it started with (`job-runs.md` of
+  (`maintain-snowflake-jobs`)).
+- Commit what deploy wrote: `.dlt/config.toml` and `.dlthub/snowflake/deploy/` (`setup-snowflake-workspace`,
+  step 4). An error that names an admin: (`setup-snowflake-workspace`), step 6.
 
-When deploy stops with an error, the message says what happened, why and what to run. An error that names an admin
-goes to `setup-snowflake-workspace` step 6.
-
-## 4. Run a job on Snowflake
+## 4. Run each new job once by hand
 
 ```sh
-uv run dlthub snowflake run load_github_actions -f
+uv run dlthub snowflake run load_github_actions -f   # deploys with new schedules paused, starts one job run, follows it
 ```
 
-`run` deploys first, starts one job run and follows its logs until it ends. The start shows the ids of the job run:
+- The start shows the profile and the workspace schema: check both. The other commands take the dltHub Run ID.
+- `-c KEY=VALUE` sets a job input. An input is never a secret: it reaches the task history, the query history and
+  the container.
+- `--refresh` runs the job from scratch and reloads its data: ask first. A first job run is no refresh unless it
+  asks for one, or dltHub answers one.
+- Start with the first job of a chain: its follow-ups start when it ends, also when their schedules are paused.
 
-```txt
-Starting load_github_actions (pipelines)  [remote]
-  profile:    prod
-  workspace:  ANALYTICS.DLTHUB_GITHUB_ACTIONS
-  dltHub Run ID:          343257e6-1798-460a-86be-02d3096a327b
-```
+When the job run fails → (`maintain-snowflake-jobs`). After the first good job run, check the data with the toolkit
+that built the pipeline, for example **rest-api-pipeline** → `validate-data`.
 
-- `-c KEY=VALUE` sets a job input. `--refresh` runs the job from scratch: ask first, it reloads the data.
-- `trigger <job>` starts a deployed job without a deploy.
-- Ctrl-C stops the following, not the job run.
-- Exit code 1 means the job run failed or was cancelled: continue with (`maintain-snowflake-jobs`).
+## 5. Switch the schedules on
 
-After the first good job run, check the data where the data connection says it lands, with the toolkit that built
-the pipeline, for example **rest-api-pipeline** → `validate-data`.
-
-## 5. Schedule the jobs
-
-Schedules and follow-ups are triggers in the decorators of the jobs, not CLI commands: (`define-and-debug-jobs-locally`)
-defines them.
-
-- On Snowflake: `every`, `schedule` (five-field cron), `job.success`, `job.fail` and manual triggers work. The
-  upstream of a follow-up must be a batch job on Snowflake too. Step 1 has what does not work.
-- The timezone of the schedules is `timezone` in `[snowflake.deploy]` (`UTC`), or `require={"timezone": ...}` on a
-  job. Use a name (`Europe/Berlin`), not an offset.
-- **Ask first.** A schedule spends credits on every job run. Propose the cadence and ask for a yes. The same goes
-  for `execute={"timeout": ...}`, `execute={"concurrency": ...}` and `require={"instance": {"size": ...}}`
-  (`xsmall` to `large`).
-
-Then deploy again (step 2 and 3) and check:
+**STOP**: get a yes. From here the jobs run without anyone watching. At `isolated`, nobody is told when a job
+fails: tell the user to check `job list`, or to ask the admin for a task alert.
 
 ```sh
-uv run dlthub snowflake job list    # every job, its trigger, whether its schedule is on, its latest job run
-uv run dlthub snowflake job resume <job>   # when the job was deployed with --paused
+uv run dlthub snowflake job resume <job> <job>   # name the new jobs; a selector also resumes jobs paused on purpose
+uv run dlthub snowflake job list
 ```
 
-## 6. Hand over
+Triggers are code: (`define-and-debug-jobs-locally`) changes them. The timezone of the schedules is `timezone` in
+`[snowflake.deploy]` (`UTC`) or `require={"timezone": ...}` on a job: a name such as `Europe/Berlin`, never an
+offset. A new trigger needs a deploy (steps 2 and 3).
 
-- The jobs run on Snowflake. Day-to-day work (job runs, logs, failures, pause, cancel) is (`maintain-snowflake-jobs`).
-- A second deployment of the same workspace (ci, staging) is (`add-environment-to-snowflake`).
-- When the CDM of a transformation is loaded, offer a semantic view on it (`create-snowflake-semantic-view`).
-- For what deploy created in Snowflake, read `docs/ARCHITECTURE.md` § The workspace schema, § The data schemas and
-  § Job runs on Snowflake tasks, or (`maintain-snowflake-jobs`) and its `snowflake-objects.md`.
+## 6. Size, environment variables and egress of a job
+
+A job sets its size, its environment variables and its own egress in `require.instance`, and the workspace adds
+egress for all its jobs in `[snowflake.deploy]`. Read [job-instance.md](job-instance.md): what fits the compute pool,
+what each choice of egress allows, and what needs an admin. Ask the user for the size, the hosts and the ports, and
+get a yes for each change. A change needs a deploy (steps 2 and 3).
+
+## Handovers
+
+- The jobs run → day-to-day work, failures, pause and cancel are (`maintain-snowflake-jobs`).
+- A second deployment of the same workspace, ci or staging → (`add-environment-to-snowflake`).
+- Freshness, intervals or traces in dltHub → (`connect-to-dlthub`).
+- The CDM of a transformation is loaded → offer a semantic view (`create-snowflake-semantic-view`).
+- What deploy created in Snowflake → `snowflake-objects.md` of (`maintain-snowflake-jobs`).

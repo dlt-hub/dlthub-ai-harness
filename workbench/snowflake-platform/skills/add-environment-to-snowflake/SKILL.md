@@ -7,34 +7,61 @@ argument-hint: "[environment]"
 # Add an environment on Snowflake
 
 An **environment** is what the workspace deploys to. On Snowflake each environment has its own workspace deployment
-and its own workspace schema, with its own Snowflake tasks, secrets and job runs. `prod` is the default. The same
-local code deploys to as many environments as the roles allow.
+and its own workspace schema, with its own Snowflake tasks, secrets and job runs. By default it also has its own
+objects in the account: a compute pool, a jobs warehouse, an image repository and integrations, which an admin sets
+up once. Environments share none of them, so `prod` can run in another database and as another role than `ci`.
+`prod` is the default. The same local code deploys to as many environments as the admin set up and the roles allow.
 
-**Reference**: (`setup-environment`) · https://dlthub.com/docs/hub/pipeline-operations/profiles.md · `README.md`
-§ Environments and § Add a ci environment
+**Reference**:
+[How environments work](https://dlthub.com/docs/hub/pipeline-operations/profiles.md#how-environments-work) ·
+[Create a staging environment](https://dlthub.com/docs/hub/pipeline-operations/profiles.md#create-a-staging-environment-with-its-own-workspace-deployment) ·
+(`setup-environment`)
 
-Parse `$ARGUMENTS`: the name of the new environment. Ask when it is missing.
+Parse `$ARGUMENTS`: the name of the new environment. Ask when it is missing. The examples use `ci`.
+
+## Which environment a command works with
+
+- `--environment ci`, anywhere in a `dlthub snowflake` command, names the environment. `environment` does the same
+  on a Snowflake MCP tool. The commands take no `--profile`.
+- Without it, a command works with the environment of the active profile when that profile is a remote one, then
+  with the default environment, `prod`.
+- Never make a profile of another environment active, and never set an environment variable to pick one: a plain
+  `deploy` in a later session would go there.
+
+The other skills follow this rule with one line: name the environment on every call.
+
+## Blockers
+
+- **`prod` deploys already.** Else start with (`setup-snowflake-workspace`).
+- **The admin sets up the environment in the app.** Never name its database or objects in `[snowflake.deploy]`
+  instead.
 
 ## 1. Agree on what the environment is for
 
-Ask what the second deployment does, because that decides the data connection:
+Ask what the second deployment does, because that decides the data connection and the role:
 - **ci or test**: the same jobs, small data, often the same role. Example: a test schema that CI deploys to on each
   merge.
 - **staging**: the same jobs, separate data, often another database or role.
 
-Also ask which jobs deploy there. An environment can deploy fewer jobs or a deployment module of its own:
-(`setup-environment`), step 5.
+Ask which jobs deploy there. An environment can deploy fewer jobs or a deployment module of its own.
 
-## 2. Add the environment
+Roles that share one dltHub app trust each other: a `ci` role can read and cancel the job runs of `prod`. When `prod`
+must be out of reach of the `ci` role, the admin installs a second app for it (`roles.md` of
+(`admin-init-context-runner`)).
 
-Declare the environment and its profiles with (`setup-environment`), steps 3 to 6: `ci` with its default write
-profile `ci-write`, and `ci-read` when it deploys jobs that only read.
+## 2. Declare the environment and its profiles
+
+Use (`setup-environment`), steps 3 to 6: `ci` with its default write profile `ci-write`, `ci-read` when jobs that
+only read deploy there, the settings files and the check of the manifest. A new environment is strict: a job whose
+data access no profile of `ci` gives does not deploy.
+
+Done when the manifest of `ci` (step 6 there) has the jobs and the profiles that the user expects.
 
 ## 3. Name the workspace deployment
 
-By default the workspace deployment is `<workspace name>-ci` and its schema is `DLTHUB_<WORKSPACE NAME>_CI`. To name it
-differently, set the workspace name of the environment **before the first deploy**. The schema follows the name.
-Do not set `workspace_schema` directly:
+By default the workspace deployment is `<workspace name>-ci`, and its schema is `DLTHUB_<WORKSPACE NAME>_CI`. For
+another name, set the workspace name of the environment **before the first deploy**. The schema follows the name.
+Never set `workspace_schema` directly:
 
 ```toml
 # .dlt/config.toml
@@ -44,59 +71,54 @@ name = "github_actions_test"   # schema DLTHUB_GITHUB_ACTIONS_TEST
 
 ## 4. Give it its data connection
 
-The profiles of the environment hold its data connection. Run (`setup-snowflake-data-connection`) for the profiles
-of this environment (`ci-write` instead of `prod`, `ci-read` instead of `access`):
+The profiles of `ci` hold its data connection. Run (`setup-snowflake-data-connection`) for them (`ci-write` in
+place of `prod`, `ci-read` in place of `access`):
 - the same data, the same role: settings files with the same content as `prod`;
 - small data: smaller load limits in `.dlt/ci-write.config.toml`, for example under `[jobs.<module>]`;
-- other data or another role: its own credentials in `.dlt/ci-write.secrets.toml`.
+- other data or another role: its own credentials in `.dlt/ci-write.secrets.toml`. The shared `.dlt/secrets.toml`
+  goes to every environment: never put the credentials of one environment there.
 
-An environment can also deploy as another Snowflake role: set `connection_name` under
-`[snowflake.deploy]` in the config of its write profile. That role needs the grant of the admin for this
-environment (step 5).
+To deploy as another Snowflake role, set `connection_name` under `[snowflake.deploy]` in `.dlt/ci-write.config.toml`.
+That role needs the grant of the admin for `ci` (step 5).
 
 **STOP**: show the files you will add and what each profile connects to. Get a yes.
 
-## 5. Have the admin set it up in the dltHub app
+## 5. Have the admin set it up
 
-The app keeps the database, the compute pool, the jobs warehouse and the integration of each environment, and
-deploy reads them from there. Check:
-
-```sh
-uv run dlthub snowflake info --environment ci
-```
-
-`Environment settings` under **Deployment** says `not set up` until an admin set the environment up, once, and
-granted it to the role that deploys:
+Ask the user which database the workspace schemas of `ci` go to. Write the message for their admin, with the
+account, the app, the role that deploys `ci`, the database and both commands:
 
 ```sh
-make app-init CONNECTION=<admin connection> ENVIRONMENT=ci DATABASE=<database>
-make grant-role CONNECTION=<admin connection> ENVIRONMENT=ci ROLE=<role>
+dlthub snowflake admin environment add ci --connection <admin connection> --database <database>
+dlthub snowflake admin grant ci --connection <admin connection> --deployer-role <role>
 ```
 
-Ask the user which database the workspace schemas of the environment go to, then write them the message for their
-admin from (`setup-snowflake-workspace`), step 6. The admin runs (`admin-install-spcs-context-runner`). Do not name
-the database or the objects in `[snowflake.deploy]` instead.
+The admin runs (`admin-add-environment-and-grants`) in their own session. The data residency maximum belongs to
+the whole app, not to one environment. When the admin is done, check what the role sees:
+
+```sh
+uv run dlthub snowflake deploy --environment ci --dry-run   # checks that the role sees the objects of ci
+```
+
+Done when the dry run ends without an error.
 
 ## 6. Deploy and work with it
 
+Follow (`deploy-snowflake-workspace`), steps 2 to 5, with `--environment ci` on every command:
+
 ```sh
-uv run dlthub snowflake deploy --environment ci --dry-run
-uv run dlthub snowflake deploy --environment ci
-uv run dlthub snowflake job list --environment ci
+uv run dlthub snowflake deploy --environment ci --paused
+uv run dlthub snowflake run <job> --environment ci -f
 ```
 
-- Name the environment on every call: `--environment ci` on a `dlthub snowflake` command, anywhere in it, and the
-  `environment` argument on a Snowflake MCP tool. Without it, a call works with the environment of the active
-  profile when that profile is a remote one, then with the default environment, `prod`. Never make a profile active
-  or set an environment variable to select an environment: (`setup-environment`), step 7.
-- A local run with the credentials of the environment takes a profile, after a yes:
-  `uv run dlthub local run <job> --profile ci-write`.
-- The first deploy writes `[workspace.environment.ci] workspace_id` to `.dlt/config.toml`. Commit it, so CI uses the
-  same workspace deployment.
-- The deploy record goes to `.dlthub/snowflake/deploy/ci/`.
-- The limits of Snowflake hold in every environment: only batch jobs, no intervals, no job with `freshness`
-  (`deploy-snowflake-workspace`, step 1).
+- The first command writes `[workspace.environment.ci] workspace_id` to `.dlt/config.toml`, and deploy writes its
+  record to `.dlthub/snowflake/deploy/ci/`. Commit both, so CI deploys to the same workspace deployment.
+- Each environment has its own data residency level: `isolated` until the config of `ci-write` sets one
+  (`connect-to-dlthub`).
+- A local run with the credentials of `ci` takes a profile, not an environment: (`setup-environment`), step 7.
 
-## Next
+## Handovers
 
-Daily work on the environment is (`maintain-snowflake-jobs`) with `--environment ci`.
+- Daily work on the environment → (`maintain-snowflake-jobs`) with `--environment ci`.
+- The environment should send traces to dltHub, or `prod` should stay `isolated` while `ci` does not →
+  (`connect-to-dlthub`).
