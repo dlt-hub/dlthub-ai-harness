@@ -54,6 +54,8 @@ _DESTINATION_NAME = re.compile(r"^Destination toolkit \(([^)]+)\):")
 
 # a platform toolkit starts its description with this, which `dlthub ai toolkit list` shows
 PLATFORM_LABEL = "Platform toolkit"
+# the router installs the platform toolkit whose label is followed by this, without asking
+_DEFAULT_PLATFORM = re.compile(r"^Platform toolkit \([^)]+\): the default\.")
 # a toolkit for one platform only says so in its description: "Requires dltHub Platform."
 REQUIRES_PLATFORM = re.compile(r"\bRequires \w+ Platform\b")
 # platform text that a toolkit for any platform must not contain
@@ -186,6 +188,7 @@ def build_component_inventory(root: Path) -> dict[str, dict]:
             "dependencies": list(meta.get("dependencies", [])),
             "listed": meta.get("listed", True) is not False,
             "platform": description.startswith(PLATFORM_LABEL),
+            "default_platform": bool(_DEFAULT_PLATFORM.match(description)),
             "requires_platform": bool(REQUIRES_PLATFORM.search(description)),
             "destination": description.startswith(DESTINATION_LABEL),
             "destination_name": (m.group(1) if (m := _DESTINATION_NAME.match(description)) else ""),
@@ -1064,6 +1067,18 @@ def validate_platform_agnostic(root: Path, inventory: dict[str, dict], errors: l
                         errors.append(f"[{name}] {rel}:{lineno} {reason}")
 
 
+def validate_default_platform(inventory: dict[str, dict], errors: list[str]) -> None:
+    """Check that exactly one platform toolkit says that it is the default."""
+    platform = sorted(name for name, tk in inventory.items() if tk["platform"])
+    default = [name for name in platform if inventory[name]["default_platform"]]
+    if platform and len(default) != 1:
+        errors.append(
+            f"{len(default)} platform toolkits ({', '.join(default) or 'none'}) start their"
+            " description with 'Platform toolkit (<platform>): the default.'; the router installs"
+            " the default one without asking, so exactly one must"
+        )
+
+
 def validate_destination_agnostic(
     root: Path, inventory: dict[str, dict], errors: list[str]
 ) -> None:
@@ -1253,6 +1268,7 @@ def validate(
         validate_index_drift(root, toolkit_names, inventory, errors)
         validate_capability_coverage(root, inventory, errors)
         validate_platform_agnostic(root, inventory, errors)
+        validate_default_platform(inventory, errors)
         validate_destination_agnostic(root, inventory, errors)
         validate_artifact_locations(root, inventory, errors)
 

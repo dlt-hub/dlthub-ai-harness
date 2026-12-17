@@ -1,6 +1,6 @@
 {
   "name": "snowflake-platform",
-  "description": "Platform toolkit (Snowflake): deploy, run and maintain dlt jobs on Snowflake with the SPCS Context Runner: the runner install, the deploy and data connections of the jobs, environments, job runs, logs, and dltHub orchestration and observability.",
+  "description": "Platform toolkit (Snowflake): only for SPCS or Snowflake tasks. Deploy, run and maintain dlt jobs on Snowflake with the SPCS Context Runner: the runner install, the deploy and data connections of the jobs, environments, job runs, logs, and dltHub orchestration and observability.",
   "version": "0.5.0",
   "author": {
     "name": "ScaleVector GmbH"
