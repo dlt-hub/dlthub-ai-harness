@@ -1,0 +1,80 @@
+[
+  {
+    "query": "grant the role DATA_ENGINEER access to the SPCS Context Runner",
+    "should_trigger": true
+  },
+  {
+    "query": "a second team wants to deploy too. give ANALYTICS_ENG what it needs on the dlthub compute pool, the jobs warehouse and the app",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm the Snowflake admin. set up the staging environment in the dltHub app, its workspaces go to the STAGING_DB database",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub snowflake deploy says environment `ci` is not set up in the dltHub app. I have ACCOUNTADMIN, what do I run?",
+    "should_trigger": true
+  },
+  {
+    "query": "a developer's job on snowflake must reach our postgres at db.internal.example.com:5432. as the account admin, create the external access integration and grant it to her role",
+    "should_trigger": true
+  },
+  {
+    "query": "the ci environment of the dltHub app should run its jobs on our existing compute pool CI_POOL instead of the default one",
+    "should_trigger": true
+  },
+  {
+    "query": "jane needs the DATA_ENGINEER role to deploy dlthub jobs to snowflake, give it to her",
+    "should_trigger": true
+  },
+  {
+    "query": "add a ci environment on snowflake with a schema of its own",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "add-environment-to-snowflake"
+      }
+    }
+  },
+  {
+    "query": "the ci deployment on snowflake should deploy as the role CI_DEPLOYER, not as my role",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "add-environment-to-snowflake"
+      }
+    }
+  },
+  {
+    "query": "my load job needs egress to api.example.com, add it to the workspace and deploy",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "deploy-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "new Snowflake account, nothing in it yet: set up the app, the compute pool and the jobs warehouse for dlthub jobs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-init-context-runner"
+      }
+    }
+  },
+  {
+    "query": "as ACCOUNTADMIN: allow our workspaces to send traces to dltHub, set the maximum data residency of the app to observability",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-link-and-set-data-residency"
+      }
+    }
+  }
+]
