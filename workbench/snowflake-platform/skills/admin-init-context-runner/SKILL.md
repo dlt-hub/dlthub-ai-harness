@@ -1,6 +1,6 @@
 ---
 name: admin-init-context-runner
-description: "Use when an admin installs, checks or removes the SPCS Context Runner in a Snowflake account: the dltHub app from its listing, admin status, admin init, what the setup creates for a security review, an admin init that fails, a dlthub snowflake command that says an admin must set up the app, uninstall or wipe, for the app with its default environment prod and its roles. Not for more environments or roles (admin-add-environment-and-grants)."
+description: "Use when an admin installs, checks or removes the SPCS Context Runner in Snowflake: the dltHub app from its listing, admin status, admin init or its failure, what the setup creates for a security review, a command that says an admin must set up the app, uninstall or wipe, for the app with its prod environment and roles. Not for more environments or roles (admin-add-environment-and-grants)."
 argument-hint: "[admin-connection] [database] [deployer-role]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: add-environment-to-snowflake
-description: "Use when a workspace that deploys to Snowflake should deploy there once more: deploy a ci, test or staging environment next to prod on Snowflake, a second schema for the same jobs, its schema name before the first deploy, or a deployment as another Snowflake role, for an environment deployed with its own workspace deployment, schema, role and data connection. Not for declaring an environment and its profiles (setup-environment)."
+description: "Use when a workspace on Snowflake should deploy there once more: a ci, test or staging environment next to prod, a second schema for the same jobs, its schema name before the first deploy, or a deployment as another Snowflake role, for an environment with its own workspace deployment, schema, role and data connection. Not for declaring an environment and its profiles (setup-environment)."
 argument-hint: "[environment]"
 ---
 

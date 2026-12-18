@@ -1,6 +1,6 @@
 ---
 name: admin-link-and-set-data-residency
-description: "Use when an admin links the dltHub app in Snowflake to the dltHub organization or changes what may leave the account: the API key of the organization, admin connect, the approval of DLTHUB_EGRESS, the maximum data residency (control_plane, observability), traces to dltHub, a key that expires, a deploy that says the app has no key or links no organization, for the link, the maximum and the grants of the data plane. Not for the level of one workspace (connect-to-dlthub)."
+description: "Use when an admin links the dltHub app to a dltHub organization or changes what may leave the Snowflake account: the organization's API key, admin connect, approving DLTHUB_EGRESS, the maximum data residency (control_plane, observability), an expiring key, a deploy without key or organization, for the link, the maximum and the data plane grants. Not for one workspace's level (connect-to-dlthub)."
 argument-hint: "[admin-connection] [level]"
 ---
 
