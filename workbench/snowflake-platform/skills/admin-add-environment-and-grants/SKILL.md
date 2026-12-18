@@ -1,6 +1,6 @@
 ---
 name: admin-add-environment-and-grants
-description: "Use when an admin sets up another environment of the dltHub app in Snowflake or gives a role access: admin environment add, admin grant, a team or role that must deploy, a user who needs the role, deploy says an environment is not set up in the dltHub app, an external access integration that a developer asks for, for the environments, roles and egress of the SPCS Context Runner. Not for a workspace's own environment (add-environment-to-snowflake)."
+description: "Use when an admin sets up another environment in the dltHub app on Snowflake or gives a role access: admin environment add, admin grant, a role or user that must deploy, deploy says an environment is not set up, an external access integration for a developer, for the environments, roles and egress of the SPCS Context Runner. Not for a workspace's own environment (add-environment-to-snowflake)."
 argument-hint: "[environment] [role]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: admin-upgrade-context-runner
-description: "Use when a new version of the SPCS Context Runner is out or a command refuses the dltHub app: upgrade the dltHub app in Snowflake, ALTER APPLICATION UPGRADE, its core version or state version, an app too old or too new for dlthub-snowflake, an upgrade that failed, a new dlthub-snowflake release and its base image, for the upgrade of the app and the steps after it that the status asks for. Not for the first install (admin-init-context-runner)."
+description: "Use when a new version of the SPCS Context Runner is out or a command refuses the dltHub app: upgrade the app, ALTER APPLICATION UPGRADE, its core or state version, an app too old or too new for dlthub-snowflake, a failed upgrade, a new dlthub-snowflake release and its base image, for the upgrade and the follow-up steps from the status. Not for the first install (admin-init-context-runner)."
 argument-hint: "[admin-connection] [environment]"
 ---
 
