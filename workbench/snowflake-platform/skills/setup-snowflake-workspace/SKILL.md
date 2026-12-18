@@ -1,6 +1,6 @@
 ---
 name: setup-snowflake-workspace
-description: "Use when the Snowflake side of a workspace needs its setup before a deployment, a dlthub snowflake command fails on setup, or the user asks what runs on Snowflake today: the deploy connection and role, the workspace name, docker, the Snowflake MCP tools, for a workspace ready for the SPCS Context Runner. Not for where jobs load data (setup-snowflake-data-connection) or what goes to dltHub (connect-to-dlthub)."
+description: "Use when the Snowflake side of a workspace needs its setup before a deployment, a dlthub snowflake command fails on setup, or the user asks what runs on Snowflake today: the deploy connection and role, the workspace name, docker, the Snowflake MCP tools, for a workspace ready for the SPCS Context Runner. Not for where jobs load data (setup-snowflake-data-connection) or dltHub (connect-to-dlthub)."
 argument-hint: "[connection-name]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: deploy-snowflake-workspace
-description: "Use when declared jobs that ran locally should run on Snowflake: deploy or redeploy after a code change, the first job run there, schedules and follow-up triggers, a job needs more CPU, memory or a GPU, environment variables, or egress to an API or host outside Snowflake (require.instance, egress_hosts, workspace_integration, external access integration), or the user asks which jobs can run on Snowflake, for a deployment with the SPCS Context Runner, the instance of each job and its first job runs. Not for the first setup (setup-snowflake-workspace) or failed job runs (maintain-snowflake-jobs)."
+description: "Use when jobs that ran locally should run on Snowflake: deploy or redeploy, the first job run, schedules and follow-up triggers, more CPU, memory or a GPU, environment variables, egress to a host outside Snowflake (egress_hosts), which jobs can run there, for a deployment with the SPCS Context Runner. Not for the first setup (setup-snowflake-workspace) or failed job runs (maintain-snowflake-jobs)."
 argument-hint: "[job-name] [environment]"
 ---
 

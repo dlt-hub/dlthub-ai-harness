@@ -1,6 +1,6 @@
 ---
 name: connect-to-dlthub
-description: "Use when the user wants dltHub orchestration or observability for jobs on Snowflake: data residency control_plane or observability, intervals, freshness, skipped job runs, traces, lineage, the dltHub organization, workspace ids, the dltHub web app or the status page of the dltHub app, or what leaves Snowflake. Sets the level of each environment and checks the link. Not for the admin's link and maximum (admin-link-and-set-data-residency)."
+description: "Use when the user wants dltHub orchestration or observability for jobs on Snowflake: data residency control_plane or observability, intervals, freshness, skipped job runs, traces, lineage, the dltHub organization, the web app, the app's status page, or what leaves Snowflake, for each environment's level and its link. Not for the admin's link and maximum (admin-link-and-set-data-residency)."
 argument-hint: "[environment] [level]"
 ---
 

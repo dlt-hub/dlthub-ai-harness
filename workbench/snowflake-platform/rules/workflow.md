@@ -29,21 +29,18 @@ job service on a compute pool, and the dltHub app in the account registers the j
 ## Admin workflow
 An account admin runs these skills with an admin connection. A developer never does: an error that names an admin
 becomes a message for the admin.
-1. (`admin-init-context-runner`). With the dltHub key in the app first, it also links the dltHub organization in
-   the same run. Then the developers set up and deploy: (`setup-snowflake-workspace`) …
+1. (`admin-init-context-runner`), then the developers set up and deploy: (`setup-snowflake-workspace`) …
    (`deploy-snowflake-workspace`).
-2. For dltHub orchestration or observability later: (`admin-link-and-set-data-residency`), which also grants the
-   data plane integrations. Then the developers raise their level with (`connect-to-dlthub`) and deploy again, at
-   `observability` or the level that they need.
-3. More environments, roles and integrations: (`admin-add-environment-and-grants`), at any time.
+2. For dltHub orchestration or observability: (`admin-link-and-set-data-residency`), then the developers raise
+   their level with (`connect-to-dlthub`) and deploy again.
+3. More environments, roles and integrations, at any time: (`admin-add-environment-and-grants`).
 4. On a new release: (`admin-upgrade-context-runner`).
 
 ## Limits today
 - **Only batch jobs run on Snowflake.** Notebooks, dashboards, apps and MCP servers are not deployed.
-- **The data residency level of each workspace decides what dltHub gives**, up to the maximum that the admin sets
-  for the app. At `isolated`, the default, no data and no job runs leave Snowflake, and a job run gets no interval
-  and no freshness check. An app linked to a dltHub organization still checks its key with dltHub at most once a
-  day. dltHub orchestration starts at `control_plane`, and observability at `observability`.
+- **The data residency level of each workspace decides what leaves Snowflake and what dltHub gives**, up to the
+  maximum that the admin sets for the app. At `isolated`, the default, a job run gets no interval and no freshness
+  check.
 
 ## Ask first
 Schedules, timeouts, the compute pool and the jobs warehouse spend credits on every job run. Never add, change or
