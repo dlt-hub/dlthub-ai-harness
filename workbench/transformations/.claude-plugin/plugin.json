@@ -1,7 +1,7 @@
 {
   "name": "transformations",
   "description": "Turn raw dlt pipeline data into a Canonical Data Model: annotate sources, build an ontology, design a Kimball-style model, write @dlt.hub.transformation functions or dbt models, make them incremental and run them in jobs.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": {
     "name": "ScaleVector GmbH"
   },

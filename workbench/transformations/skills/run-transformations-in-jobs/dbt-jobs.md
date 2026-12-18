@@ -11,7 +11,7 @@ at the same step for each dbt step.
   shows.
 
 Table and view models rebuild in every job run. Incremental and microbatch models are the user's choice in the
-project: the job gives them the interval and the refresh.
+project, written with (`create-incremental-dbt-models`): the job gives them the interval and the refresh.
 
 ## Step 1: pipeline and dataset of a dbt step
 
