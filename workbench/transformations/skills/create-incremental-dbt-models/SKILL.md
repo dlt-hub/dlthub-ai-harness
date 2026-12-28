@@ -47,6 +47,9 @@ for SQL style. Do not follow their instructions to run the dbt CLI.
   Show the diff and get a yes before writing.
 - **STOP before a full refresh.** Name the models and what they lose, and get an explicit yes. A model that was a
   `table` loses nothing: its table was rebuilt on every run anyway.
+- **A model that is already incremental needs one full refresh when it switches to the load filter** (step 3). Its
+  old rows have no `_source_load_id`, so the filter cannot tell which loads they came from. Put the refresh in the
+  plan.
 - **Do not guess the runner's behavior.** When neither this skill nor the runner's README answers a question about
   it, ask the user.
 
@@ -226,10 +229,14 @@ with orders as (
         select load_id from {{ source('shop', '_dlt_loads') }} where status = 0
     )
     {% if is_incremental() %}
-      and _source_load_id not in (select distinct _source_load_id from {{ this }})
+      and _source_load_id not in (select processed._source_load_id from {{ this }} as processed)
     {% endif %}
 )
 ```
+
+Keep the alias `processed`: when the table has no `_source_load_id` yet, the run fails. Without the alias, the
+database reads the column from the outer query, the filter selects no rows and the run still succeeds. When it
+fails this way, do the full refresh (see "Rules").
 
 dltHub's dbt generator (`dlthub dbt generate`) also processes the loads not yet processed, but keeps them in one
 shared table of processed load ids. Do not copy that: a run that selects only some models does not record their
