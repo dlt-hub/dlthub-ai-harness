@@ -8,9 +8,9 @@ argument-hint: "[pipeline-name]"
 
 Plan and write a dbt project (staging, intermediate, marts) for the CDM, and run it with `dlthub.dbt.run` on the destination of the source pipeline. The `@dlt.hub.transformation` engine is (`create-transformation`); this skill is the dbt engine for the same model.
 
-The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. Its README is in the installed package, at `dlthub/dbt/README.md` under the `site-packages` of the workspace venv: read it when this skill doesn't answer a question about the runner.
+The runner `dlthub.dbt.run` is in `dlthub` 0.33.1 and later and has no docs page yet. Its README is in the installed package, at `dlthub/dbt/README.md` under the `site-packages` of the workspace venv: read it when this skill doesn't answer a question about the runner.
 
-<!-- TODO: link the docs page of `dlthub.dbt.run` once it is published, and pin the first stable `dlthub` release that ships it in step 3. -->
+<!-- TODO: link the docs page of `dlthub.dbt.run` once it is published. -->
 
 **Use only `dlthub.dbt.run`**, never `dlt.dbt.package`. `dlt.dbt.package` is dlt's older way to run a dbt package: it does not report the run to dltHub, store the schema of the models or create a load id. The dbt page of the dlt docs shows `dlt.dbt.package`: do not copy its code into this project.
 
@@ -90,10 +90,10 @@ Ask the user to confirm the plan. Do not write any file before they approve.
 and lower `requires-python` in `pyproject.toml` when it excludes 3.13. Tell the user why.
 
 ```
-uv add "dlthub[dbt]==0.33.1a0" dbt-<adapter>
+uv add "dlthub[dbt]>=0.33.1" dbt-<adapter>
 ```
 
-- **Pin the exact version.** `dlthub.dbt` is in `dlthub` 0.33.1a0 and later, and the latest stable release (0.33.0) does not have it: without the pin, the lock resolves to 0.33.0 and the import of `dlthub.dbt` fails. The workspace needs `dlt[hub]` 1.33: it accepts `dlthub` 0.33.x only.
+- **Keep the lower bound.** `dlthub.dbt` is in `dlthub` 0.33.1 and later: on an older version its import fails. The workspace needs `dlt[hub]` 1.33 or later, and uv picks the `dlthub` that fits it: 0.33.x for `dlt` 1.33, 0.34.x for `dlt` 1.34.
 - The `dbt` extra brings `dbt-core` (1.9 or later, below 2), not an adapter. Add the adapter of every destination the models run on (`dbt-duckdb` locally, the warehouse's adapter for a deployment).
 - dbt runs in the workspace venv, so dbt and its dependencies become dependencies of the workspace. A deployment installs them from the same `pyproject.toml`.
 - Add `target/`, `logs/` and `dbt_packages/` of the dbt project to `.gitignore`: dbt writes them on every run.
@@ -243,4 +243,4 @@ When the source pipeline gains, changes or drops tables later, (`connect-dbt-pro
 
 - the dbt project, for example `dbt_<cdm-name>/`: `dbt_project.yml`, `models/staging/_sources.yml`, staging, intermediate and mart models with their `.yml`, seeds, snapshots (when the user chose them), singular tests, `macros/dlt_load_id.sql`
 - `transformations/<cdm-name>_dbt.py` (by default) — runs the project with `dlthub.dbt.run`; the models load into the target dataset
-- `dlthub[dbt]==0.33.1a0` and the dbt adapter in `pyproject.toml`
+- `dlthub[dbt]>=0.33.1` and the dbt adapter in `pyproject.toml`

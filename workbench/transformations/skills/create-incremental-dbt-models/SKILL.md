@@ -15,7 +15,7 @@ their table. The project runs with `dlthub.dbt.run`: built by (`create-dbt-model
   https://docs.getdbt.com/docs/build/incremental-models
 - Strategies and which adapter supports which: https://docs.getdbt.com/docs/build/incremental-strategy
 - Microbatch: https://docs.getdbt.com/docs/build/incremental-microbatch
-- The runner `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. Read its README
+- The runner `dlthub.dbt.run` is in `dlthub` 0.33.1 and later and has no docs page yet. Read its README
   in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace venv.
   <!-- TODO: link the docs page of `dlthub.dbt.run` once it is published. -->
 

@@ -13,7 +13,7 @@ Two modes:
 - **resync** — it runs with it, and a source pipeline gained, changed or dropped tables or columns: see "Resync". A project built by (`create-dbt-models`) uses it too.
 
 **Read first**
-- The runner: `dlthub.dbt.run` ships in the pre-release `dlthub` 0.33.1a0 and has no docs page yet. Read its README in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace venv, section "Use an existing dbt project". TODO: link its docs page once it is published.
+- The runner: `dlthub.dbt.run` is in `dlthub` 0.33.1 and later and has no docs page yet. Read its README in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace venv, section "Use an existing dbt project". TODO: link its docs page once it is published.
 - How dlt runs dbt: https://dlthub.com/docs/dlt-ecosystem/transformations/dbt
 - dbt sources: https://docs.getdbt.com/docs/build/sources
 - dbt custom schemas: https://docs.getdbt.com/docs/build/custom-schemas
@@ -132,7 +132,7 @@ Show the diff of the source files and the models each change touches. Wait for t
 
 ### 4. Install the dependencies
 
-Install as in (`create-dbt-models`) step 3: the pinned `dlthub[dbt]==0.33.1a0`, the dbt adapter of every destination the project runs on, `target/`, `logs/` and `dbt_packages/` of the project in `.gitignore`, and read the lock diff.
+Install as in (`create-dbt-models`) step 3: `dlthub[dbt]>=0.33.1`, the dbt adapter of every destination the project runs on, `target/`, `logs/` and `dbt_packages/` of the project in `.gitignore`, and read the lock diff.
 
 ### 5. Write the run script — STOP for approval
 
@@ -239,6 +239,6 @@ For a chain, use (`run-transformations-in-jobs`): the job runs `dbt_pipeline` of
 
 - the project's source YAML files: schemas from vars where they did not already read the dlt datasets, in step with the dlt schema
 - `transformations/<project_name>_dbt.py` (by default): runs the project with `dlthub.dbt.run`
-- `dlthub[dbt]==0.33.1a0` and the dbt adapters in `pyproject.toml`
+- `dlthub[dbt]>=0.33.1` and the dbt adapters in `pyproject.toml`
 - with several source datasets: `package_additional_vars` in the config of each profile
 - the report of step 8, or of "Resync"

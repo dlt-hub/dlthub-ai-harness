@@ -4,7 +4,7 @@ What a dbt step adds to the steps of (`run-transformations-in-jobs`). Follow `SK
 at the same step for each dbt step.
 
 **Read first**
-- `dlthub.dbt.run` is in `dlthub` 0.33.1a0, see (`create-dbt-models`) step 3. It has no docs page yet: read its
+- `dlthub.dbt.run` is in `dlthub` 0.33.1 and later, see (`create-dbt-models`) step 3. It has no docs page yet: read its
   README in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace venv.
   <!-- TODO: link its docs page once it is published. -->
 - Use only `dlthub.dbt.run`, never `dlt.dbt.package`, dlt's older way to run dbt that the dbt page of the dlt docs
