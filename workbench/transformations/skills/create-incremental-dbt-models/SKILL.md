@@ -105,25 +105,31 @@ Then check each candidate against the data with `dataset("<sql>")` queries:
   brings full refreshes and schema changes to manage, so it goes only where it pays off.
 
 **Standard incremental or microbatch.** Once the candidates are known, check each one against the microbatch
-criteria below.
-- **At least one candidate fits microbatch**: ask once for all candidates, and wait for the answer:
+criteria. A model fits when its source is loaded with `append`, it has a reliable event time column, and it is large
+or expensive to rebuild. It must also run on a schedule, but often there is no job yet: a missing job is not a "no",
+so ask.
+- **At least one candidate fits microbatch**: ask once for all candidates, and wait for the answer. Leave out the
+  question about the schedule when a scheduled job already runs the models or the user already answered it:
 
   > Which kind of incremental model do you want?
   > 1. **Standard incremental**: each run processes only the rows of the dlt loads that are new since the last run, and adds or updates them in the existing table.
   > 2. **Microbatch**: each run splits time into fixed batches (for example one per day) and rebuilds each batch as a whole, so rerunning a day always gives the same result.
   >
   > My recommendation: <standard or microbatch per model, with the reason in one line>.
+  >
+  > Will these models run on a schedule, for example once a day? Microbatch pays off only then.
 - **No candidate fits**: do not ask. In the plan table, give every candidate standard incremental, and say in one
   line why microbatch does not fit, for example "the source rows change (`merge`), so a changed row would end up in
-  two batches" or "it does not run as a scheduled job". The user can still switch a model to microbatch in the plan.
+  two batches" or "you said it will not run on a schedule". The user can still switch a model to microbatch in the
+  plan.
 
-Recommend microbatch only for a model whose source is loaded with `append`, has a reliable event time column, is
-large or expensive to rebuild, and runs (or will run) as a scheduled job. Recommend standard incremental for every
-other model. When the user picks microbatch for a model that does not fit, name what goes wrong and let them
-decide: rows that change end up in two batches, rows that arrive after their window has run are missed unless the
-job widens the window, and the first run and every full refresh run one query per batch from `begin` (or from
-`interval.start` when a job passes its interval). The plan table shows the kind per model, and the user can
-change it there for single models.
+Recommend microbatch only for a model that fits and runs, or will run, on a schedule. While the schedule is not
+known, make the recommendation depend on it: "microbatch if it runs on a schedule, otherwise standard". Recommend
+standard incremental for every other model. When the user picks microbatch for a model that does not fit, name what
+goes wrong and let them decide: rows that change end up in two batches, rows that arrive after their window has run
+are missed unless the job widens the window, and the first run and every full refresh run one query per batch from
+`begin` (or from `interval.start` when a job passes its interval). The plan table shows the kind per model, and the
+user can change it there for single models.
 
 **The filter.** Default: the dlt load. dlt writes `_dlt_load_id` on every row it loads, also on a row that a
 `merge` load updated, so a run picks up the rows of the completed loads that the model has not processed yet: new
