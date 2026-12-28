@@ -266,7 +266,6 @@ with orders as (
     event_time='created_at',
     batch_size='day',
     begin='2024-01-01',
-    lookback=1,
     on_schema_change='append_new_columns'
 ) }}
 ```
@@ -277,6 +276,9 @@ with orders as (
 - `begin` is the first day of the data: the first run and every full refresh start there. Take it from
   `min(<event_time>)`. A long history with `batch_size='day'` means many queries: offer `month` for the first build.
 - `event_time`, `begin` and the batch bounds are in UTC.
+- `lookback` (dbt's default is 1) has no effect when the job passes its interval: dbt processes exactly that window.
+  When rows can arrive late, start the window of the job earlier (`run-transformations-in-jobs`, `dbt-jobs.md`,
+  step 2).
 - Never set `full_refresh=false` on the model: a refresh run of the job rebuilds it with `--full-refresh`
   (`run-transformations-in-jobs`, `dbt-jobs.md`, step 5).
 

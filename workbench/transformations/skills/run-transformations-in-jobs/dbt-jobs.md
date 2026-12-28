@@ -64,6 +64,14 @@ def transform_actions_marts(run_context: TJobRunContext) -> None:
 - **`interval=dlt.current.interval()`** goes to the microbatch models as `--event-time-start` and
   `--event-time-end`, so they process the window of the job. The runner does not read the interval itself. Other
   models ignore it.
+- **Rows that arrive late** (after the window of their `event_time` has run) are missed by microbatch models, and
+  dbt's `lookback` does not help: it has no effect when the interval is passed. Only when the source has such rows,
+  start the window earlier. Each run then rebuilds the extra batches too:
+
+  ```python
+  start, end = dlt.current.interval()
+  dlthub.dbt.run(..., interval=(start - timedelta(days=1), end))
+  ```
 - **Keep `raise_on_error` on** (the default): a failed dbt run fails the job run, the job is not fresh, and every
   job behind it waits.
 - **`run_params` in the code wins over `[dbt_job.<pipeline>]`** in the config. Keep a fixed `--select` there, and
