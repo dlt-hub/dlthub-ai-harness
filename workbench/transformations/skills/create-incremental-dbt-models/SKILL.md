@@ -177,6 +177,12 @@ When the destination has a destination toolkit with tables that the destination 
 next to these patterns: the destination then processes the changed rows, without a filter or a job.
 
 Ask the user to confirm the plan. Do not write any file before they approve.
+- **An answer to a question is not an approval.** Update the plan with the answer, show the whole plan table again and
+  ask for a yes.
+- **"I'm not sure" leaves the question open.** Propose the safe choice, to leave that model as it is, and show it in
+  the plan.
+- **The approval covers a full refresh only when the plan says so**: name the models to refresh and what they lose
+  under the table. Otherwise ask again before the refresh (see "Rules").
 
 ### 3. Write the models
 
