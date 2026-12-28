@@ -303,9 +303,18 @@ A model that was a `table` and is now incremental: the first run after the chang
 `run_params=["--full-refresh", "--select", "<model> <model>"]` passed to `dlthub.dbt.run` (a `table` loses nothing,
 see "Rules"). Tell the user before.
 
-1. **First run**: builds the full table. Report status, time and rows per model from the trace.
+1. **First run**: builds the full table. Report status and time per model from the trace, and the rows
+   it wrote (query below).
 2. **New source rows**: run the source pipeline again, so the second run has rows to process.
-3. **Second run**: takes the incremental path.
+3. **Second run**: takes the incremental path. Report the same.
+
+**Rows a run wrote.** Do not take them from the trace: depending on the adapter, its row count is empty or the size
+of the whole table. Count the rows with the load id of the run, right after each run:
+
+```sql
+select count(*) from <model>
+where _dlt_load_id = (select max(load_id) from _dlt_loads where status = 0)
+```
 
 Check with `dlt.dataset("<destination>", "<target_dataset>", schema="dbt_<project name>")`:
 - no duplicates on the `unique_key`: `count(*)` equals `count(distinct <key>)`
@@ -313,6 +322,8 @@ Check with `dlt.dataset("<destination>", "<target_dataset>", schema="dbt_<projec
   source row
 - `_dlt_load_id`: rows that the second run did not touch keep the id of the first run; new, merged and lookback
   rows have the id of the second run (the newest `load_id` in `_dlt_loads` of the target dataset)
+- the second run wrote only the new, changed and lookback rows: far fewer than the first run, unless most of the
+  source changed
 - the trace of the second run is faster than a full build
 
 **Microbatch:** run two windows next to each other.
