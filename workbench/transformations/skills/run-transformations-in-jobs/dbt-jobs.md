@@ -4,14 +4,14 @@ What a dbt step adds to the steps of (`run-transformations-in-jobs`). Follow `SK
 at the same step for each dbt step.
 
 **Read first**
-- `dlthub.dbt.run` is in `dlthub` 0.33.1a0, see (`create-dbt-models`) step 3. It has no docs page yet: read its
+- `dlthub.dbt.run` is in `dlthub` 0.33.1 and later, see (`create-dbt-models`) step 3. It has no docs page yet: read its
   README in the installed package, `dlthub/dbt/README.md` under the `site-packages` of the workspace venv.
   <!-- TODO: link its docs page once it is published. -->
 - Use only `dlthub.dbt.run`, never `dlt.dbt.package`, dlt's older way to run dbt that the dbt page of the dlt docs
   shows.
 
 Table and view models rebuild in every job run. Incremental and microbatch models are the user's choice in the
-project: the job gives them the interval and the refresh.
+project, written with (`create-incremental-dbt-models`): the job gives them the interval and the refresh.
 
 ## Step 1: pipeline and dataset of a dbt step
 
@@ -64,6 +64,14 @@ def transform_actions_marts(run_context: TJobRunContext) -> None:
 - **`interval=dlt.current.interval()`** goes to the microbatch models as `--event-time-start` and
   `--event-time-end`, so they process the window of the job. The runner does not read the interval itself. Other
   models ignore it.
+- **Rows that arrive late** (after the window of their `event_time` has run) are missed by microbatch models, and
+  dbt's `lookback` does not help: it has no effect when the interval is passed. Only when the source has such rows,
+  start the window earlier. Each run then rebuilds the extra batches too:
+
+  ```python
+  start, end = dlt.current.interval()
+  dlthub.dbt.run(..., interval=(start - timedelta(days=1), end))
+  ```
 - **Keep `raise_on_error` on** (the default): a failed dbt run fails the job run, the job is not fresh, and every
   job behind it waits.
 - **`run_params` in the code wins over `[dbt_job.<pipeline>]`** in the config. Keep a fixed `--select` there, and
