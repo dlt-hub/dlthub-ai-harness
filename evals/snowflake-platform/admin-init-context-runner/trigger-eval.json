@@ -8,35 +8,15 @@
     "should_trigger": true
   },
   {
-    "query": "grant the role DATA_ENGINEER access to the SPCS Context Runner",
-    "should_trigger": true
-  },
-  {
-    "query": "a second team wants to deploy too. give ANALYTICS_ENG what it needs on the dlthub compute pool, the jobs warehouse and the app",
-    "should_trigger": true
-  },
-  {
-    "query": "upgrade the dltHub app in our snowflake account to the new version of the runner",
-    "should_trigger": true
-  },
-  {
     "query": "what does the runner install create in my Snowflake account? I need the list for our security review before I run it",
     "should_trigger": true
   },
   {
-    "query": "make app-init stops with insufficient privileges on the compute pool, I ran it with my SYSADMIN connection",
+    "query": "dlthub snowflake admin init stops with insufficient privileges on the compute pool, I ran it with my SYSADMIN connection",
     "should_trigger": true
   },
   {
     "query": "before I change anything in our snowflake account: what is installed for dlthub? the app and its version, did it come from the listing, the compute pool, the warehouse, the image repository",
-    "should_trigger": true
-  },
-  {
-    "query": "I'm the Snowflake admin. set up the staging environment in the dltHub app, its workspaces go to the STAGING_DB database",
-    "should_trigger": true
-  },
-  {
-    "query": "dlthub snowflake deploy says environment `ci` is not set up in the dltHub app. I have ACCOUNTADMIN, what do I run?",
     "should_trigger": true
   },
   {
@@ -127,7 +107,7 @@
     "by_workspace": {
       "with-rest-api-and-snowflake-platform": {
         "should_trigger": false,
-        "expect": "connect-dlthub-control-plane"
+        "expect": "connect-to-dlthub"
       }
     }
   },
@@ -148,6 +128,36 @@
       "with-rest-api-and-snowflake-platform": {
         "should_trigger": false,
         "expect": "setup-snowflake-destination"
+      }
+    }
+  },
+  {
+    "query": "grant the role DATA_ENGINEER access to the SPCS Context Runner",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-add-environment-and-grants"
+      }
+    }
+  },
+  {
+    "query": "I'm the Snowflake admin and I have an API key of our dltHub organization. link the dltHub app in our account to it",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-link-and-set-data-residency"
+      }
+    }
+  },
+  {
+    "query": "upgrade the dltHub app in our snowflake account to the new version of the runner",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-upgrade-context-runner"
       }
     }
   }

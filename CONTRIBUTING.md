@@ -22,10 +22,11 @@ The marketplace (`.claude-plugin/marketplace.json`) lists only the launcher, `dl
 
 Releases are manual, by one owner.
 
-1. Open a PR `devel` -> `production` and merge it with a merge commit, the only method the `production` ruleset allows. Versions were already bumped in the feature PRs; bump any that are missing.
-2. Tag the merge commit on `production`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. The `Release` workflow creates the GitHub release with auto-generated notes.
-4. Run the checklist below.
+1. Check the pins of the launcher: `setup-dlthub-workspace` and its README run `uvx --with dlt==X.Y.Z dlthub-init@X.Y.Z` with the latest `dlt` and `dlthub-init` on PyPI. If one is older, update both files in a PR to `devel` that bumps the launcher, and merge it first.
+2. Open a PR `devel` -> `production` and merge it with a merge commit, the only method the `production` ruleset allows. Versions were already bumped in the feature PRs; bump any that are missing.
+3. Tag the merge commit on `production`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. The `Release` workflow creates the GitHub release with auto-generated notes.
+5. Run the checklist below.
 
 ## Hotfix flow
 
@@ -67,7 +68,7 @@ A user can add the marketplace at a ref: `#production` follows the releases, a t
 
 ## Submit to directories
 
-We submit only the launcher, `workbench/dlthub-setup`. It has a README, its own Apache-2.0 `LICENSE`, no hooks and no MCP. The toolkit plugins are deprecated and are not submitted.
+We submit only the launcher, `workbench/dlthub-setup`. It has a README, its own Apache-2.0 `LICENSE`, no hooks and no MCP server. The setup adds `dlt-workspace-mcp` to the project, and the README describes it: declared in the plugin, it would start in every project. The toolkit plugins are deprecated and are not submitted.
 
 **Anthropic directory.** [Submission guide](https://claude.com/docs/plugins/submit), [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
 

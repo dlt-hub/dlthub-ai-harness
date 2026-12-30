@@ -1,0 +1,74 @@
+[
+  {
+    "query": "I'm the Snowflake admin and I have an API key of our dltHub organization. link the dltHub app in our account to it",
+    "should_trigger": true
+  },
+  {
+    "query": "as ACCOUNTADMIN: allow our workspaces to send traces to dltHub, set the maximum data residency of the app to observability",
+    "should_trigger": true
+  },
+  {
+    "query": "the dltHub organization key in our snowflake app expires next week, replace it",
+    "should_trigger": true
+  },
+  {
+    "query": "a developer's deploy says the dltHub app has no organization key. I'm the account admin, what do I do?",
+    "should_trigger": true
+  },
+  {
+    "query": "dlthub snowflake admin connect says the organization key belongs to multiple organizations",
+    "should_trigger": true
+  },
+  {
+    "query": "we no longer want anything to leave our Snowflake account: lower the maximum data residency of the dltHub app to isolated",
+    "should_trigger": true
+  },
+  {
+    "query": "the admin status shows the specification DLTHUB_EGRESS of the dltHub app as pending. approve it",
+    "should_trigger": true
+  },
+  {
+    "query": "switch my workspace to data residency control_plane so dltHub gives my jobs intervals",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "connect-to-dlthub"
+      }
+    }
+  },
+  {
+    "query": "the job runs show in dltHub but no pipeline traces arrive, my workspace runs at observability",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "connect-to-dlthub"
+      }
+    }
+  },
+  {
+    "query": "I'm the admin of our Snowflake account. Install the dltHub runner there so the data team can deploy their jobs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-init-context-runner"
+      }
+    }
+  },
+  {
+    "query": "grant the role DATA_ENGINEER access to the SPCS Context Runner",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-add-environment-and-grants"
+      }
+    }
+  },
+  {
+    "query": "create a dlthub API key for my CI so it can deploy to the dltHub platform",
+    "should_trigger": false
+  }
+]

@@ -139,3 +139,31 @@ def test_toolkit_that_requires_a_platform_names_it(tmp_path: Path) -> None:
     toolkit(tmp_path, "dlthub-platform", description=PLATFORM)
 
     assert agnostic_errors(tmp_path) == []
+
+
+def default_errors(root: Path) -> list[str]:
+    errors: list[str] = []
+    V.validate_default_platform(V.build_component_inventory(root), errors)
+    return errors
+
+
+def test_shipped_platform_toolkits_have_one_default() -> None:
+    assert default_errors(REPO_ROOT) == []
+
+
+@pytest.mark.parametrize(
+    "first,second,count",
+    [
+        ("the default. Deploy.", "only for SPCS. Deploy.", 0),
+        ("deploy.", "only for SPCS. Deploy.", 1),
+        ("the default. Deploy.", "the default. Deploy.", 1),
+    ],
+)
+def test_default_platform(tmp_path: Path, first: str, second: str, count: int) -> None:
+    root = fake_root(tmp_path, [])
+    toolkit(root, "dlthub-platform", description=f"{V.PLATFORM_LABEL} (dltHub): {first}")
+    toolkit(root, "snowflake-platform", description=f"{V.PLATFORM_LABEL} (Snowflake): {second}")
+
+    errors = default_errors(root)
+
+    assert len(errors) == count and all("the default" in e for e in errors)

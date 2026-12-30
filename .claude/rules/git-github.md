@@ -79,6 +79,8 @@ lines survive into the merge.
 - **Don't `--amend` pushed commits**, and never use `--no-verify` or skip hooks/signing.
 - **Don't touch `production` or `master`**: `production` is the release branch (`devel → production`
   on release day), and `master` is locked for dlt older than 1.33.0.
+- **`/release` is the one exception.** When the user calls it, the agent pushes, merges pull requests and merges
+  `devel` into `production` as `.claude/skills/release/SKILL.md` says. Never start it on your own.
 
 ## Safe read-only commands (no confirmation needed)
 

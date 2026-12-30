@@ -1,0 +1,82 @@
+[
+  {
+    "query": "I want dltHub to orchestrate my jobs on Snowflake: intervals and freshness checks. what do I change in the workspace?",
+    "should_trigger": true
+  },
+  {
+    "query": "set data_residency to control_plane for prod and deploy again",
+    "should_trigger": true
+  },
+  {
+    "query": "can I see the traces and the lineage of my snowflake pipelines in dltHub? turn on observability for the dev environment",
+    "should_trigger": true
+  },
+  {
+    "query": "which dltHub organization is our Snowflake account connected to, and what does dltHub see of it?",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy says data residency `observability` is more than the maximum `control_plane`. what now?",
+    "should_trigger": true
+  },
+  {
+    "query": "the job runs show in dltHub but no pipeline traces arrive, my workspace runs at observability",
+    "should_trigger": true
+  },
+  {
+    "query": "what leaves our Snowflake account if I switch the workspace from isolated to control_plane?",
+    "should_trigger": true
+  },
+  {
+    "query": "where do I find my snowflake job runs in the dltHub web app? which workspace is it",
+    "should_trigger": true
+  },
+  {
+    "query": "my job declares freshness on the ingestion job. how do I make that work on snowflake instead of removing it?",
+    "should_trigger": true
+  },
+  {
+    "query": "open the status page of the dltHub app, which workspace deployments are connected?",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm the Snowflake admin: link the dltHub app to our organization with the API key",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-link-and-set-data-residency"
+      }
+    }
+  },
+  {
+    "query": "my job run failed with a traceback in the source, show me the logs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "maintain-snowflake-jobs"
+      }
+    }
+  },
+  {
+    "query": "get my workspace ready for snowflake: the connection, the role and the workspace name",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "setup-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "deploy my jobs to snowflake and schedule the ingestion every hour",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "deploy-snowflake-workspace"
+      }
+    }
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "query": "upgrade the dltHub app in our snowflake account to the new version of the runner",
+    "should_trigger": true
+  },
+  {
+    "query": "dltHub released a new version of the SPCS Context Runner. what do I have to do as the Snowflake admin?",
+    "should_trigger": true
+  },
+  {
+    "query": "every dlthub snowflake command says: the dltHub app has core version 2, and dlthub-snowflake uses core versions 1 to 1",
+    "should_trigger": true
+  },
+  {
+    "query": "ALTER APPLICATION UPGRADE of the dltHub app failed, DESCRIBE APPLICATION shows upgrade_state FAILED",
+    "should_trigger": true
+  },
+  {
+    "query": "the admin status says the dltHub app is too old for our dlthub-snowflake: upgrade the dltHub app",
+    "should_trigger": true
+  },
+  {
+    "query": "after our developers upgraded dlthub-snowflake, deploy says the base image dlthub-base is not in the image repository. I'm the admin",
+    "should_trigger": true
+  },
+  {
+    "query": "redeploy the workspace to snowflake, I changed the load job",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "deploy-snowflake-workspace"
+      }
+    }
+  },
+  {
+    "query": "I'm the admin of our Snowflake account. Install the dltHub runner there so the data team can deploy their jobs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-init-context-runner"
+      }
+    }
+  },
+  {
+    "query": "I'm the Snowflake admin. set up the staging environment in the dltHub app, its workspaces go to the STAGING_DB database",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "admin-add-environment-and-grants"
+      }
+    }
+  },
+  {
+    "query": "the nightly load job failed on snowflake, show me its logs",
+    "should_trigger": false,
+    "by_workspace": {
+      "with-rest-api-and-snowflake-platform": {
+        "should_trigger": false,
+        "expect": "maintain-snowflake-jobs"
+      }
+    }
+  }
+]

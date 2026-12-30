@@ -66,7 +66,7 @@ Announce the step sequence for the chosen path, then invoke `find-source` with t
 | Inspect | find-source → create-rest-api-pipeline → debug-pipeline → **adjust-endpoint** → validate-data → explore-data → build-notebook |
 | Discover (demo only) | find-source → create-rest-api-pipeline → debug-pipeline → explore-data → build-notebook |
 
-**deploy (platform toolkit)** starts at `prepare-deployment` and goes on with the workflow of the platform toolkit, to the first job run. When no platform toolkit is installed, `prepare-deployment` asks for one: ask the user which platform when it is not clear.
+**deploy (platform toolkit)** starts at `prepare-deployment` and goes on with the workflow of the platform toolkit, to the first job run. When no platform toolkit is installed, `prepare-deployment` asks the router for one: it installs the default platform toolkit, unless the user asks for another one.
 
 **Why every non-Discover path includes `adjust-endpoint`**: `create-rest-api-pipeline` sets two debug settings for fast iteration: `dev_mode=True` (a fresh dataset on every run) and `.add_limit(1)` (one page). It loads one endpoint, with no explicit paginator and no incremental loading. `adjust-endpoint` sets the paginators, removes `.add_limit()` and adds incremental loading, before validation and exploration. `dev_mode=True` stays for `validate-data`: `prepare-deployment` removes it before deploy. Skipping `adjust-endpoint` deploys a sample loader, not a real pipeline.
 

@@ -125,7 +125,7 @@
     "by_workspace": {
       "with-rest-api-and-snowflake-platform": {
         "should_trigger": false,
-        "expect": "admin-install-spcs-context-runner"
+        "expect": "admin-add-environment-and-grants"
       }
     }
   },
